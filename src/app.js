@@ -1,0 +1,690 @@
+{
+/* ============ Konstanty sazby (souřadnice v bodech šablony SŽ; výstup se škáluje na A4) ============ */
+const PAGE_W = 841.89, PAGE_H = 1190.55;
+// Barvy podle vzoru odboru komunikace: CMYK převedené profilem Coated FOGRA39 (relativní kolorimetrie + kompenzace černého bodu)
+const NAVY = '#002c58', RED = '#e52121', GRAY = '#e4e5e5', INK = '#010203';
+const L = { x0: 42.52, w: 758.94, top: 199.2, bottom: 1100, kmW: 15, nameW: 113, sideW: 30, maxCols: 15 };
+L.labelW = L.kmW + L.nameW + L.sideW;
+L.colW = (L.w - L.labelW) / L.maxCols;
+/* Hustota tabulky podle formátu (jednotky šablony = body A3).
+   A3: stejná hustota jako vzor odboru komunikace (písmo cca 7 pt, řádek 8,6 pt).
+   A4: šablona se zmenší na 70,7 %, písmo tabulky je proto větší, aby vytištěné mělo cca 6 pt. */
+const DENSITY = { A3: { fs: 7.2, rowH: 8.8, hdrLine: 8.2 }, A4: { fs: 8.6, rowH: 10.4, hdrLine: 9.6 } };
+function applyDensity() { Object.assign(L, DENSITY[fmt()]); }
+const TFONT = 'Arial, "Liberation Sans", Helvetica, sans-serif';
+const HFONT = 'Verdana, "DejaVu Sans", sans-serif';
+const BUS_COLORS = { P: RED, R: RED, J: '#2a3e91', Z: '#25a951' };
+// Barevné pruhování: svislé čáry linek NAD mají podle vzoru vlastní barvu, střídanou v rámci druhu spoje
+const LINE_PALETTE = { R: ['#e52121', '#f18522', '#e8318a', '#f6a544'], J: ['#2a3e91', '#7d4f9e'], P: ['#e52121'], Z: ['#25a951'], '*': ['#e52121', '#2a3e91', '#f18522', '#7d4f9e', '#e8318a', '#25a951'] };
+let LINE_COLORS = new WeakMap();
+function assignLineColors(d) {
+  const seen = {}, byNum = {};
+  d.sloupce.forEach(c => c.spoje.forEach(s => {
+    if (!s || s.typ !== 'bus') return;
+    const k = LINE_PALETTE[s.druh] ? s.druh : '*', key = k + '|' + s.cislo;
+    if (!(key in byNum)) { seen[k] = (seen[k] || 0); byNum[key] = LINE_PALETTE[k][seen[k]++ % LINE_PALETTE[k].length]; }
+    LINE_COLORS.set(s, byNum[key]);
+  }));
+}
+const lineColor = s => s.cara || LINE_COLORS.get(s) || spColor(s);
+const UVOD = 'Na této trati právě probíhají stavební práce, díky kterým budou vaše cesty vlakem bezpečnější a pohodlnější.\nS tím souvisí i dočasné změny v jízdním řádu. Před cestou si prosím ověřte aktuální spojení.';
+const FORMATS = { A4: { w: 210, h: 297, px: 2480 }, A3: { w: 297, h: 420, px: 3508 } };
+const fmt = () => FORMATS[P.meta.format] ? P.meta.format : 'A4';
+let STANICE = null;
+function autoTrate(nazev, trat) { STANICE ||= new Map(KJR_STANICE.map(o => [norm(o.n), o])); const o = STANICE.get(norm(nazev)); if (!o) return null; const ex = String(trat || '').match(/\d{3}/g) || []; return o.t.filter(t => !ex.includes(t)).join(', '); }
+const ICONS = ['vozik', 'kolo', 'bus', 'bistro'];
+
+/* ============ Pomocné ============ */
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let idc = 0;
+const uid = p => p + Date.now().toString(36) + (idc++).toString(36);
+const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const msg = (t) => { const m = $('#msg'); m.textContent = t; m.hidden = !t; clearTimeout(msg.t); if (t) msg.t = setTimeout(() => m.hidden = true, 9000); };
+function parseTime(v) {
+  const m = String(v || '').match(/(\d{1,2})\s*[:. ]\s*(\d{2})/);
+  return m ? (+m[1]) * 60 + (+m[2]) : null;
+}
+function fmtTime(v) {
+  const s = String(v || '').trim();
+  if (!s || s === '|') return { t: s, flag: '' };
+  let flag = '';
+  let r = s;
+  if (/^[x×]/i.test(r)) { flag = '×'; r = r.slice(1).trim(); }
+  const m = r.match(/^(\d{1,2})\s*[:. ]\s*(\d{2})$/);
+  return { t: m ? (+m[1]) + ' ' + m[2] : r, flag };
+}
+function fmtDate(d) { if (!d) return null; const [y, m, dd] = d.split('-').map(Number); return { y, s: dd + '. ' + m + '.' }; }
+function dateRange(od, dd) {
+  const a = fmtDate(od), b = fmtDate(dd);
+  if (!a && !b) return 'Datum od – do';
+  if (a && b) return a.y === b.y ? `${a.s} – ${b.s} ${b.y}` : `${a.s} ${a.y} – ${b.s} ${b.y}`;
+  return a ? `od ${a.s} ${a.y}` : `do ${b.s} ${b.y}`;
+}
+const ctx = document.createElement('canvas').getContext('2d');
+function tw(text, size, bold, fam) { ctx.font = `${bold ? 'bold ' : ''}${size}px ${fam || TFONT}`; return ctx.measureText(text).width; }
+
+function carrierFromList(z) { const d = KJR_DOPRAVCI.find(x => x.zkratka === z); if (!d) return null; return { kod: d.zkratka.replace(/\s+/g, ''), zkratka: d.zkratka, nazev: d.nazev, kontakt: [d.tel && 'tel. ' + d.tel, d.web].filter(Boolean).join(', '), adresa: d.adresa, email: d.email, logo: null }; }
+
+/* ============ Ukázková data (přepsáno ze vzoru odboru komunikace SŽ) ============ */
+function demoProject() {
+  const stops = (arr, bus) => arr.map(([km, nazev, tucne, nad]) => ({ id: uid('z'), km: km == null ? '' : String(km), nazev, tucne: !!tucne, nad: !!nad }));
+  const b1 = { id: uid('p'), typ: 'vlak', zastavky: stops([['', 'Chlumec nad Cidlinou, ŽST', 0, 1], [0, 'Pardubice centrum'], [1, 'Pardubice hl. n.'], [2, 'Pardubice-Rosice nad Labem'], [22, 'Hradec Králové hl. n.', 1]]), trat: '031' };
+  const b2 = { id: uid('p'), typ: 'bus', zastavky: stops([['', 'Hradec Králové hl. n. zastávka MHD „F“', 1], [26, 'Předměřice n.L. zastávka MHD „Na Staré“'], [28, 'Lochenice zastávka MHD „Kostel“'], [32, 'Smiřice ŽST'], [34, 'Černožice v ulici Sehnoutkova, Rotexim'], [37, 'Semonice – Bus'], [39, 'Jaroměř ŽST', 1]]) };
+  const b3 = { id: uid('p'), typ: 'vlak', zastavky: stops([[17, 'Jaroměř', 1], [69, 'Trutnov hl. n.', 1]]), trat: '032' };
+  b1.zastavky[0].trate = '020';
+  for (const b of [b1, b3]) for (const z of b.zastavky) { const t = autoTrate(z.nazev, b.trat); if (t != null) z.trate = t; }
+  const bands = [b1, b2, b3];
+  const sp = (bi, typ, druh, cislo, znacky, times) => {
+    const casy = {}; bands[bi].zastavky.forEach((z, i) => { if (times[i] != null && times[i] !== '') casy[z.id] = times[i]; });
+    return { typ, druh, cislo, dopravce: 'CD', znacky, barva: '', casy };
+  };
+  const P = (c, t0, t1) => ({ ze: '', do: '', spoje: [sp(0, 'bus', 'P', c, 'bus kolo', [t0, '|', '|', '|', '|']), sp(1, 'bus', 'P', c, 'bus kolo', ['|', '|', '|', '|', '|', '|', t1]), null] });
+  const osJ = (os, t, j, a, b) => ({ ze: '', do: '', spoje: [sp(0, 'vlak', 'Os', os, '1.2. kolo', ['', ...t]), sp(1, 'bus', 'J', j, 'bus kolo', [a, '', '', '', '', '', b]), null] });
+  const spZ = (spc, t, z, zt) => ({ ze: '', do: '', spoje: [sp(0, 'vlak', 'Sp', spc, '1.2. vozik kolo', ['', ...t]), sp(1, 'bus', 'Z', z, 'bus vozik kolo', zt), null] });
+  const Rb = (c, a, b) => ({ ze: '', do: '', spoje: [null, sp(1, 'bus', 'R', c, 'bus vozik kolo', [a, '', '', '', '', '', b]), null] });
+  const R = (r, ze, hk, rb, a, b, sp3, s3, j, t) => ({ ze, do: 'Svoboda n.Ú.', spoje: [sp(0, 'vlak', 'R', r, 'vozik bistro R D', ['', '|', '|', '|', hk]), sp(1, 'bus', 'R', rb, 'bus vozik kolo', [a, '', '', '', '', '', b]), sp(2, 'vlak', sp3, s3, '1.2. vozik kolo', [j, t])] });
+  const cols = [
+    P('300921', '7:32', '8:12'),
+    { ze: '', do: '', spoje: [sp(0, 'vlak', 'Sp', '2004', '1.2. vozik kolo', ['', '7:35', '7:39', '7:43', '7:57']), sp(1, 'bus', 'J', '301474', 'bus kolo', ['8:05', '', '', '', '', '', '8:30']), null] },
+    spZ('1474', ['8:05', '8:09', '8:12', '8:25'], '1474', ['8:35', '8:44', 'x8:47', '8:54', '8:59', 'x9:01', '9:10']),
+    Rb('401474', '8:35', '9:00'),
+    R('943', 'Praha hl. n.', '8:50', '1382', '8:50', '9:15', 'Sp', '1382', '9:18', '10:19'),
+    P('300943', '8:32', '9:12'),
+    osJ('6230', ['8:26', '8:30', '8:33', '8:53'], '301382', '9:05', '9:30'),
+    R('923', 'Praha hl. n.', '9:50', '90923', '9:50', '10:15', 'R', '923', '10:19', '11:20'),
+    P('300923', '9:32', '10:12'),
+    osJ('6232', ['9:26', '9:30', '9:33', '9:53'], '301476', '10:05', '10:30'),
+    spZ('1476', ['', '', '10:12', '10:25'], '1476', ['10:35', '10:44', 'x10:47', '10:54', '10:59', 'x11:01', '11:10']),
+    Rb('401476', '10:35', '11:00'),
+    R('945', 'Praha hl. n.', '10:50', '1384', '10:50', '11:15', 'Sp', '1384', '11:18', '12:19'),
+    P('300945', '10:32', '11:12'),
+    osJ('6234', ['10:26', '10:30', '10:33', '10:53'], '301384', '11:05', '11:30'),
+    spZ('1478', ['11:05', '11:09', '11:12', '11:25'], '1478', ['11:35', '11:44', 'x11:47', '11:54', '11:59', 'x12:01', '12:10']),
+    R('925', 'Praha hl. n.', '11:50', '1386', '11:50', '12:15', 'Sp', '1386', '12:18', '13:19'),
+    P('300925', '11:32', '12:12'),
+    osJ('6236', ['11:26', '11:30', '11:33', '11:53'], '301386', '12:05', '12:30'),
+  ];
+  cols.forEach(c => c.id = uid('c'));
+  return {
+    verze: 1,
+    verze: 2,
+    meta: { format: 'A4', od: '2026-10-20', do: '2026-12-12', trasa: 'Hradec Králové – Jaroměř', uvod: UVOD, poznamka: 'V náhradní autobusové dopravě platí jízdní doklady ČD a IDS IREDO. Přeprava jízdních kol v NAD je omezena kapacitou zavazadlového prostoru.', ukazka: true },
+    dopravci: [{ ...carrierFromList('ČD'), kod: 'CD', logo: CD_LOGO }],
+    smery: [{ id: uid('s'), nazev: 'Pardubice → Hradec Králové → Jaroměř → Trutnov', pasma: bands, sloupce: cols }],
+  };
+}
+
+/* ============ Stav ============ */
+let P;
+try { const s = localStorage.getItem('vjr-projekt-v2'); P = s ? JSON.parse(s) : null; } catch (e) { P = null; }
+if (!P || !P.smery) P = demoProject();
+let cur = 0;
+function persist() { try { localStorage.setItem('vjr-projekt-v2', JSON.stringify(P)); } catch (e) { } }
+const dir = () => P.smery[Math.min(cur, P.smery.length - 1)];
+const carrier = k => P.dopravci.find(d => d.kod === k);
+
+/* ============ CSV / XLSX import a export ============ */
+function parseCSV(text) {
+  text = text.replace(/^﻿/, '');
+  const first = text.split(/\r?\n/)[0] || '';
+  const sep = (first.match(/;/g) || []).length >= (first.match(/,/g) || []).length ? ';' : ',';
+  const rows = []; let row = [], f = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"' && f === '') q = true;
+    else if (c === sep) { row.push(f); f = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; }
+    else f += c;
+  }
+  if (f !== '' || row.length) { row.push(f); rows.push(row); }
+  return rows;
+}
+/* Formát šablony: sloupce pasmo;km;zastavka;spoj1;spoj2…  Řádky se zastávkou začínající # jsou vlastnosti. */
+function rowsToDirection(rows, defCarrier) {
+  const d = { id: uid('s'), nazev: '', pasma: [], sloupce: [] };
+  let band = null, seenStops = false, ncols = 0;
+  const colData = []; // per column: {ze,do, spoje:[]}
+  const getCol = j => (colData[j] ||= { id: uid('c'), ze: '', do: '', spoje: [] });
+  const getSp = (j, bi) => { const c = getCol(j); c.spoje[bi] ||= { typ: d.pasma[bi].typ, druh: '', cislo: '', dopravce: defCarrier || '', znacky: '', barva: '', casy: {} }; return c.spoje[bi]; };
+  const newBand = typ => { band = { id: uid('p'), typ: typ === 'bus' ? 'bus' : 'vlak', zastavky: [] }; d.pasma.push(band); seenStops = false; };
+  for (const r0 of rows) {
+    const r = r0.map(v => String(v ?? '').trim());
+    if (!r.some(v => v)) continue;
+    const [pas, km, zast, ...vals] = r;
+    if (norm(pas) === 'pasmo') continue;
+    ncols = Math.max(ncols, vals.length);
+    const key = zast.startsWith('#') ? norm(zast.slice(1)).replace(/ /g, '_') : null;
+    if (key === 'smer') { d.nazev = vals.find(v => v) || ''; continue; }
+    if (key === 'ze_stanice' || key === 'do_stanice') { vals.forEach((v, j) => { if (v) getCol(j)[key === 'ze_stanice' ? 'ze' : 'do'] = v; }); continue; }
+    const ptyp = norm(pas) === 'bus' || norm(pas) === 'nad' ? 'bus' : (pas ? 'vlak' : null);
+    if (!band || (ptyp && ptyp !== band.typ) || (key && seenStops)) newBand(ptyp || band?.typ || 'vlak');
+    const bi = d.pasma.length - 1;
+    if (key) {
+      const map = { dopravce: 'dopravce', typ: 'typ', druh: 'druh', cislo: 'cislo', znacky: 'znacky', barva: 'barva', cara: 'cara' };
+      const f = map[key]; if (!f) continue;
+      vals.forEach((v, j) => { if (!v) return; const s = getSp(j, bi); s[f] = f === 'typ' ? (norm(v) === 'bus' ? 'bus' : 'vlak') : f === 'dopravce' ? carrierKey(v) : v; });
+    } else {
+      seenStops = true;
+      const pre = (zast.match(/^[*!]+/) || [''])[0];
+      let nm = zast.slice(pre.length).trim(), trate = ''; const tm = nm.match(/\s*\[([^\]]*)\]$/); if (tm) { trate = tm[1].trim(); nm = nm.slice(0, tm.index).trim(); }
+      const z = { id: uid('z'), km, nazev: nm, tucne: pre.includes('*'), nad: pre.includes('!'), trate: trate || autoTrate(nm, band.trat) || '' };
+      band.zastavky.push(z);
+      vals.forEach((v, j) => { if (v) getSp(j, bi).casy[z.id] = v; });
+    }
+  }
+  for (let j = 0; j < ncols; j++) {
+    const c = colData[j]; if (!c) continue;
+    c.spoje = d.pasma.map((_, bi) => c.spoje[bi] || null);
+    if (c.spoje.some(s => s) || c.ze || c.do) d.sloupce.push(c);
+  }
+  return d;
+}
+function carrierKey(v) {
+  const n = norm(v);
+  const f = P.dopravci.find(d => norm(d.kod) === n || norm(d.zkratka) === n || norm(d.nazev) === n);
+  if (f) return f.kod;
+  const k = KJR_DOPRAVCI.find(d => norm(d.zkratka) === n || norm(d.nazev) === n);
+  if (k) { const c = carrierFromList(k.zkratka); P.dopravci.push(c); return c.kod; }
+  const kod = v.trim().toUpperCase().replace(/\s+/g, '').slice(0, 12) || 'X';
+  P.dopravci.push({ kod, zkratka: v.trim().slice(0, 12), nazev: v.trim(), kontakt: '', logo: null });
+  return kod;
+}
+function directionToRows(d) {
+  const n = d.sloupce.length;
+  const pad = a => a.concat(Array(Math.max(0, n - a.length)).fill(''));
+  const rows = [['pasmo', 'km', 'zastavka', ...d.sloupce.map((_, j) => 'spoj ' + (j + 1))]];
+  rows.push(['', '', '#smer', d.nazev]);
+  rows.push(['', '', '#ze_stanice', ...pad(d.sloupce.map(c => c.ze || ''))]);
+  d.pasma.forEach((b, bi) => {
+    const sp = d.sloupce.map(c => c.spoje[bi]);
+    for (const [k, f] of [['#dopravce', 'dopravce'], ['#typ', 'typ'], ['#druh', 'druh'], ['#cislo', 'cislo'], ['#znacky', 'znacky'], ['#barva', 'barva'], ['#cara', 'cara']])
+      rows.push([b.typ, '', k, ...sp.map(s => s ? (f === 'dopravce' ? (carrier(s.dopravce)?.zkratka || s.dopravce) : s[f] || '') : '')]);
+    for (const z of b.zastavky) rows.push([b.typ, z.km, (z.tucne ? '*' : '') + (z.nad ? '!' : '') + z.nazev + (z.trate ? ` [${z.trate}]` : ''), ...sp.map(s => s?.casy[z.id] || '')]);
+  });
+  rows.push(['', '', '#do_stanice', ...pad(d.sloupce.map(c => c.do || ''))]);
+  return rows;
+}
+const rowsToCSV = rows => '﻿' + rows.map(r => r.map(v => { v = String(v ?? ''); return /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(';')).join('\r\n');
+
+/* Sloučení směru od dalšího dopravce do projektu */
+function mergeDirection(src) {
+  let dst = P.smery.find(s => src.nazev && norm(s.nazev) === norm(src.nazev));
+  if (!dst && P.smery.length === 1 && !src.nazev) dst = P.smery[0];
+  if (!dst && !src.nazev) dst = dir();
+  if (!dst) { P.smery.push(src); return { novy: true, spoju: src.sloupce.length }; }
+  const idMap = {};
+  src.pasma.forEach((sb, bi) => {
+    let db = dst.pasma[bi];
+    if (!db || db.typ !== sb.typ) { db = { id: uid('p'), typ: sb.typ, zastavky: [] }; dst.pasma.splice(bi, 0, db); dst.sloupce.forEach(c => c.spoje.splice(bi, 0, null)); }
+    let pos = -1;
+    for (const z of sb.zastavky) {
+      const i = db.zastavky.findIndex(x => norm(x.nazev) === norm(z.nazev));
+      if (i >= 0) { idMap[z.id] = db.zastavky[i].id; pos = i; if (!db.zastavky[i].km && z.km) db.zastavky[i].km = z.km; }
+      else { const nz = { ...z, id: uid('z') }; db.zastavky.splice(pos + 1, 0, nz); pos++; idMap[z.id] = nz.id; }
+    }
+  });
+  for (const c of src.sloupce) {
+    const spoje = dst.pasma.map((_, bi) => {
+      const s = c.spoje[bi]; if (!s) return null;
+      const casy = {}; for (const k in s.casy) casy[idMap[k] || k] = s.casy[k];
+      return { ...s, casy };
+    });
+    const nc = { ...c, id: uid('c'), spoje };
+    // vloží spoj mezi existující podle času v úseku NAD; pořadí ostatních spojů se nemění
+    const k = colKey(dst, nc);
+    const at = dst.sloupce.findIndex(x => colKey(dst, x) > k);
+    if (at < 0) dst.sloupce.push(nc); else dst.sloupce.splice(at, 0, nc);
+  }
+  return { novy: false, spoju: src.sloupce.length };
+}
+function colKey(d, c) {
+  // přednostně první čas v pásmu NAD (společný úsek všech dopravců), jinak první čas spoje
+  for (let bi = 0; bi < d.pasma.length; bi++) {
+    const s = c.spoje[bi]; if (!s || d.pasma[bi].typ !== 'bus') continue;
+    for (const st of d.pasma[bi].zastavky) { const t = parseTime(s.casy[st.id]); if (t != null) return t; }
+  }
+  const z = parseTime(c.ze); if (z != null) return z;
+  for (let bi = 0; bi < d.pasma.length; bi++) {
+    const s = c.spoje[bi]; if (!s) continue;
+    for (const st of d.pasma[bi].zastavky) { const t = parseTime(s.casy[st.id]); if (t != null) return t + bi * 0.001; }
+  }
+  return 1e9;
+}
+function sortCols(d) { d.sloupce.sort((a, b) => colKey(d, a) - colKey(d, b)); }
+
+/* ============ Sazba stránky (SVG ve vizuálu SŽ) ============ */
+function iconSVG(name, x, y, s, col) {
+  // x,y = levý dolní roh, s = velikost
+  const t = `transform="translate(${x.toFixed(2)},${(y - s).toFixed(2)}) scale(${(s / 10).toFixed(3)})"`;
+  const st = `fill="none" stroke="${col}" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"`;
+  switch (name) {
+    case 'bus': return `<g ${t}><rect x="1" y="1.2" width="10.5" height="6.6" rx="1.2" fill="${col}"/><rect x="2.1" y="2.3" width="2.5" height="2.2" fill="#fff"/><rect x="5.1" y="2.3" width="2.5" height="2.2" fill="#fff"/><rect x="8.1" y="2.3" width="2.4" height="2.2" fill="#fff"/><circle cx="3.4" cy="8.4" r="1.2" fill="${col}"/><circle cx="9.1" cy="8.4" r="1.2" fill="${col}"/></g>`;
+    case 'vozik': return `<g ${t}><circle cx="4.6" cy="1.3" r="1.1" fill="${col}"/><path d="M4.4 3 L4.6 6 L8 6 L9.4 9.2" ${st}/><path d="M3.1 4.6 A3 3 0 1 0 7.2 8.6" ${st}/></g>`;
+    case 'kolo': return `<g ${t}><circle cx="2.6" cy="6.8" r="2.4" ${st}/><circle cx="9.4" cy="6.8" r="2.4" ${st}/><path d="M2.6 6.8 L5 3 L8.4 3 L9.4 6.8 M5 3 L6.2 6.8 L8.4 3 M4.2 2.2 L5.8 2.2" ${st}/></g>`;
+    case 'bistro': return `<g ${t}><path d="M2 1 L8 1 L5 5 Z M5 5 L5 9 M3 9.2 L7 9.2" ${st}/></g>`;
+  }
+  return '';
+}
+const HS = 0.88;
+const iconW = (k, fs) => fs * (k === 'bus' ? 1.15 : 0.95);
+function tokensWidth(tokens, fs) { let w = 0; for (const k of tokens) w += (ICONS.includes(k) ? iconW(k, fs) : tw(k, fs, k.length <= 2 && /^[A-Z]+$/.test(k))) + 1.2; return w - 1.2; }
+function drawTokens(tokens, xRight, y, fs, col) {
+  let out = '', x = xRight - tokensWidth(tokens, fs);
+  for (const k of tokens) {
+    if (ICONS.includes(k)) { const s = iconW(k, fs); out += iconSVG(k, x, y + 1, s, col); x += s + 1.2; }
+    else { const b = k.length <= 2 && /^[A-Z]+$/.test(k); out += `<text x="${x.toFixed(2)}" y="${y.toFixed(2)}" font-size="${fs}" ${b ? 'font-weight="bold"' : ''} fill="${col}">${esc(k)}</text>`; x += tw(k, fs, b) + 1.2; }
+  }
+  return out;
+}
+function spColor(s) { if (!s) return INK; if (s.barva) return s.barva; return s.typ === 'bus' ? (BUS_COLORS[s.druh] || RED) : INK; }
+function spTitle(s) { return s.typ === 'bus' ? s.cislo : [s.druh && s.druh !== 'Os' ? s.druh : '', s.cislo].filter(Boolean).join(' '); }
+
+function headerLines(s) {
+  const tok = String(s.znacky || '').split(/\s+/).filter(Boolean);
+  const line2 = s.typ === 'bus' ? [s.druh, ...tok].filter(Boolean) : tok;
+  const max = L.colW - 4;
+  const lines = [[]]; let w = 0;
+  for (const k of line2) { const kw = tokensWidth([k], L.fs * HS); if (w + kw > max && lines[lines.length - 1].length) { lines.push([]); w = 0; } lines[lines.length - 1].push(k); w += kw; }
+  return lines.filter(l => l.length);
+}
+
+/* Rozvrží směr do bloků po max. 15 spojích a bloky do stránek */
+function layoutDirection(d) {
+  const blocks = [];
+  for (let i = 0; i < Math.max(1, d.sloupce.length); i += L.maxCols) blocks.push(d.sloupce.slice(i, i + L.maxCols));
+  const multi = new Set(d.sloupce.flatMap(c => c.spoje.filter(Boolean).map(s => s.dopravce))).size > 1;
+  return blocks.map(cols => buildBlock(d, cols, multi));
+}
+function buildBlock(d, cols, multi) {
+  // vrací {h, draw(y)}
+  const rows = [];
+  d.pasma.forEach((b, bi) => {
+    let nl = 1;
+    cols.forEach((c, j) => { const s = c.spoje[bi]; if (s && showHeader(c, bi)) nl = Math.max(nl, 1 + headerLines(s).length); });
+    rows.push({ k: 'hdr', bi, h: L.fs * 0.55 + nl * L.hdrLine + (multi ? L.fs * 0.6 : 0) });
+    if (bi === 0 && cols.some(c => c.ze)) rows.push({ k: 'ze', h: L.rowH });
+    b.zastavky.forEach((z, zi) => rows.push({ k: 'st', bi, z, zi, h: L.rowH }));
+    if (bi === d.pasma.length - 1 && cols.some(c => c.do)) rows.push({ k: 'do', h: L.rowH });
+  });
+  const h = rows.reduce((a, r) => a + r.h, 0);
+  return { h, draw: y0 => drawBlock(d, cols, rows, y0, h, multi) };
+}
+function showHeader(c, bi) { const s = c.spoje[bi]; if (!s) return false; const p = bi > 0 ? c.spoje[bi - 1] : null; return !(p && p.cislo === s.cislo && p.typ === s.typ); }
+function drawBlock(d, cols, rows, y0, H, multi) {
+  const x0 = L.x0, xL = x0 + L.labelW, xR = x0 + L.w, fs = L.fs;
+  const cx = j => xL + j * L.colW;
+  let o = `<g font-family='${TFONT}' font-size="${fs}">`;
+  let y = y0;
+  const bandTop = [];
+  for (const r of rows) {
+    if (r.k === 'hdr') {
+      bandTop.push(y);
+      const b = d.pasma[r.bi];
+      const hasBusInVlak = b.typ === 'vlak' && cols.some(c => c.spoje[r.bi]?.typ === 'bus');
+      const lab = b.typ === 'bus' ? 'Bus' : hasBusInVlak ? 'Vlak/Bus' : 'Vlak';
+      const by = y + L.hdrLine;
+      o += `<text x="${x0 + L.kmW - 2}" y="${by}" text-anchor="end">km</text><text x="${x0 + L.kmW + 3}" y="${by}" font-size="${fitSize('Správa železnic, státní organizace', L.nameW + L.sideW - tw(lab, fs) - 9, fs)}">Správa železnic, státní organizace</text><text x="${xL - 3}" y="${by}" text-anchor="end">${lab}</text>`;
+      cols.forEach((c, j) => {
+        const s = c.spoje[r.bi]; if (!s || !showHeader(c, r.bi)) return;
+        const col = spColor(s), right = cx(j) + L.colW - 2;
+        let ly = by;
+        if (multi) { o += `<text x="${cx(j) + 2}" y="${(y + L.fs * 0.75).toFixed(2)}" font-size="${(L.fs * 0.62).toFixed(2)}" fill="#555">${esc(carrier(s.dopravce)?.zkratka || s.dopravce)}</text>`; ly += L.fs * 0.6; }
+        o += `<text x="${right}" y="${ly}" text-anchor="end" font-weight="bold" fill="${col}" font-size="${fitSize(spTitle(s), L.colW - 3, fs, true)}">${esc(spTitle(s))}</text>`;
+        headerLines(s).forEach((ln, i) => { o += drawTokens(ln, right, ly + (i + 1) * L.hdrLine, HS * fs, col); });
+      });
+      y += r.h;
+      o += `<line x1="${x0}" x2="${xR}" y1="${y}" y2="${y}" stroke="#000" stroke-width="0.6"/>`;
+    } else if (r.k === 'ze' || r.k === 'do') {
+      o += `<rect x="${x0}" y="${y}" width="${L.w}" height="${r.h}" fill="${GRAY}"/>`;
+      o += `<text x="${xL - 3}" y="${(y + r.h * 0.76).toFixed(2)}" text-anchor="end">${r.k === 'ze' ? 'Ze stanice' : 'Do stanice'}</text>`;
+      cols.forEach((c, j) => { const v = c[r.k]; if (v) o += `<text x="${cx(j) + 1.5}" y="${(y + r.h * 0.74).toFixed(2)}" font-size="${fitSize(v, L.colW - 3, L.fs * 0.75)}">${esc(v)}</text>`; });
+      y += r.h;
+      o += `<line x1="${x0}" x2="${xR}" y1="${y}" y2="${y}" stroke="#000" stroke-width="0.6"/>`;
+    } else {
+      const b = d.pasma[r.bi], z = r.z, bus = b.typ === 'bus';
+      const tc = bus || z.nad ? RED : INK, base = y + r.h * 0.76;
+      o += `<text x="${x0 + L.kmW - 2}" y="${base}" text-anchor="end" fill="${tc}">${esc(z.km)}</text>`;
+      const trate = P.meta.trateUStanic !== false && z.trate ? z.trate : '';
+      let nfs = fs; while (nfs > 5 && tw(z.nazev, nfs, z.tucne) + (trate ? tw(' ' + trate, nfs) : 0) > L.nameW + L.sideW - 8) nfs -= 0.2;
+      o += `<text x="${x0 + L.kmW + 3}" y="${base}" fill="${tc}" font-size="${nfs.toFixed(2)}"><tspan ${z.tucne ? 'font-weight="bold"' : ''}>${esc(z.nazev)}</tspan>${trate ? `<tspan> ${esc(trate)}</tspan>` : ''}</text>`;
+      cols.forEach((c, j) => {
+        const s = c.spoje[r.bi]; if (!s) return;
+        const col = spColor(s), raw = s.casy[z.id] || '';
+        const lx = cx(j) + L.colW - L.fs * 0.8;
+        if (raw.trim() === '|' || (!raw && between(b, s, r.zi))) {
+          if (s.typ === 'bus') o += `<line x1="${lx}" x2="${lx}" y1="${y}" y2="${y + r.h}" stroke="${lineColor(s)}" stroke-width="${(L.fs * 0.16).toFixed(2)}"/>`;
+          else o += `<path d="${zig(lx, y, r.h)}" fill="none" stroke="${col}" stroke-width="0.6"/>`;
+          return;
+        }
+        if (!raw) return;
+        const f = fmtTime(raw);
+        const bold = z.tucne && !bus, tfs = fitSize((f.flag ? '× ' : '') + f.t, L.colW - 3, fs, bold);
+        o += `<text x="${cx(j) + L.colW - 2}" y="${base}" text-anchor="end" fill="${col}" font-size="${tfs}" ${bold ? 'font-weight="bold"' : ''}>${f.flag ? `<tspan font-size="${(tfs * 0.85).toFixed(2)}">${f.flag} </tspan>` : ''}${esc(f.t)}</text>`;
+      });
+      y += r.h;
+      const next = b.zastavky[r.zi + 1];
+      if (next && (r.zi + 1) % 3 === 0) o += `<line x1="${x0}" x2="${xR}" y1="${y}" y2="${y}" stroke="#000" stroke-width="0.4"/>`;
+    }
+  }
+  // svislé čáry
+  const vx = [x0, x0 + L.kmW, xL, ...cols.map((_, j) => cx(j + 1)), xR];
+  o += [...new Set(vx.map(v => v.toFixed(2)))].map(v => `<line x1="${v}" x2="${v}" y1="${y0}" y2="${y0 + H}" stroke="#000" stroke-width="0.5"/>`).join('');
+  // linky SŽ (navy) nahoře, mezi pásmy a dole
+  // pruhy podle vzoru: modrá linka SŽ (1,45 pt) nad černou linkou (1,7 pt) na horním okraji bloku a mezi pásmy, dole černá + modrá
+  const bar = (yy, h, c) => `<rect x="${x0}" y="${yy.toFixed(2)}" width="${L.w}" height="${h}" fill="${c}"/>`;
+  bandTop.forEach((t, i) => {
+    if (i === 0) o += bar(t - 1.45 - 0.25, 1.45, NAVY) + bar(t, 1.7, INK);
+    else o += bar(t - 1.45, 2.9, INK) + bar(t - 1.45, 1.45, NAVY);
+  });
+  o += bar(y0 + H - 1.7, 1.7, INK) + bar(y0 + H + 0.25, 1.45, NAVY);
+  return o + '</g>';
+}
+function between(b, s, zi) {
+  if (s.typ !== 'bus') return false;
+  let before = false, after = false;
+  b.zastavky.forEach((z, i) => { const v = (s.casy[z.id] || '').trim(); if (!v) return; if (i < zi) before = true; if (i > zi) after = true; });
+  return before && after;
+}
+function zig(x, y, h) { let p = `M${x} ${y}`; const n = Math.max(2, Math.round(h / (L.fs * 0.32))); for (let i = 1; i <= n; i++) p += ` L${x + (i % 2 ? 1 : -1) * L.fs * 0.13} ${(y + i * h / n).toFixed(2)}`; return p; }
+function fitSize(t, w, fs, bold, fam) { let s = fs; while (s > 5 && tw(t, s, bold, fam) > w) s -= 0.2; return +s.toFixed(2); }
+
+function uvodLines() {
+  // odstavec, který se na řádek skoro vejde (do +8 %), se mírně zmenší místo zalomení – kvůli rozdílům šířky písma mezi počítači
+  const t = P.meta.uvod ?? UVOD;
+  return String(t).split(/\n/).flatMap(par => {
+    par = par.trim(); if (!par) return [];
+    const w = tw(par, 14, false, HFONT);
+    if (w <= L.w) return [{ t: par, fs: 14 }];
+    if (w <= L.w * 1.08) return [{ t: par, fs: +(14 * L.w / w).toFixed(2) }];
+    return wrap(par, L.w, 14, HFONT).map(x => ({ t: x, fs: 14 }));
+  });
+}
+function headerSVG() {
+  const m = P.meta;
+  const date = dateRange(m.od, m.do);
+  const route = m.trasa || 'Místo/trasa výluky';
+  const ds = fitSize(date, 365 - 82.2 - 4, 20, true, HFONT);
+  const rs = Math.min(20, (() => { let s = 20; while (s > 9 && tw(route, s, true, HFONT) > L.x0 + L.w - 379.94) s -= 0.25; return s; })());
+  const uvod = uvodLines();
+  let o = `<g font-family='${HFONT}' font-size="14" fill="${NAVY}" letter-spacing="-0.14">${uvod.map((u, i) => `<text x="42.52" y="${(161.16 + i * 20.006).toFixed(2)}" font-size="${u.fs}">${esc(u.t)}</text>`).join('')}</g>`;
+  o += `<g font-family='${HFONT}' font-weight="bold" fill="${NAVY}"><text x="82.2" y="127.32" font-size="${ds}">${esc(date)}</text><text x="379.94" y="126.56" font-size="${rs}">${esc(route)}</text></g>`;
+  // loga dopravců v rámečku vpravo nahoře
+  const used = new Set(P.smery.flatMap(d => d.sloupce.flatMap(c => c.spoje.filter(Boolean).map(s => s.dopravce))));
+  const list = P.dopravci.filter(d => used.has(d.kod));
+  const bx = 597.4, by = 36.8, bw = 206.9, bh = 43.2, gap = 10;
+  const items = list.map(d => d.logo ? { d, w: d.logo.w / d.logo.h } : { d, w: null });
+  let hh = bh;
+  const total = h => items.reduce((a, it) => a + (it.w ? it.w * h : tw(it.d.zkratka || it.d.nazev, h * 0.55, true, HFONT)), 0) + gap * (items.length - 1);
+  while (hh > 12 && total(hh) > bw) hh -= 1;
+  let x = bx + bw - total(hh);
+  for (const it of items) {
+    const y = by + (bh - hh) / 2;
+    if (it.w) { o += `<image href="${it.d.logo.src}" x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${(it.w * hh).toFixed(2)}" height="${hh}" preserveAspectRatio="xMidYMid meet"/>`; x += it.w * hh + gap; }
+    else { const t = it.d.zkratka || it.d.nazev; o += `<text x="${x.toFixed(2)}" y="${(by + bh / 2 + hh * 0.2).toFixed(2)}" font-family='${HFONT}' font-weight="bold" font-size="${(hh * 0.55).toFixed(2)}" fill="${NAVY}">${esc(t)}</text>`; x += tw(t, hh * 0.55, true, HFONT) + gap; }
+  }
+  return o;
+}
+function legendLines(d) {
+  const used = new Set(), car = new Set(); let na = false;
+  d.sloupce.forEach(c => c.spoje.forEach(s => { if (!s) return; car.add(s.dopravce); String(s.znacky || '').split(/\s+/).forEach(k => used.add(k)); if (s.typ === 'bus') used.add('bus'); if (Object.values(s.casy).some(v => /^[x×]/i.test(String(v).trim()))) na = true; }));
+  const ex = { bus: 'náhradní autobusová doprava', vozik: 'spoj přepravuje cestující na vozíku', kolo: 'přeprava jízdních kol', bistro: 'občerstvení ve vlaku', R: 'místenka povinná', D: 'dálkový vlak', '1.2.': '1. a 2. vozová třída' };
+  const parts = [...used].filter(k => ex[k]).map(k => ({ k, t: ex[k] }));
+  if (na) parts.push({ k: '×', t: 'zastavuje na znamení' });
+  const carriers = [...car].map(k => carrier(k)).filter(Boolean).map(c => `${c.zkratka || c.kod} – ${c.nazev}${c.kontakt ? ', ' + c.kontakt : ''}`);
+  return { parts, carriers };
+}
+function legendSVG(d, y) {
+  const { parts, carriers } = legendLines(d);
+  const fs = L.fs * 1.05, lh = fs * 1.35;
+  let o = `<g font-family='${TFONT}' font-size="${fs}" fill="#000">`;
+  let x = L.x0, yy = y + lh;
+  o += `<text x="${x}" y="${yy}" font-weight="bold">Vysvětlivky:</text>`; x += tw('Vysvětlivky:', fs, true) + 6;
+  for (const p of parts) {
+    const w = (ICONS.includes(p.k) ? fs * 1.4 : tw(p.k, fs, true) + 3) + tw(p.t, fs) + fs * 1.4;
+    if (x + w > L.x0 + L.w) { x = L.x0; yy += lh; }
+    if (ICONS.includes(p.k)) { o += iconSVG(p.k, x, yy + 1, fs * 1.1, p.k === 'bus' ? RED : INK); x += fs * 1.4; }
+    else { o += `<text x="${x}" y="${yy}" font-weight="bold">${esc(p.k)}</text>`; x += tw(p.k, fs, true) + 3; }
+    o += `<text x="${x}" y="${yy}">${esc(p.t)}</text>`; x += tw(p.t, fs) + fs * 1.4;
+  }
+  if (carriers.length) { yy += lh; o += `<text x="${L.x0}" y="${yy}"><tspan font-weight="bold">Dopravce: </tspan>${esc(carriers.join(' · '))}</text>`; }
+  if (P.meta.poznamka) for (const line of wrap(P.meta.poznamka, L.w, fs)) { yy += lh; o += `<text x="${L.x0}" y="${yy}">${esc(line)}</text>`; }
+  return { svg: o + '</g>', h: yy - y + 4 };
+}
+function wrap(t, w, fs, fam) { const out = []; let line = ''; for (const word of String(t).split(/\s+/)) { const n = line ? line + ' ' + word : word; if (tw(n, fs, false, fam) > w && line) { out.push(line); line = word; } else line = n; } if (line) out.push(line); return out; }
+
+function buildPages() {
+  applyDensity();
+  L.top = 199.2 + Math.max(0, uvodLines().length - 2) * 20.006;
+  LINE_COLORS = new WeakMap(); P.smery.forEach(assignLineColors);
+  const pages = [];
+  for (const d of P.smery) {
+    const blocks = layoutDirection(d);
+    const leg = legendSVG(d, 0);
+    let body = '', y = L.top, first = true;
+    const flush = () => { pages.push({ d, body }); body = ''; y = L.top; first = true; };
+    blocks.forEach((b, i) => {
+      const gap = first ? 0 : 7.3;
+      const needLegend = i === blocks.length - 1 ? leg.h + 6 : 0;
+      if (!first && y + gap + b.h + needLegend > L.bottom) flush();
+      y += first ? 0 : gap;
+      body += b.draw(y); y += b.h; first = false;
+    });
+    if (y + leg.h + 6 > L.bottom + 4) flush();
+    body += legendSVG(d, y + 2).svg;
+    flush();
+  }
+  return pages.map(p => pageSVG(p.body));
+}
+function pageSVG(body) {
+  const demo = P.meta.ukazka ? `<text x="${L.x0 + L.w}" y="${L.bottom + 6}" text-anchor="end" font-family='${TFONT}' font-size="8" fill="${RED}">UKÁZKOVÁ DATA podle vzoru odboru komunikace SŽ – nejde o platný jízdní řád</text>` : '';
+  const F = FORMATS[fmt()];
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${F.w}mm" height="${F.h}mm" viewBox="0 0 ${PAGE_W} ${PAGE_H}"><rect width="${PAGE_W}" height="${PAGE_H}" fill="#fff"/>${SZ_TPL}${headerSVG()}${body}${demo}</svg>`;
+}
+
+/* ============ Náhled ============ */
+let pagesCache = [];
+let rt;
+function renderPreview() {
+  clearTimeout(rt);
+  rt = setTimeout(() => {
+    try {
+      pagesCache = buildPages();
+      $('#pages').innerHTML = pagesCache.map((s, i) => `<div><div class="pagelabel">Strana ${i + 1} z ${pagesCache.length} · ${fmt()}</div><img alt="Náhled strany ${i + 1}" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(s)}"></div>`).join('');
+    } catch (e) { console.error(e); msg('Náhled se nepodařilo vykreslit: ' + e.message); }
+    persist();
+  }, 150);
+}
+
+/* ============ Formulář výluky a dopravci ============ */
+function renderMeta() {
+  $('#fOd').value = P.meta.od || ''; $('#fDo').value = P.meta.do || '';
+  $('#fTrasa').value = P.meta.trasa || ''; $('#fPozn').value = P.meta.poznamka || ''; $('#fUvod').value = P.meta.uvod ?? UVOD;
+  $('#fUkazka').checked = !!P.meta.ukazka;
+  $('#fTrate').checked = P.meta.trateUStanic !== false;
+}
+[['#fOd', 'od'], ['#fDo', 'do'], ['#fTrasa', 'trasa'], ['#fPozn', 'poznamka'], ['#fUvod', 'uvod']].forEach(([s, k]) => $(s).addEventListener('input', e => { P.meta[k] = e.target.value; renderPreview(); }));
+$('#fUkazka').addEventListener('change', e => { P.meta.ukazka = e.target.checked; renderPreview(); });
+$('#fTrate').addEventListener('change', e => { P.meta.trateUStanic = e.target.checked; renderPreview(); });
+{ const dlist = $('#kjrStanice'); const frag = document.createDocumentFragment(); for (const o of KJR_STANICE) { const op = document.createElement('option'); op.value = o.n; frag.appendChild(op); } dlist.appendChild(frag); }
+
+function renderCarriers() {
+  $('#carriers').innerHTML = P.dopravci.map((d, i) => `<div class="carrier" data-i="${i}">
+    <div>${d.logo ? `<img alt="logo" src="${esc(d.logo.src)}">` : '<span class="note">bez loga</span>'}</div>
+    <div><label>Zkratka<input type="text" data-f="zkratka" value="${esc(d.zkratka || d.kod)}"></label></div>
+    <div><label>Název a kontakt<input type="text" data-f="nazev" value="${esc(d.nazev)}"></label><input type="text" data-f="kontakt" placeholder="web, telefon" value="${esc(d.kontakt || '')}" style="margin-top:4px"></div>
+    <div class="btns"><label class="filebtn" style="min-height:30px;padding:6px 9px;font-size:12px">Logo…<input type="file" accept="image/png,image/jpeg,image/svg+xml" data-logo="${i}"></label><button class="small danger" data-del="${i}">Odebrat</button></div>
+  </div>`).join('');
+}
+$('#carriers').addEventListener('input', e => { const f = e.target.dataset.f; if (!f) return; const i = +e.target.closest('.carrier').dataset.i; P.dopravci[i][f] = e.target.value; renderPreview(); renderEditor(); });
+$('#carriers').addEventListener('change', e => {
+  const i = e.target.dataset.logo; if (i == null || !e.target.files[0]) return;
+  const r = new FileReader(); r.onload = () => { const img = new Image(); img.onload = () => { P.dopravci[+i].logo = { src: r.result, w: img.naturalWidth || 300, h: img.naturalHeight || 100 }; renderCarriers(); renderPreview(); }; img.src = r.result; }; r.readAsDataURL(e.target.files[0]);
+});
+$('#carriers').addEventListener('click', e => {
+  const i = e.target.dataset.del; if (i == null) return;
+  const k = P.dopravci[+i].kod;
+  if (P.smery.some(d => d.sloupce.some(c => c.spoje.some(s => s?.dopravce === k)))) { msg('Dopravce má v tabulce spoje. Nejdřív je odeberte nebo přeřaďte jinému dopravci.'); return; }
+  P.dopravci.splice(+i, 1); renderCarriers(); renderEditor(); renderPreview();
+});
+$('#selCar').innerHTML = '<option value="">+ Přidat dopravce ze seznamu KJŘ…</option>' + KJR_DOPRAVCI.map(d => `<option value="${esc(d.zkratka)}">${esc(d.zkratka)} – ${esc(d.nazev)}</option>`).join('') + '<option value="*">Jiný dopravce (vyplním ručně)</option>';
+$('#selCar').addEventListener('change', e => {
+  const v = e.target.value; e.target.value = ''; if (!v) return;
+  if (v === '*') { const kod = 'D' + (P.dopravci.length + 1); P.dopravci.push({ kod, zkratka: kod, nazev: 'Nový dopravce', kontakt: '', logo: null }); }
+  else if (P.dopravci.some(d => d.zkratka === v)) { msg(`Dopravce ${v} už v projektu je.`); return; }
+  else P.dopravci.push(carrierFromList(v));
+  renderCarriers(); renderEditor(); renderPreview();
+});
+
+/* ============ Editor tabulky ============ */
+function renderTabs() {
+  $('#dirTabs').innerHTML = P.smery.map((d, i) => `<button class="small" aria-pressed="${i === cur}" data-dir="${i}">${esc(d.nazev || 'Směr ' + (i + 1))}</button>`).join('');
+}
+$('#dirTabs').addEventListener('click', e => { const i = e.target.dataset.dir; if (i == null) return; cur = +i; renderTabs(); renderEditor(); });
+
+function renderEditor() {
+  const d = dir(); if (!d) { $('#ed').innerHTML = ''; return; }
+  assignLineColors(d);
+  const n = d.sloupce.length;
+  const carOpts = sel => P.dopravci.map(c => `<option value="${esc(c.kod)}" ${c.kod === sel ? 'selected' : ''}>${esc(c.zkratka || c.kod)}</option>`).join('');
+  let h = `<tr><th colspan="3"><input type="text" data-dirname value="${esc(d.nazev)}" placeholder="Název směru"></th>${d.sloupce.map((c, j) => `<th><div class="ops"><button class="small" data-mv="${j}:-1" title="Posunout vlevo">◀</button><button class="small" data-mv="${j}:1" title="Posunout vpravo">▶</button><button class="small danger" data-delcol="${j}" title="Smazat sloupec">✕</button></div></th>`).join('')}</tr>`;
+  h += `<tr class="chain"><th colspan="3">Ze stanice (výchozí stanice spoje)</th>${d.sloupce.map((c, j) => `<td><input type="text" data-chain="${j}:ze" value="${esc(c.ze)}"></td>`).join('')}</tr>`;
+  d.pasma.forEach((b, bi) => {
+    h += `<tr class="band ${b.typ}"><th colspan="${3 + n}">Pásmo ${bi + 1}: <select data-btyp="${bi}" style="width:auto;display:inline-block;padding:2px 4px"><option value="vlak" ${b.typ === 'vlak' ? 'selected' : ''}>vlak</option><option value="bus" ${b.typ === 'bus' ? 'selected' : ''}>náhradní autobusová doprava</option></select> <label style="display:inline;color:inherit">trať č. <input type="text" data-btrat="${bi}" value="${esc(b.trat || '')}" style="width:70px;display:inline-block;padding:2px 4px"></label> <button class="small" data-addst="${bi}">+ zastávka</button> <button class="small danger" data-delband="${bi}">smazat pásmo</button></th></tr>`;
+    const attr = (label, f, cell) => `<tr class="attr"><th colspan="3">${label}</th>${d.sloupce.map((c, j) => { const s = c.spoje[bi]; return `<td>${cell(s, j)}</td>`; }).join('')}</tr>`;
+    h += attr('Dopravce', 'dopravce', (s, j) => `<select data-sp="${j}:${bi}:dopravce"><option value="">—</option>${carOpts(s?.dopravce)}</select>`);
+    h += attr('Vlak / bus', 'typ', (s, j) => `<select data-sp="${j}:${bi}:typ"><option value="">—</option><option ${s?.typ === 'vlak' ? 'selected' : ''} value="vlak">vlak</option><option ${s?.typ === 'bus' ? 'selected' : ''} value="bus">bus</option></select>`);
+    for (const [label, f] of [['Druh (Os, Sp, R / P, J, Z)', 'druh'], ['Číslo spoje', 'cislo'], ['Značky', 'znacky']]) h += attr(label, f, (s, j) => `<input type="text" data-sp="${j}:${bi}:${f}" value="${esc(s?.[f] || '')}">`);
+    h += attr('Barva čísla a časů', 'barva', (s, j) => `<input type="color" data-sp="${j}:${bi}:barva" value="${s ? (s.barva || spColor(s)) : '#000000'}">`);
+    h += attr('Barva čáry linky (NAD)', 'cara', (s, j) => s && s.typ === 'bus' ? `<input type="color" data-sp="${j}:${bi}:cara" value="${lineColor(s)}">` : '');
+    b.zastavky.forEach((z, zi) => {
+      h += `<tr class="${b.typ === 'bus' ? 'busstop' : ''}"><td class="km"><input type="text" data-st="${bi}:${zi}:km" value="${esc(z.km)}" aria-label="km"></td><td class="nm"><input type="text" list="kjrStanice" data-st="${bi}:${zi}:nazev" value="${esc(z.nazev)}" aria-label="zastávka"><input type="text" class="tr" data-st="${bi}:${zi}:trate" value="${esc(z.trate || '')}" placeholder="tratě" aria-label="přestupní tratě"></td><td><div class="ops"><label title="tučně (hlavní stanice)"><input type="checkbox" data-st="${bi}:${zi}:tucne" ${z.tucne ? 'checked' : ''}>B</label><label title="zastávka NAD (červeně)"><input type="checkbox" data-st="${bi}:${zi}:nad" ${z.nad ? 'checked' : ''}>N</label><button class="small danger" data-delst="${bi}:${zi}" title="Smazat zastávku">✕</button></div></td>${d.sloupce.map((c, j) => `<td class="t"><input type="text" data-t="${j}:${bi}:${zi}" value="${esc(c.spoje[bi]?.casy[z.id] || '')}"></td>`).join('')}</tr>`;
+    });
+  });
+  h += `<tr class="chain"><th colspan="3">Do stanice (cílová stanice spoje)</th>${d.sloupce.map((c, j) => `<td><input type="text" data-chain="${j}:do" value="${esc(c.do)}"></td>`).join('')}</tr>`;
+  $('#ed').innerHTML = h;
+}
+function ensureSp(c, bi) { const d = dir(); return c.spoje[bi] ||= { typ: d.pasma[bi].typ, druh: '', cislo: '', dopravce: P.dopravci[0]?.kod || '', znacky: d.pasma[bi].typ === 'bus' ? 'bus' : '', barva: '', casy: {} }; }
+function cleanSp(c, bi) { const s = c.spoje[bi]; if (s && !s.cislo && !s.druh && !Object.values(s.casy).some(v => v)) c.spoje[bi] = null; }
+$('#ed').addEventListener('input', e => {
+  const t = e.target, d = dir();
+  if (t.dataset.dirname != null) { d.nazev = t.value; renderTabs(); }
+  else if (t.dataset.btrat) { d.pasma[+t.dataset.btrat].trat = t.value; return; }
+  else if (t.dataset.chain) { const [j, f] = t.dataset.chain.split(':'); d.sloupce[+j][f] = t.value; }
+  else if (t.dataset.sp) { const [j, bi, f] = t.dataset.sp.split(':'); const c = d.sloupce[+j]; const s = ensureSp(c, +bi); s[f] = t.value; if (f === 'typ' && !t.value) c.spoje[+bi] = null; }
+  else if (t.dataset.st) { const [bi, zi, f] = t.dataset.st.split(':'); const z = d.pasma[+bi].zastavky[+zi]; z[f] = (f === 'tucne' || f === 'nad') ? t.checked : t.value;
+    if (f === 'nazev') { const at = autoTrate(t.value, d.pasma[+bi].trat); if (at != null && !z.trate) { z.trate = at; const ti = t.parentElement.querySelector('.tr'); if (ti) ti.value = at; } } }
+  else if (t.dataset.t) { const [j, bi, zi] = t.dataset.t.split(':').map(Number); const c = d.sloupce[j]; const z = d.pasma[bi].zastavky[zi]; const s = ensureSp(c, bi); if (t.value.trim()) s.casy[z.id] = t.value.trim(); else delete s.casy[z.id]; cleanSp(c, bi); }
+  else return;
+  renderPreview();
+});
+$('#ed').addEventListener('change', e => {
+  const t = e.target, d = dir();
+  if (t.dataset.btyp) { d.pasma[+t.dataset.btyp].typ = t.value; renderEditor(); renderPreview(); }
+  else if (t.type === 'checkbox' || t.tagName === 'SELECT' || t.type === 'color') renderPreview();
+});
+$('#ed').addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t) return; const d = dir();
+  if (t.dataset.delcol) { d.sloupce.splice(+t.dataset.delcol, 1); }
+  else if (t.dataset.mv) { const [j, k] = t.dataset.mv.split(':').map(Number); const to = j + k; if (to < 0 || to >= d.sloupce.length) return; const [c] = d.sloupce.splice(j, 1); d.sloupce.splice(to, 0, c); }
+  else if (t.dataset.addst) { d.pasma[+t.dataset.addst].zastavky.push({ id: uid('z'), km: '', nazev: 'Nová zastávka', tucne: false }); }
+  else if (t.dataset.delst) { const [bi, zi] = t.dataset.delst.split(':').map(Number); const [z] = d.pasma[bi].zastavky.splice(zi, 1); d.sloupce.forEach(c => { if (c.spoje[bi]) delete c.spoje[bi].casy[z.id]; }); }
+  else if (t.dataset.delband) { const bi = +t.dataset.delband; if (d.pasma.length <= 1) { msg('Směr musí mít alespoň jedno pásmo.'); return; } d.pasma.splice(bi, 1); d.sloupce.forEach(c => c.spoje.splice(bi, 1)); }
+  else return;
+  renderEditor(); renderPreview();
+});
+$('#btnAddCol').onclick = () => { const d = dir(); d.sloupce.push({ id: uid('c'), ze: '', do: '', spoje: d.pasma.map(() => null) }); renderEditor(); renderPreview(); };
+$('#btnAddBand').onclick = () => { const d = dir(); d.pasma.push({ id: uid('p'), typ: 'vlak', zastavky: [{ id: uid('z'), km: '', nazev: 'Nová stanice', tucne: false }] }); d.sloupce.forEach(c => c.spoje.push(null)); renderEditor(); renderPreview(); };
+$('#btnSort').onclick = () => { sortCols(dir()); renderEditor(); renderPreview(); msg('Spoje seřazeny podle prvního času.'); };
+$('#btnAddDir').onclick = () => { P.smery.push({ id: uid('s'), nazev: 'Opačný směr', pasma: [{ id: uid('p'), typ: 'vlak', zastavky: [{ id: uid('z'), km: '', nazev: 'Nová stanice', tucne: false }] }], sloupce: [] }); cur = P.smery.length - 1; renderTabs(); renderEditor(); renderPreview(); };
+$('#btnDelDir').onclick = () => { if (P.smery.length <= 1) { msg('Projekt musí mít alespoň jeden směr.'); return; } if (!$('#btnDelDir').dataset.armed) { $('#btnDelDir').dataset.armed = 1; $('#btnDelDir').textContent = 'Opravdu smazat?'; setTimeout(() => { delete $('#btnDelDir').dataset.armed; $('#btnDelDir').textContent = 'Smazat směr'; }, 4000); return; } P.smery.splice(cur, 1); cur = 0; delete $('#btnDelDir').dataset.armed; $('#btnDelDir').textContent = 'Smazat směr'; renderTabs(); renderEditor(); renderPreview(); };
+
+/* ============ Ukázka sloučení: druhý (fiktivní) dopravce ============ */
+$('#btnDemoMerge').onclick = () => {
+  if (!P.dopravci.find(d => d.kod === 'UKZ')) P.dopravci.push({ kod: 'UKZ', zkratka: 'UKÁZKA', nazev: 'Ukázkový dopravce (fiktivní)', kontakt: 'tel. 555 000 000', logo: null });
+  const rows = [
+    ['pasmo', 'km', 'zastavka', 'spoj 1', 'spoj 2'],
+    ['', '', '#smer', dir().nazev],
+    ['bus', '', '#dopravce', 'UKZ', 'UKZ'], ['bus', '', '#typ', 'bus', 'bus'], ['bus', '', '#druh', 'P', 'P'], ['bus', '', '#cislo', '700101', '700103'], ['bus', '', '#znacky', 'bus vozik', 'bus vozik'], ['bus', '', '#barva', '#7a2d8f', '#7a2d8f'],
+    ['bus', '', '*Hradec Králové hl. n. zastávka MHD „F“', '7:45', '9:45'], ['bus', '32', 'Smiřice ŽST', '8:02', '10:02'], ['bus', '39', '*Jaroměř ŽST', '8:15', '10:15'],
+  ];
+  // pásmo 1 (vlak) prázdné, aby autobusy padly do pásma NAD
+  const d = rowsToDirection([['vlak', '', 'Hradec Králové hl. n.'], ...rows.slice(1)], 'UKZ');
+  d.pasma[0].zastavky = []; // jen zarovnání pásem
+  const r = mergeDirection(d);
+  renderCarriers(); renderTabs(); renderEditor(); renderPreview();
+  msg(`Přidány ${r.spoju} spoje fiktivního dopravce, zařazené podle času mezi spoje ČD. V záhlaví přibylo jeho označení.`);
+};
+
+/* ============ Soubory: import, uložení, šablona, PDF ============ */
+let dl = null;
+(async () => { try { dl = await window.claude?.use?.('downloads'); } catch (e) { dl = null; } })();
+const inSandbox = !!window.claude;
+if (!inSandbox) $('#btnPrint').hidden = false;
+async function saveFile(filename, data, mime) {
+  if (dl) { try { await dl.save({ filename, data }); return true; } catch (e) { if (e?.code === 'declined') return false; msg('Soubor se nepodařilo uložit: ' + (e?.message || e?.code)); return false; } }
+  if (inSandbox) { msg('Ukládání souborů tady není dostupné. Otevřete aplikaci jako samostatný soubor HTML.'); return false; }
+  const blob = data instanceof Blob ? data : new Blob([data], { type: mime || 'application/octet-stream' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); return true;
+}
+const slug = s => norm(s).replace(/ /g, '-') || 'vyluka';
+$('#btnSave').onclick = () => saveFile(`vyluka-${slug(P.meta.trasa)}.json`, JSON.stringify(P, null, 1), 'application/json');
+$('#btnTpl').onclick = () => {
+  const d = dir();
+  const tpl = { ...d, sloupce: [{ id: 'x', ze: '', do: '', spoje: d.pasma.map(b => ({ typ: b.typ, druh: '', cislo: '', dopravce: '', znacky: b.typ === 'bus' ? 'bus' : '', barva: '', casy: {} })) }] };
+  const rows = directionToRows(tpl);
+  if (window.XLSX) {
+    const wb = XLSX.utils.book_new(); const ws = XLSX.utils.aoa_to_sheet(rows); ws['!cols'] = [{ wch: 7 }, { wch: 5 }, { wch: 44 }, { wch: 12 }];
+    XLSX.utils.book_append_sheet(wb, ws, 'Směr 1');
+    const help = [['Jak vyplnit šablonu výlukového JŘ'], ['Každý sloupec vpravo od „zastavka“ je jeden spoj (vlak nebo autobus NAD). Přidávejte sloupce doprava.'], ['Řádky začínající # jsou vlastnosti spoje: #dopravce (zkratka), #typ (vlak/bus), #druh (Os, Sp, R / P, J, Z), #cislo, #znacky (1.2. vozik kolo bus bistro R D), #barva (#RRGGBB).'], ['Časy pište 8:05; na znamení x8:47; projíždí |.'], ['Hvězdička před názvem zastávky = tučně (hlavní stanice), vykřičník = zastávka NAD (červeně) i v pásmu vlaku.'], ['Druhý směr dejte na další list.']];
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(help), 'Návod');
+    const buf = XLSX.write(wb, { type: 'array', bookType: 'xlsx' });
+    saveFile(`sablona-vyluky-${slug(P.meta.trasa)}.xlsx`, new Blob([buf]), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  } else saveFile(`sablona-vyluky-${slug(P.meta.trasa)}.csv`, rowsToCSV(rows), 'text/csv');
+};
+$('#fileIn').addEventListener('change', async e => {
+  const files = [...e.target.files]; e.target.value = '';
+  let added = 0, dirs = 0;
+  for (const f of files) {
+    try {
+      const ext = f.name.split('.').pop().toLowerCase();
+      if (ext === 'json') { const j = JSON.parse(await f.text()); if (!j.smery) throw new Error('není to projekt výluky'); P = j; cur = 0; msg(`Načten projekt ${f.name}.`); continue; }
+      let sheets = [];
+      if (ext === 'csv' || ext === 'txt') sheets = [parseCSV(await f.text())];
+      else { if (!window.XLSX) throw new Error('knihovna pro XLSX se nenačetla'); const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' }); sheets = wb.SheetNames.filter(n => norm(n) !== 'navod').map(n => XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: false, defval: '' })); }
+      for (const rows of sheets) { const d = rowsToDirection(rows, ''); if (!d.sloupce.length) continue; const r = mergeDirection(d); added += r.spoju; dirs++; }
+    } catch (err) { msg(`Soubor ${f.name} se nepodařilo načíst: ${err.message}`); return; }
+  }
+  if (dirs) msg(`Importováno ${added} spojů. Spoje jsou zařazené podle času mezi existující; zkontrolujte náhled.`);
+  renderAll();
+});
+async function svgToJpeg(svg, wpx) {
+  const img = new Image();
+  const url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  await new Promise((ok, ko) => { img.onload = ok; img.onerror = () => ko(new Error('stránku nelze převést na obrázek')); img.src = url; });
+  const c = document.createElement('canvas'); c.width = wpx; c.height = Math.round(wpx * PAGE_H / PAGE_W);
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.92);
+}
+$('#btnPdf').onclick = async () => {
+  if (!window.jspdf) { msg('Knihovna pro PDF se nenačetla. Zkontrolujte připojení k internetu.'); return; }
+  const b = $('#btnPdf'); b.disabled = true; b.textContent = 'Připravuji PDF…';
+  try {
+    const pages = buildPages();
+    const f = fmt(), F = FORMATS[f];
+    const pdf = new jspdf.jsPDF({ unit: 'mm', format: f.toLowerCase(), orientation: 'portrait', compress: true });
+    for (let i = 0; i < pages.length; i++) { if (i) pdf.addPage(f.toLowerCase(), 'portrait'); pdf.addImage(await svgToJpeg(pages[i], F.px), 'JPEG', 0, 0, F.w, F.h); }
+    pdf.setProperties({ title: `Výlukový jízdní řád ${P.meta.trasa || ''}`, creator: 'Výlukové JŘ – prototyp SŽ' });
+    await saveFile(`vylukovy-jr-${slug(P.meta.trasa)}-${f}.pdf`, pdf.output('blob'), 'application/pdf');
+  } catch (e) { msg('PDF se nepodařilo vytvořit: ' + e.message); }
+  b.disabled = false; b.textContent = `Stáhnout PDF (${fmt()})`;
+};
+$('#btnPrint').onclick = () => { const F = FORMATS[fmt()]; $('#pageSize').textContent = `@media print{@page{size:${fmt()} portrait;margin:0}#printArea svg{width:${F.w}mm;height:${F.h}mm}}`; $('#printArea').innerHTML = buildPages().join(''); window.print(); };
+function renderFormat() { document.querySelectorAll('[data-format]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.format === fmt()))); $('#btnPdf').textContent = `Stáhnout PDF (${fmt()})`; }
+document.querySelectorAll('[data-format]').forEach(b => b.addEventListener('click', () => { P.meta.format = b.dataset.format; renderFormat(); renderPreview(); }));
+
+function renderAll() { renderMeta(); renderFormat(); renderCarriers(); renderTabs(); renderEditor(); renderPreview(); }
+window.__vjr = { get P() { return P; }, buildPages, svgToJpeg, rowsToDirection, mergeDirection, parseCSV, directionToRows, rowsToCSV, demoProject, reset: () => { P = demoProject(); cur = 0; renderAll(); } };
+renderAll();
+}

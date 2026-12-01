@@ -1,0 +1,140 @@
+<title>Výlukové jízdní řády</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* VOICE work: internal tool of Správa železnic
+   IDEA the station notice board: the printed A4 sheet is the result, the editor is the typesetter's desk
+   PICTURE the live A4 page in the exact SŽ visual, redrawn on every edit
+   COLOUR white ground, SŽ navy #002C58 ink, SŽ orange #EC6707 accent (vzor CMYK via FOGRA39), NAD red #E52121
+   TYPE Verdana (SŽ template face) for UI headings, system sans for controls
+   LAYOUT laptop: editor left, sticky A4 preview right; phone: settings, preview, editor stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1624);--panel:light-dark(#f3f5f8,#13233a);--ink:light-dark(#002c58,#e6ecf5);--muted:light-dark(#4a5d75,#9fb0c6);--line:light-dark(#d3dae4,#2a3a50);--acc:#ec6707;--red:#e52121;--field:light-dark(#ffffff,#0e1b2c)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+.wrap{padding-left:max(3vw,16px,env(safe-area-inset-left,0px));padding-right:max(3vw,16px,env(safe-area-inset-right,0px))}
+header.top{border-bottom:3px solid var(--acc);padding-block:14px;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between}
+h1{font:700 26px/1.1 Verdana,"DejaVu Sans",sans-serif;margin:0;letter-spacing:-.01em}
+h1 small{display:block;font:400 13px/1.4 system-ui,sans-serif;color:var(--muted);margin-top:4px}
+h2{font:700 17px/1.2 Verdana,"DejaVu Sans",sans-serif;margin:0 0 10px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+button,.filebtn{font:600 14px/1 system-ui,sans-serif;padding:10px 14px;border-radius:6px;border:1px solid var(--line);background:var(--field);color:var(--ink);cursor:pointer;min-height:40px;display:inline-flex;align-items:center;gap:6px}
+button:hover,.filebtn:hover{border-color:var(--ink)}
+button:focus-visible,.filebtn:focus-within,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+button.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.small{padding:5px 8px;min-height:28px;font-size:12px}
+button.danger{color:var(--red)}
+.filebtn input{display:none}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{border:0;border-radius:0;min-width:52px;justify-content:center}
+.seg button[aria-pressed=true]{background:var(--acc);color:#fff}
+table.ed .nm{display:flex}
+table.ed .nm input.tr{width:110px;border-left:1px dashed var(--line);color:var(--muted)}
+main{display:grid;gap:24px;padding-block:20px}
+@media(min-width:1180px){main{grid-template-columns:minmax(0,1fr) minmax(420px,44%)}.preview{position:sticky;top:12px;align-self:start;max-height:calc(100vh - 24px);overflow:auto}}
+section.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:20px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 14px}
+label{display:block;font-size:13px;color:var(--muted)}
+input[type=text],input[type=date],select,textarea{font:16px/1.3 system-ui,sans-serif;width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:var(--field);color:var(--ink)}
+textarea{min-height:60px;resize:vertical}
+.carrier{display:grid;grid-template-columns:70px minmax(0,1fr) minmax(0,1.3fr) auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.carrier img{max-height:28px;max-width:90px;background:#fff;padding:2px;border-radius:3px}
+@media(max-width:640px){.carrier{grid-template-columns:1fr 1fr}}
+.note{font-size:13px;color:var(--muted);margin:6px 0 0}
+.msg{font-size:14px;padding:8px 12px;border-radius:6px;background:light-dark(#fff4ec,#2b1d14);border:1px solid var(--acc);margin-top:10px}
+.msg[hidden]{display:none}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;align-items:center}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--field)}
+table.ed{border-collapse:collapse;font-size:13px}
+table.ed td,table.ed th{border:1px solid var(--line);padding:0;white-space:nowrap}
+table.ed input,table.ed select{border:0;border-radius:0;padding:5px 6px;font-size:13px;width:100%;background:transparent;color:inherit}
+table.ed .t input{width:62px;text-align:right;font-variant-numeric:tabular-nums}
+table.ed .km input{width:40px;text-align:right}
+table.ed .nm input{width:250px}
+table.ed th{background:var(--panel);font-weight:600;padding:4px 6px;text-align:left}
+table.ed tr.band th{background:var(--ink);color:var(--bg);padding:6px 8px}
+table.ed tr.band.bus th{background:var(--red)}
+table.ed tr.attr td:first-child,table.ed tr.attr th{color:var(--muted);font-weight:500}
+table.ed tr.chain th{background:light-dark(#e8ebf0,#1d2a3c)}
+table.ed tr.busstop .nm input{color:var(--red)}
+table.ed .ops{padding:2px 4px;display:flex;gap:2px}
+table.ed input[type=color]{width:100%;height:26px;padding:0 2px}
+.pages{display:grid;gap:14px}
+.pages img{width:100%;height:auto;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);border-radius:2px}
+.pagelabel{font-size:12px;color:var(--muted);margin-bottom:4px}
+.legend{font-size:13px;color:var(--muted)}
+.legend code{background:var(--field);border:1px solid var(--line);padding:0 4px;border-radius:3px}
+#printArea{display:none}
+@media print{body *{visibility:hidden}#printArea,#printArea *{visibility:visible}#printArea{display:block;position:absolute;left:0;top:0}#printArea svg{width:210mm;height:297mm;display:block;page-break-after:always}}
+</style>
+
+<header class="top wrap">
+  <h1>Výlukové jízdní řády<small>Prototyp · sloučení podkladů dopravců do jednotného A4 ve vizuálu Správy železnic</small></h1>
+  <div class="btns">
+    <label class="filebtn" title="Načíst projekt (.json) nebo tabulku dopravce (.csv, .xlsx)">Otevřít nebo importovat…<input id="fileIn" type="file" accept=".json,.csv,.xlsx,.xls,.txt" multiple></label>
+    <button id="btnSave">Uložit projekt</button>
+    <button id="btnTpl">Šablona pro dopravce</button>
+    <button id="btnPrint" hidden>Tisk</button>
+    <div class="seg" role="group" aria-label="Formát výstupu"><button data-format="A4" aria-pressed="true">A4</button><button data-format="A3" aria-pressed="false">A3</button></div>
+    <button id="btnPdf" class="primary">Stáhnout PDF (A4)</button>
+  </div>
+</header>
+<div class="wrap"><div id="msg" class="msg" hidden role="status"></div></div>
+
+<main class="wrap">
+  <div>
+    <section class="card">
+      <h2>Výluka</h2>
+      <div class="grid2">
+        <div><label for="fOd">Platí od</label><input id="fOd" type="date"></div>
+        <div><label for="fDo">Platí do</label><input id="fDo" type="date"></div>
+        <div style="grid-column:1/-1"><label for="fTrasa">Místo / trasa výluky</label><input id="fTrasa" type="text"></div>
+        <div style="grid-column:1/-1"><label for="fUvod">Text nad tabulkou</label><textarea id="fUvod"></textarea><p class="note" style="margin-top:2px">Ve vzoru má dva řádky; delší text tabulku posune níž. Nový řádek (Enter) = zalomení.</p></div>
+        <div style="grid-column:1/-1"><label for="fPozn">Poznámka pod tabulkou (tarif, kola, kočárky…)</label><textarea id="fPozn"></textarea></div>
+      </div>
+      <p class="note"><label style="display:inline"><input id="fTrate" type="checkbox"> Uvádět u stanic přestupní tratě (číselník stanic KJŘ 2027)</label><br><label style="display:inline"><input id="fUkazka" type="checkbox"> Označit výstup jako ukázková data</label></p>
+    </section>
+
+    <section class="card">
+      <h2>Dopravci</h2>
+      <div id="carriers"></div>
+      <div class="btns" style="margin-top:10px"><select id="selCar" aria-label="Přidat dopravce" style="width:auto;max-width:100%"></select><button id="btnDemoMerge" class="small">Ukázka: přidat druhého dopravce</button></div>
+      <p class="note">Seznam a kontakty dopravců podle KJŘ 2027. Logo se tiskne vpravo nahoře, u více dopravců vedle sebe; zkratka dopravce se pak tiskne i nad číslem spoje.</p>
+    </section>
+
+    <section class="card">
+      <h2>Tabulka</h2>
+      <div class="tabs" id="dirTabs"></div>
+      <div class="btns" style="margin-bottom:10px">
+        <button id="btnAddCol" class="small">+ Spoj (sloupec)</button>
+        <button id="btnAddBand" class="small">+ Pásmo</button>
+        <button id="btnSort" class="small">Seřadit spoje podle času</button>
+        <button id="btnAddDir" class="small">+ Směr</button>
+        <button id="btnDelDir" class="small danger">Smazat směr</button>
+      </div>
+      <div class="scroll"><table class="ed" id="ed"></table></div>
+      <p class="legend">Časy: <code>8:05</code> · na znamení <code>x8:47</code> · projíždí <code>|</code> (u autobusu se mezi zastávkami doplní čára sama). Značky: <code>1.2.</code> <code>vozik</code> <code>kolo</code> <code>bus</code> <code>bistro</code> <code>R</code> <code>D</code>, oddělené mezerou.</p>
+    </section>
+  </div>
+
+  <aside class="preview">
+    <section class="card">
+      <h2>Náhled A4</h2>
+      <div class="pages" id="pages"></div>
+    </section>
+  </aside>
+</main>
+<div id="printArea"></div>
+<style id="pageSize"></style>
+<datalist id="kjrStanice"></datalist>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+/*TPL*/
+/*DATA*/
+/*LOGO*/
+/*APP*/
+</script>
