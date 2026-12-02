@@ -207,7 +207,7 @@ function emptyProject2() {
   syncMirrors(p);
   return p;
 }
-function mirrorOf(src) { return { id: uid('s'), nazev: '', trat: src.trat || '', poznamka: '', vlastniPozn: false, zrcadlo: src.id, pasma: [], sloupce: [] }; }
+function mirrorOf(src) { return { id: uid('s'), nazev: '', trat: src.trat || '', linky: src.linky || '', poznamka: '', vlastniPozn: false, zrcadlo: src.id, pasma: [], sloupce: [] }; }
 /* Zpětný směr: pásma a zastávky zdrojového směru v obráceném pořadí; id zastávek a časy spojů zůstávají */
 function syncMirrors(p) {
   p = p || P;
@@ -215,6 +215,8 @@ function syncMirrors(p) {
     if (!d.zrcadlo) continue;
     const src = p.smery.find(x => x.id === d.zrcadlo);
     if (!src || src === d) { delete d.zrcadlo; continue; }
+    if (!d.trat && src.trat) d.trat = src.trat;
+    if (!d.linky && src.linky) d.linky = src.linky;
     const allKm = src.pasma.flatMap(b => b.zastavky.map(z => String(z.km ?? '').trim()));
     const nums = allKm.filter(Boolean).map(v => parseFloat(v.replace(',', '.')));
     const kmOk = nums.length && nums.every((n, i) => !isNaN(n) && (i === 0 || n >= nums[i - 1])); // jen souvislá rostoucí kilometráž
@@ -280,6 +282,7 @@ function rowsToDirection(rows, defCarrier) {
     const key = zast.startsWith('#') ? norm(zast.slice(1)).replace(/ /g, '_') : null;
     if (key === 'smer') { d.nazev = vals.find(v => v) || ''; continue; }
     if (key === 'trat') { d.trat = vals.find(v => v) || ''; continue; }
+    if (key === 'linky') { d.linky = vals.find(v => v) || ''; continue; }
     if (key === 'poznamka') { const v = vals.find(v => v); if (v) { d.poznamka = v; d.vlastniPozn = true; } continue; }
     if (key === 'ze_stanice' || key === 'do_stanice') { vals.forEach((v, j) => { if (v) getCol(j)[key === 'ze_stanice' ? 'ze' : 'do'] = v; }); continue; }
     const ptyp = norm(pas) === 'bus' || norm(pas) === 'nad' ? 'bus' : (pas ? 'vlak' : null);
@@ -321,6 +324,7 @@ function directionToRows(d) {
   const rows = [['pasmo', 'km', 'zastavka', ...d.sloupce.map((_, j) => 'spoj ' + (j + 1))]];
   rows.push(['', '', '#smer', d.nazev]);
   rows.push(['', '', '#trat', d.trat || '']);
+  rows.push(['', '', '#linky', d.linky || '']);
   rows.push(['', '', '#ze_stanice', ...pad(d.sloupce.map(c => c.ze || ''))]);
   d.pasma.forEach((b, bi) => {
     const sp = d.sloupce.map(c => c.spoje[bi]);
@@ -447,8 +451,11 @@ function headingSVG(d, y0) {
   o += `<path d="M${(cx0 - r * 0.5).toFixed(2)} ${cy.toFixed(2)} H${(cx0 + r * 0.45).toFixed(2)} M${(cx0 + r * 0.05).toFixed(2)} ${(cy - r * 0.42).toFixed(2)} L${(cx0 + r * 0.5).toFixed(2)} ${cy.toFixed(2)} L${(cx0 + r * 0.05).toFixed(2)} ${(cy + r * 0.42).toFixed(2)}" fill="none" stroke="${INK}" stroke-width="${(fs * 0.085).toFixed(2)}" stroke-linecap="round" stroke-linejoin="round"/>`;
   let x = L.x0 + 2 * r + fs * 0.35;
   if (d.trat && String(d.trat).trim()) { o += `<text x="${x.toFixed(2)}" y="${base.toFixed(2)}">${esc(String(d.trat).trim())}</text>`; x += tw(String(d.trat).trim(), fs, true) + fs * 0.9; }
-  const size = fitSize(t, L.x0 + L.w - x, fs, true);
-  o += `<text x="${x.toFixed(2)}" y="${base.toFixed(2)}" font-size="${size}">${esc(t)}</text></g>`;
+  // nepovinné linky za směrem, netučně v závorce: „Praha - Kladno (S5, R45)“
+  const lk = String(d.linky || '').trim().replace(/^\((.*)\)$/, '$1'), lt = lk ? ' (' + lk + ')' : '';
+  let size = fs; while (size > 5 && tw(t, size, true) + (lt ? tw(lt, size * 0.8) : 0) > L.x0 + L.w - x) size -= 0.2;
+  size = +size.toFixed(2);
+  o += `<text x="${x.toFixed(2)}" y="${base.toFixed(2)}" font-size="${size}">${esc(t)}${lt ? `<tspan font-weight="normal" font-size="${(size * 0.8).toFixed(2)}">${esc(lt)}</tspan>` : ''}</text></g>`;
   return o;
 }
 
@@ -462,16 +469,24 @@ function layoutDirection(d) {
 function buildBlock(d, cols, multi) {
   // vrací {h, draw(y)}
   const rows = [];
-  d.pasma.forEach((b, bi) => {
+  const vis = visibleBands(d);
+  vis.forEach((bi, vi) => {
+    const b = d.pasma[bi];
     let nl = 1;
     cols.forEach((c, j) => { const s = c.spoje[bi]; if (s && showHeader(c, bi)) nl = Math.max(nl, 1 + headerLines(s).length); });
     rows.push({ k: 'hdr', bi, h: L.fs * 0.55 + nl * L.hdrLine + (multi ? L.fs * 0.6 : 0) });
-    if (bi === 0 && cols.some(c => c.ze)) rows.push({ k: 'ze', h: L.rowH });
+    if (vi === 0 && cols.some(c => String(c.ze || '').trim())) rows.push({ k: 'ze', h: L.rowH });
     b.zastavky.forEach((z, zi) => rows.push({ k: 'st', bi, z, zi, h: L.rowH }));
-    if (bi === d.pasma.length - 1 && cols.some(c => c.do)) rows.push({ k: 'do', h: L.rowH });
+    if (vi === vis.length - 1 && cols.some(c => String(c.do || '').trim())) rows.push({ k: 'do', h: L.rowH });
   });
   const h = rows.reduce((a, r) => a + r.h, 0), hh = headingText(d) ? headH() : 0;
-  return { h: h + hh, draw: y0 => headingSVG(d, y0) + drawBlock(d, cols, rows, y0 + hh, h, multi) };
+  return { h: h + hh, cols, draw: y0 => headingSVG(d, y0) + drawBlock(d, cols, rows, y0 + hh, h, multi) };
+}
+/* Pásma bez jediného času se netisknou (pokud má tabulka aspoň jedno vyplněné pásmo) */
+function visibleBands(d) {
+  const all = d.pasma.map((_, bi) => bi);
+  const filled = all.filter(bi => d.sloupce.some(c => { const s = c.spoje[bi]; return s && Object.values(s.casy || {}).some(v => String(v).trim()); }));
+  return filled.length ? filled : all;
 }
 function showHeader(c, bi) { const s = c.spoje[bi]; if (!s) return false; const p = bi > 0 ? c.spoje[bi - 1] : null; return !(p && p.cislo === s.cislo && p.typ === s.typ); }
 function drawBlock(d, cols, rows, y0, H, multi) {
@@ -609,9 +624,9 @@ function headerSVG() {
   });
   return o;
 }
-function legendLines(d) {
+function legendLines(d, cols) {
   const used = new Set(), car = new Set(); let na = false;
-  d.sloupce.forEach(c => c.spoje.forEach(s => { if (!s) return; car.add(s.dopravce); if (isTabule(s)) used.add('tabule'); String(s.znacky || '').split(/\s+/).forEach(k => used.add(k)); if (s.typ === 'bus') used.add('bus'); if (Object.values(s.casy).some(v => /^[x×]/i.test(String(v).trim()))) na = true; }));
+  (cols || d.sloupce).forEach(c => c.spoje.forEach(s => { if (!s) return; car.add(s.dopravce); if (isTabule(s)) used.add('tabule'); String(s.znacky || '').split(/\s+/).forEach(k => used.add(k)); if (s.typ === 'bus') used.add('bus'); if (Object.values(s.casy).some(v => /^[x×]/i.test(String(v).trim()))) na = true; }));
   // pořadí: tabule, značky podle katalogu, vlastní značky v pořadí použití
   const order = ['tabule', ...ZNACKY.map(z => z.k)];
   const keys = [...used].filter(Boolean).sort((a, b) => { const ia = order.indexOf(a), ib = order.indexOf(b); return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib); });
@@ -621,9 +636,9 @@ function legendLines(d) {
   const carriers = P.dopravci.filter(c => anyUsed ? car.has(c.kod) : true).map(c => `${c.zkratka || c.kod} – ${c.nazev}${c.kontakt ? ', ' + c.kontakt : ''}`);
   return { parts, carriers };
 }
-function legendSVG(d, y) {
-  const { parts, carriers } = legendLines(d);
-  if (!parts.length && !carriers.length && !noteOf(d)) return { svg: '', h: 0 };
+function legendSVG(d, y, cols, withNote = true) {
+  const { parts, carriers } = legendLines(d, cols);
+  if (!parts.length && !carriers.length && !(withNote && noteOf(d))) return { svg: '', h: 0 };
   const fs = L.fs * 1.05, lh = fs * 1.35;
   let o = `<g font-family='${TFONT}' font-size="${fs}" fill="#000">`;
   let x = L.x0, yy = y + lh;
@@ -640,7 +655,7 @@ function legendSVG(d, y) {
     const pre = 'Dopravce: ', lines = wrap(carriers.join(' · '), L.w - tw(pre, fs, true), fs);
     lines.forEach((ln, i) => { yy += lh; o += i === 0 ? `<text x="${L.x0}" y="${yy}"><tspan font-weight="bold">${pre}</tspan>${esc(ln)}</text>` : `<text x="${(L.x0 + tw(pre, fs, true)).toFixed(2)}" y="${yy}">${esc(ln)}</text>`; });
   }
-  const pozn = noteOf(d);
+  const pozn = withNote ? noteOf(d) : '';
   if (pozn) for (const para of String(pozn).split(/\n/)) for (const line of wrap(para, L.w, fs)) { yy += lh; o += `<text x="${L.x0}" y="${yy}">${esc(line)}</text>`; }
   return { svg: o + '</g>', h: yy - y + 4 };
 }
@@ -657,16 +672,18 @@ function buildPages() {
   const flush = () => { pages.push({ body }); body = ''; y = L.top; first = true; };
   for (const d of P.smery) {
     const blocks = layoutDirection(d);
-    const leg = legendSVG(d, 0);
+    // vysvětlivky: pod poslední tabulkou směru, a když směr pokračuje na další stranu, i na konci strany (za značky z tabulek na ní)
+    let acc = [];
+    const emitLeg = last => { if (!acc.length) return; const lg = legendSVG(d, y + 2, acc, last); if (lg.h) { body += lg.svg; y += 2 + lg.h; } acc = []; };
     blocks.forEach((b, i) => {
-      const gap = first ? 0 : i === 0 ? 16 : 7.3;
-      const needLegend = i === blocks.length - 1 ? leg.h + 6 : 0;
-      if (!first && y + gap + b.h + needLegend > L.bottom) flush();
+      const last = i === blocks.length - 1;
+      const gap = first ? 0 : (i === 0 ? 16 : 7.3);
+      const legH = legendSVG(d, 0, [...acc, ...b.cols], last).h;
+      if (!first && y + gap + b.h + legH + 6 > L.bottom) { emitLeg(false); flush(); }
       y += first ? 0 : gap;
-      body += b.draw(y); y += b.h; first = false;
+      body += b.draw(y); y += b.h; first = false; acc.push(...b.cols);
     });
-    if (y + leg.h + 6 > L.bottom + 4) flush();
-    body += legendSVG(d, y + 2).svg; y += 2 + leg.h; first = false;
+    emitLeg(true);
   }
   if (body || !pages.length) flush();
   return pages.map(p => pageSVG(p.body));
@@ -768,7 +785,7 @@ function renderEditor() {
   const carOpts = sel => P.dopravci.map(c => `<option value="${esc(c.kod)}" ${c.kod === sel ? 'selected' : ''}>${esc(c.zkratka || c.kod)}</option>`).join('');
   renderNote();
   syncMirrors();
-  let h = `<tr><th colspan="3"><div class="nm"><span class="dirlab">Směr</span><input type="text" data-dirtrat value="${esc(d.trat || '')}" placeholder="č. tratě" title="Číslo tratě v nadpisu tabulky (nepovinné)" style="width:70px;border-right:1px dashed var(--line)"><input type="text" data-dirname value="${esc(d.nazev)}" placeholder="${esc(headingText(d) || 'odkud - kam')}" title="Směr = nadpis tabulky „odkud - kam“. Prázdné = první a poslední stanice."></div></th>${d.sloupce.map((c, j) => `<th><div class="ops"><button class="small" data-mv="${j}:-1" title="Posunout vlevo">◀</button><button class="small" data-mv="${j}:1" title="Posunout vpravo">▶</button><button class="small danger" data-delcol="${j}" title="Smazat sloupec">✕</button></div></th>`).join('')}</tr>`;
+  let h = `<tr><th colspan="3"><div class="nm"><span class="dirlab">Směr</span><input type="text" data-dirtrat value="${esc(d.trat || '')}" placeholder="č. tratě" title="Číslo tratě v nadpisu tabulky (nepovinné)" style="width:70px;border-right:1px dashed var(--line)"><input type="text" data-dirname value="${esc(d.nazev)}" placeholder="${esc(headingText(d) || 'odkud - kam')}" title="Směr = nadpis tabulky „odkud - kam“. Prázdné = první a poslední stanice."><input type="text" data-dirlinky value="${esc(d.linky || '')}" placeholder="linky (nepovinné)" title="Linky za směrem, tisknou se netučně v závorce, např. S5 Praha – Kladno, R45" style="width:150px;border-left:1px dashed var(--line)"></div></th>${d.sloupce.map((c, j) => `<th><div class="ops"><button class="small" data-mv="${j}:-1" title="Posunout vlevo">◀</button><button class="small" data-mv="${j}:1" title="Posunout vpravo">▶</button><button class="small danger" data-delcol="${j}" title="Smazat sloupec">✕</button></div></th>`).join('')}</tr>`;
   h += `<tr class="chain"><th colspan="3">Ze stanice (výchozí stanice spoje)</th>${d.sloupce.map((c, j) => `<td><input type="text" data-chain="${j}:ze" value="${esc(c.ze)}"></td>`).join('')}</tr>`;
   d.pasma.forEach((b, bi) => {
     h += `<tr class="band ${b.typ}"><th colspan="${3 + n}">Pásmo ${bi + 1}: <select data-btyp="${bi}" style="width:auto;display:inline-block;padding:2px 4px"><option value="vlak" ${b.typ === 'vlak' ? 'selected' : ''}>vlak</option><option value="bus" ${b.typ === 'bus' ? 'selected' : ''}>náhradní autobusová doprava</option></select> <label style="display:inline;color:inherit">trať č. <input type="text" data-btrat="${bi}" value="${esc(b.trat || '')}" style="width:70px;display:inline-block;padding:2px 4px"></label> <button class="small" data-addst="${bi}">+ zastávka</button> <button class="small danger" data-delband="${bi}">smazat pásmo</button></th></tr>`;
@@ -795,6 +812,7 @@ $('#ed').addEventListener('input', e => {
   const t = e.target, d = dir();
   if (t.dataset.dirname != null) { d.nazev = t.value; renderTabs(); }
   else if (t.dataset.dirtrat != null) { d.trat = t.value; }
+  else if (t.dataset.dirlinky != null) { d.linky = t.value; }
   else if (t.dataset.btrat) { d.pasma[+t.dataset.btrat].trat = t.value; return; }
   else if (t.dataset.chain) { const [j, f] = t.dataset.chain.split(':'); d.sloupce[+j][f] = t.value; }
   else if (t.dataset.sp) { const [j, bi, f] = t.dataset.sp.split(':'); const c = d.sloupce[+j]; const s = ensureSp(c, +bi); s[f] = t.value; if (f === 'typ' && !t.value) c.spoje[+bi] = null; }
@@ -1016,12 +1034,13 @@ function pdfTables(page) {
     };
     const rows = [];
     for (const ln of tb.lines) {
-      const gs = nameGroups(ln).filter(g => g.txt && !/^\d{1,3}([.,]\d)?$/.test(g.txt) || g.sym.length);
+      const gs = nameGroups(ln).filter(g => g.txt && g.txt.replace(/[^\p{L}]/gu, '').length >= 2 && !/^\d{1,3}([.,]\d)?$/.test(g.txt) || g.sym.length);
       const textG = gs.filter(g => g.txt);
       let km = '';
       const kmT = ln.toks.find(t => t.r <= leftEdge && /^\d{1,3}([.,]\d)?$/.test(t.s));
       let name = (textG[0]?.txt || '').replace(/\s+(příj|odj|př|od)\.?$/i, '').trim();
-      const alt = textG.length > 1 ? pretty(textG[textG.length - 1].txt) : '';
+      const altT = textG.length > 1 ? textG[textG.length - 1].txt : '';
+      const alt = altT.replace(/[^\p{L}]/gu, '').length >= 3 ? pretty(altT) : '';
       const cells = cols.map(() => '');
       ln.toks.forEach((t, k) => {
         const v0 = timeOf(t); if (!v0) return; const j = colOf(t); if (j < 0) return;
@@ -1031,6 +1050,7 @@ function pdfTables(page) {
         cells[j] = v;
       });
       const last = rows[rows.length - 1];
+      if (last && name && norm(name) === norm(last.name) && norm(alt) === norm(last.alt)) { cells.forEach((v, j) => { if (v && v !== '|') last.cells[j] = v; else if (v && !last.cells[j]) last.cells[j] = v; }); continue; } // příjezd a odjezd téže stanice
       if (last && !name) { cells.forEach((v, j) => { if (v && v !== '|') last.cells[j] = v; else if (v && !last.cells[j]) last.cells[j] = v; }); continue; } // druhý řádek téže stanice
       rows.push({ name, alt, km, cells });
     }
@@ -1038,7 +1058,9 @@ function pdfTables(page) {
     rows.forEach((r, i) => { const same = rows.some((o, k) => k !== i && norm(o.name) === norm(r.name)); if (same && r.alt) r.name = r.alt; });
     // záhlaví nad tabulkou: čísla, druhy, značky, výchozí stanice
     const top = tb.lines[0].y, bottom = tb.lines[tb.lines.length - 1].y;
-    const prevBottom = ti > 0 ? tables[ti - 1].lines[tables[ti - 1].lines.length - 1].y : -1e9;
+    let prevBottom = ti > 0 ? tables[ti - 1].lines[tables[ti - 1].lines.length - 1].y : -1e9;
+    // záhlaví tabulky začíná řádkem s popiskem „km / Vlak / Autobus“; nadpis a text nad ním se nečtou
+    { const lab = lines.filter(ln => ln.y < top && ln.y > prevBottom && ln.y > top - hMed * 14 && /^(km|vlak|autobus|bus|spoj|linka|č\.?)$/i.test(ln.toks.find(t => !isSym(t))?.s || '') || ln.y < top && ln.y > prevBottom && ln.y > top - hMed * 14 && /\b(vlak|autobus)\b/i.test(ln.toks.filter(t => t.r <= leftEdge).map(t => t.s).join(' '))); if (lab.length) prevBottom = Math.max(prevBottom, lab[0].y - hMed * 0.3 - hMed * 1.5); }
     const head = cols.map(() => ({ cislo: '', druh: '', zn: [], typ: '', ze: '', do: '' }));
     const nextTop = ti < tables.length - 1 ? tables[ti + 1].lines[0].y : 1e9;
     let zeLine = null, doLine = null;
@@ -1052,26 +1074,28 @@ function pdfTables(page) {
     const labelOf = ln => ln.toks.filter(t => t.r <= leftEdge).length;
     const block = (y0, yMax) => { const ys = []; for (const ln of lines) { if (ln.y < y0 - 0.2 * hMed || ln.y >= yMax) continue; if (ys.length && labelOf(ln)) break; ys.push(ln.y); if (ys.length >= 4) break; } return ys; };
     const zeYs = zeLine != null ? block(zeLine, top - 0.3 * hMed) : [], doYs = doLine != null ? block(doLine, nextTop - hMed) : [];
-    const txtAdd = (o, f, s) => { s = s.replace(/^[^\p{L}\d]+/u, ''); if (s) o[f] = o[f] ? o[f] + ' ' + s : s; };
+    const txtAdd = (o, f, s) => { s = s.replace(/^[^\p{L}\d]+/u, ''); if (s) o[f] = o[f] ? o[f] + (/-$/.test(o[f]) ? '' : ' ') + s : s; };
     const symCols = ln => new Set(ln.toks.filter(t => isSym(t) && t.r > leftEdge).map(colOf).filter(j => j >= 0)).size;
     for (const ln of lines) {
       for (const t of ln.toks) {
         if (t.r <= leftEdge) continue;
+        if (zeYs.includes(ln.y) || doYs.includes(ln.y)) { // text zarovnaný vlevo v buňce: sloupec podle začátku slova
+          const j = colOf({ c: t.x + colW * 0.45 }); if (j < 0 || isSym(t)) continue;
+          txtAdd(head[j], zeYs.includes(ln.y) ? 'ze' : 'do', t.s); continue;
+        }
         const j = colOf(t); if (j < 0) continue; const hd = head[j];
-        if (zeYs.includes(ln.y)) { if (!isSym(t)) txtAdd(hd, 'ze', t.s); continue; }
-        if (doYs.includes(ln.y)) { if (!isSym(t)) txtAdd(hd, 'do', t.s); continue; }
         if (ln.y >= top - 0.1 || ln.y < Math.max(prevBottom + hMed * 1.5, top - hMed * 14)) continue;
         if (isSym(t) && symCols(ln) < 2) continue; // osamocený symbol (např. tarif v nadpisu) není značka spoje
         if (isSym(t)) { const k = t.s.slice(1); if (k === 'bus') hd.typ = 'bus'; else if (k === 'vlak') hd.typ ||= 'vlak'; if (KJR_GLYFY[k] && !hd.zn.includes(k)) hd.zn.push(k); }
         else if (/^\d{3,6}$/.test(t.s)) hd.cislo = t.s;
         else if (DRUH_RE.test(t.s)) hd.druh = t.s;
-        else if (ZN_POPIS[t.s] && !hd.zn.includes(t.s)) hd.zn.push(t.s);
+        else if (ZN_POPIS[t.s] && !/^\d$/.test(t.s) && !hd.zn.includes(t.s)) hd.zn.push(t.s);
       }
     }
     // když tabulka rozlišuje autobusy značkou, sloupce bez ní jsou vlaky
     if (head.some(h => h.typ === 'bus')) head.forEach(h => { if (!h.typ) h.typ = 'vlak'; });
     const keep = cols.map((_, j) => rows.some(r => r.cells[j] && r.cells[j] !== '|'));
-    out.push({ page: page.n, head: head.filter((_, j) => keep[j]).map(h => ({ ...h, zn: h.zn.join(' ') })), rows: rows.map(r => ({ ...r, cells: r.cells.filter((_, j) => keep[j]) })).filter(r => r.name || r.cells.some(Boolean)) });
+    out.push({ page: page.n, top, head: head.filter((_, j) => keep[j]).map(h => ({ ...h, zn: h.zn.join(' ') })), rows: rows.map(r => ({ ...r, cells: r.cells.filter((_, j) => keep[j]) })).filter(r => r.name || r.cells.some(Boolean)) });
   });
   return out;
 }
@@ -1095,6 +1119,37 @@ function pdfGuessDir(rows, idx) {
   return Math.min(idx % 2, P.smery.length - 1);
 }
 let IMP = [];
+let IMPMETA = { od: '', do: '', cas: '', trasa: '', use: true };
+const MESICE = ['ledna', 'února', 'března', 'dubna', 'května', 'června', 'července', 'srpna', 'září', 'října', 'listopadu', 'prosince'];
+const mesic = w => { const n = norm(w); const i = MESICE.findIndex(m => norm(m) === n); return i >= 0 ? i + 1 : (/^\d{1,2}$/.test(w) && +w >= 1 && +w <= 12 ? +w : 0); };
+const iso = (y, m, d) => `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+/* Datum, čas a místo výluky z textu PDF (záhlaví „platí …“ a průvodní text) */
+function pdfMeta(pages) {
+  const all = pages.map(p => p.text).join(' ').replace(/\s+/g, ' ').replace(/(\d)\s*:\s*(\d{2})/g, '$1:$2').replace(/\s+([,.])/g, '$1');
+  const i = all.search(/plat[íi]\s/i), t = i >= 0 ? all.slice(i, i + 200) : all.slice(0, 400);
+  let od = '', dd = '', m;
+  if ((m = t.match(/(\d{1,2})\.\s*(\p{L}+|\d{1,2}\.)\s*(\d{4})?\s*[–-]\s*(\d{1,2})\.\s*(\p{L}+|\d{1,2}\.)\s*(\d{4})/u)) && mesic(m[2].replace('.', '')) && mesic(m[5].replace('.', ''))) {
+    const m1 = mesic(m[2].replace('.', '')), m2 = mesic(m[5].replace('.', '')), y2 = +m[6], y1 = m[3] ? +m[3] : (m1 > m2 ? y2 - 1 : y2);
+    od = iso(y1, m1, +m[1]); dd = iso(y2, m2, +m[4]);
+  } else if ((m = t.match(/(\d{1,2})\.\s*(?:a|–|-|až)\s*(\d{1,2})\.\s*(\p{L}+)\s*(\d{4})/u)) && mesic(m[3])) { od = iso(+m[4], mesic(m[3]), +m[1]); dd = iso(+m[4], mesic(m[3]), +m[2]); }
+  else if ((m = t.match(/(\d{1,2})\.\s*(\p{L}+|\d{1,2}\.)\s*(\d{4})/u)) && mesic(m[2].replace('.', ''))) { od = dd = iso(+m[3], mesic(m[2].replace('.', '')), +m[1]); }
+  const c = all.match(/(od\s+(?:cca\s+)?\d{1,2}[:.]\d{2}\s*(?:hod\.?)?\s*do\s+(?:cca\s+)?\d{1,2}[:.]\d{2}\s*(?:hod\.?)?)/i) || t.match(/(\d{1,2}[:.]\d{2}\s*[–-]\s*\d{1,2}[:.]\d{2}\s*(?:hod\.?)?)/);
+  const pl = all.match(/v\s+úseku\s+(.{3,80}?)(?:\s+a\s+opačně|\s+a\s+zpět|\s+na\s+trati|[,.;:])/i) || all.match(/mezi\s+stanicemi\s+(.{3,80}?)(?:[,.;:]|\s+proběhne)/i) || all.match(/ve?\s+stanici\s+(.{3,60}?)(?:[,.;:]|\s+proběhne)/i);
+  if (!IMPMETA.od && od) { IMPMETA.od = od; IMPMETA.do = dd; }
+  if (!IMPMETA.cas && c) IMPMETA.cas = c[1].trim().replace(/\.$/, '.');
+  if (!IMPMETA.trasa && pl) IMPMETA.trasa = pl[1].trim();
+}
+/* Nadpis nad tabulkou „120 Praha - Kladno (S5 Praha – Kladno, R45 …)“ → číslo tratě a linky */
+function pdfHeading(page, top) {
+  if (!page) return { trat: '', linky: '' };
+  const { lines } = pdfLines(page.toks);
+  const cand = lines.filter(l => l.y < top).reverse().map(l => l.toks.filter(t => !isSym(t)).map(t => t.s).join(' ')).find(x => /^\d{3}\s+\p{L}/u.test(x));
+  if (!cand) return { trat: '', linky: '' };
+  const trat = cand.slice(0, 3), k = cand.indexOf('(');
+  let linky = '';
+  if (k > 0) { let dpt = 0, e = -1; for (let i = k; i < cand.length; i++) { if (cand[i] === '(') dpt++; else if (cand[i] === ')' && --dpt === 0) { e = i; break; } } const inner = cand.slice(k + 1, e > 0 ? e : undefined).trim(); if (/\b[SRLUTPE][xX]?\d{1,3}\b/.test(inner)) linky = inner; }
+  return { trat, linky };
+}
 async function pdfAddFiles(files) {
   const st = $('#pdfStatus'); st.textContent = 'Čtu PDF…';
   let n = 0, empty = [];
@@ -1103,11 +1158,13 @@ async function pdfAddFiles(files) {
       const pages = await pdfPages(await f.arrayBuffer());
       const text = pages.map(p => p.text).join(' ');
       if (!pages.some(p => p.toks.length)) { empty.push(f.name); continue; }
-      const car = pdfGuessCarrier(text), bus = /náhradní\s+autobus|\bNAD\b/i.test(text);
+      const car = pdfGuessCarrier(text), bus = /náhradní\s+autobusov/i.test(text) || /\bNAD\b/.test(text);
+      pdfMeta(pages);
       let found = 0;
       for (const p of pages) for (const t of pdfTables(p)) {
         const dirIdx = pdfGuessDir(t.rows, found);
-        IMP.push({ id: uid('i'), file: f.name, page: t.page, use: true, carrier: car, typ: bus ? 'bus' : 'vlak', dir: String(dirIdx), band: '', head: t.head, rows: t.rows });
+        const hd = pdfHeading(pages.find(p => p.n === t.page), t.top);
+        IMP.push({ id: uid('i'), file: f.name, page: t.page, use: true, carrier: car, typ: bus ? 'bus' : 'vlak', dir: String(dirIdx), band: '', head: t.head, rows: t.rows, trat: hd.trat, linky: hd.linky });
         found++; n++;
       }
       if (!found) empty.push(f.name);
@@ -1132,7 +1189,9 @@ function renderImp() {
   const box = $('#pdfList');
   if (!IMP.length) { box.innerHTML = '<p class="note">Zatím žádná tabulka. Přidejte PDF od dopravců.</p>'; $('#pdfGo').disabled = true; return; }
   $('#pdfGo').disabled = !IMP.some(i => i.use);
-  box.innerHTML = IMP.map((it, k) => {
+  const M = IMPMETA;
+  box.innerHTML = `<div class="imp"><label style="display:inline;color:var(--ink);font-weight:600"><input type="checkbox" data-imeta="use" ${M.use ? 'checked' : ''}> Převzít údaje o výluce z PDF</label> <span class="note">(přepíší datum, čas a místo v sekci Výluka; prázdné se nepřebírají)</span>
+    <div class="impctl"><label>Platí od<input type="date" data-imeta="od" value="${esc(M.od)}"></label><label>Platí do<input type="date" data-imeta="do" value="${esc(M.do)}"></label><label>Čas výluky<input type="text" data-imeta="cas" value="${esc(M.cas)}"></label><label>Místo / trasa výluky<input type="text" data-imeta="trasa" value="${esc(M.trasa)}"></label></div></div>` + IMP.map((it, k) => {
     const d = P.smery[+it.dir];
     const dirOpts = P.smery.map((s, i) => `<option value="${i}" ${String(i) === it.dir ? 'selected' : ''}>${esc(dirLabel(s, i))}${headingText(s) ? ' · ' + esc(headingText(s)) : ''}</option>`).join('') + `<option value="new" ${it.dir === 'new' ? 'selected' : ''}>nový směr</option>`;
     const bandOpts = (d ? d.pasma.map((b, i) => `<option value="${i}" ${String(i) === it.band ? 'selected' : ''}>Pásmo ${i + 1} – ${b.typ === 'bus' ? 'NAD' : 'vlak'}</option>`).join('') : '') + `<option value="new" ${it.band === 'new' ? 'selected' : ''}>nové pásmo</option>`;
@@ -1151,23 +1210,29 @@ function renderImp() {
         <label>Vlak / bus<select data-ityp="${k}"><option value="vlak" ${it.typ === 'vlak' ? 'selected' : ''}>vlak</option><option value="bus" ${it.typ === 'bus' ? 'selected' : ''}>náhradní autobusová doprava</option></select></label>
         <label>Do směru<select data-idir="${k}">${dirOpts}</select></label>
         <label>Do pásma<select data-iband="${k}">${bandOpts}</select></label>
+        <label>Číslo tratě<input type="text" data-itrat="${k}" value="${esc(it.trat || '')}"></label>
+        <label>Linky (nepovinné)<input type="text" data-ilinky="${k}" value="${esc(it.linky || '')}"></label>
       </div>
       <div class="scroll"><table class="ed impg">${g}</table></div></details>`;
   }).join('');
 }
 function openPdfImport(files) {
-  const dlg = $('#pdfDlg'); if (!dlg.open) { IMP = []; dlg.showModal(); }
+  const dlg = $('#pdfDlg'); if (!dlg.open) { IMP = []; IMPMETA = { od: '', do: '', cas: '', trasa: '', use: true }; dlg.showModal(); }
   renderImp();
   if (files?.length) pdfAddFiles(files);
 }
 $('#pdfList').addEventListener('input', e => {
   const t = e.target, ds = t.dataset;
+  if (ds.imeta && t.type !== 'checkbox') { IMPMETA[ds.imeta] = t.value.trim(); return; }
+  if (ds.itrat) { IMP[+ds.itrat].trat = t.value.trim(); return; }
+  if (ds.ilinky) { IMP[+ds.ilinky].linky = t.value.trim(); return; }
   if (ds.ih) { const [k, j, f] = ds.ih.split(':'); IMP[+k].head[+j][f] = t.value.trim(); }
   else if (ds.ir) { const [k, ri] = ds.ir.split(':').map(Number); IMP[k].rows[ri].name = t.value; }
   else if (ds.ic) { const [k, ri, j] = ds.ic.split(':').map(Number); IMP[k].rows[ri].cells[j] = t.value.trim(); }
 });
 $('#pdfList').addEventListener('change', e => {
   const t = e.target, ds = t.dataset;
+  if (ds.imeta === 'use') { IMPMETA.use = t.checked; return; }
   if (ds.ih && t.tagName === 'SELECT') { const [k, j, f] = ds.ih.split(':'); IMP[+k].head[+j][f] = t.value; }
   else if (ds.iuse) { IMP[+ds.iuse].use = t.checked; $('#pdfGo').disabled = !IMP.some(i => i.use); }
   else if (ds.icar) IMP[+ds.icar].carrier = t.value;
@@ -1202,7 +1267,8 @@ $('#pdfGo').onclick = () => {
     if (db && !dst.zrcadlo) db.zastavky = db.zastavky.filter(z => z.nazev || dst.sloupce.some(c => c.spoje[bi]?.casy[z.id]));
     const sb = pas[bi];
     const rows = it.rows.filter(r => r.name.trim());
-    sb.zastavky = rows.map(r => ({ id: uid('z'), km: r.km || '', nazev: r.name.trim(), tucne: false, nad: sb.typ === 'bus', trate: autoTrate(r.name.trim(), '') || '' }));
+    // přestupní tratě psané za názvem stanice („Hostivice 121,122“) patří do pole tratí
+    sb.zastavky = rows.map(r => { const m = r.name.trim().match(/^(.*?\p{L}.*?)\s+(\d{3}(?:\s*,\s*\d{3})*)$/u); const nm = m ? m[1] : r.name.trim(); return { id: uid('z'), km: r.km || '', nazev: nm, tucne: false, nad: sb.typ === 'bus', trate: m ? m[2].replace(/\s*,\s*/g, ', ') : (autoTrate(nm, it.trat) || '') }; });
     const src = { id: uid('s'), nazev: '', pasma: pas, sloupce: it.head.map((h, j) => {
       const casy = {}; rows.forEach((r, ri) => { if (r.cells[j]) casy[sb.zastavky[ri].id] = r.cells[j]; });
       const spoje = pas.map(() => null);
@@ -1211,8 +1277,11 @@ $('#pdfGo').onclick = () => {
       spoje[bi] = { typ, druh: typ === 'bus' && /^(bus|nad|autobus)$/i.test(h.druh) ? '' : h.druh || '', cislo: h.cislo || '', dopravce: kod, znacky: zn.join(' '), barva: '', casy };
       return { id: uid('c'), ze: h.ze || '', do: h.do || '', spoje };
     }).filter(c => Object.keys(c.spoje[bi].casy).length) };
+    if (it.trat) dst.trat = it.trat;
+    if (it.linky) dst.linky = it.linky;
     const r = mergeDirection(src, dst); spoju += r.spoju;
   }
+  if (IMPMETA.use) for (const f of ['od', 'do', 'cas', 'trasa']) if (IMPMETA[f]) P.meta[f] = IMPMETA[f];
   syncMirrors();
   $('#pdfDlg').close(); IMP = [];
   renderAll();
@@ -1306,6 +1375,6 @@ document.addEventListener('mousedown', e => { if (ZP && !e.target.closest('#znPo
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && ZP) closeZnPicker(); });
 
 function renderAll() { closeZnPicker(); fillLogos(); renderMeta(); renderFormat(); renderCarriers(); renderTabs(); renderEditor(); renderPreview(); }
-window.__vjr = { get P() { return P; }, buildPages, svgToJpeg, rowsToDirection, mergeDirection, parseCSV, directionToRows, rowsToCSV, demoProject, reset: () => { P = demoProject(); cur = 0; renderAll(); }, emptyProject: emptyProject2, syncMirrors };
+window.__vjr = { get P() { return P; }, buildPages, svgToJpeg, rowsToDirection, mergeDirection, parseCSV, directionToRows, rowsToCSV, demoProject, reset: () => { P = demoProject(); cur = 0; renderAll(); }, emptyProject: emptyProject2, syncMirrors, pdfPages };
 renderAll();
 }
