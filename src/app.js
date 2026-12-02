@@ -32,21 +32,49 @@ const FORMATS = { A4: { w: 210, h: 297, px: 2480 }, A3: { w: 297, h: 420, px: 35
 const fmt = () => FORMATS[P.meta.format] ? P.meta.format : 'A4';
 let STANICE = null;
 function autoTrate(nazev, trat) { STANICE ||= new Map(KJR_STANICE.map(o => [norm(o.n), o])); const o = STANICE.get(norm(nazev)); if (!o) return null; const ex = String(trat || '').match(/\d{3}/g) || []; return o.t.filter(t => !ex.includes(t)).join(', '); }
-const ICONS = ['vozik', 'kolo', 'bus', 'bistro', 'kocarek', 'prac'];
-/* Katalog značek JŘ: kód (jak se píše do pole Značky), popis do vysvětlivek, skupina ve výběru */
+const ICONS = [...Object.keys(KJR_GLYFY), 'prac'];
+/* Katalog značek JŘ podle „Obecné poznámky KJŘ“ (SŽ). kód = co se píše do pole Značky, kjr = kód značky KJŘ, t = text do vysvětlivek */
 const ZNACKY = [
   { k: 'prac', t: 'jede v pracovních dnech', g: 'Dny provozu' },
   { k: '†', t: 'jede v neděli a ve státem uznané svátky', g: 'Dny provozu' },
   { k: '1', t: 'jede v pondělí', g: 'Dny provozu' }, { k: '2', t: 'jede v úterý', g: 'Dny provozu' }, { k: '3', t: 'jede ve středu', g: 'Dny provozu' },
   { k: '4', t: 'jede ve čtvrtek', g: 'Dny provozu' }, { k: '5', t: 'jede v pátek', g: 'Dny provozu' }, { k: '6', t: 'jede v sobotu', g: 'Dny provozu' }, { k: '7', t: 'jede v neděli', g: 'Dny provozu' },
-  { k: 'bus', t: 'náhradní autobusová doprava', g: 'Spoj' },
-  { k: 'vozik', t: 'spoj přepravuje cestující na vozíku', g: 'Spoj' },
-  { k: 'kolo', t: 'přeprava jízdních kol', g: 'Spoj' },
-  { k: 'kocarek', t: 'přeprava dětských kočárků', g: 'Spoj' },
-  { k: 'bistro', t: 'občerstvení ve vlaku', g: 'Spoj' },
-  { k: 'R', t: 'místenka povinná', g: 'Spoj' },
-  { k: 'D', t: 'dálkový vlak', g: 'Spoj' },
-  { k: '1.2.', t: '1. a 2. vozová třída', g: 'Spoj' },
+  { k: 'bus', kjr: 32, t: 'náhradní autobusová doprava', g: 'Vozy a třídy' },
+  { k: '1.2.', kjr: 10, t: 've vlaku řazeny k sezení i vozy 1. vozové třídy', g: 'Vozy a třídy' },
+  { k: '1.', kjr: 11, t: 've vlaku řazeny k sezení pouze vozy 1. vozové třídy', g: 'Vozy a třídy' },
+  { k: '2.', kjr: 12, t: 've vlaku řazeny k sezení pouze vozy 2. vozové třídy', g: 'Vozy a třídy' },
+  { k: 'luzko', kjr: 13, t: 'lůžkový vůz', g: 'Vozy a třídy' },
+  { k: 'lehatko', kjr: 14, t: 'lehátkový vůz', g: 'Vozy a třídy' },
+  { k: 'vagon', kjr: 15, t: 'přímý vůz', g: 'Vozy a třídy' },
+  { k: 'auta', kjr: 16, t: 'vůz pro přepravu osobních automobilů a motocyklů', g: 'Vozy a třídy' },
+  { k: 'hist', kjr: 37, t: 'historický vlak', g: 'Vozy a třídy' },
+  { k: 'vozik', kjr: 17, t: 'nízkopodlažní vůz vhodný pro přepravu cestujících na vozíku, nebo vůz se zvedací plošinou, doporučeno objednání přepravy', g: 'Cestující na vozíku' },
+  { k: 'vozik!', kjr: 34, t: 'vůz vhodný pro přepravu cestujících na vozíku, je nutné objednání přepravy', g: 'Cestující na vozíku' },
+  { k: 'R', kjr: 19, t: 'do označených vozů možno zakoupit místenku', g: 'Místenky a rezervace' },
+  { k: '[R]', kjr: 20, t: 'povinná rezervace míst', g: 'Místenky a rezervace' },
+  { k: 'kufr', kjr: 21, t: 'úschova během přepravy (do vyčerpání kapacity)', g: 'Zavazadla a kola' },
+  { k: 'kufrR', kjr: 26, t: 'úschova během přepravy s možností rezervace místa pro jízdní kolo', g: 'Zavazadla a kola' },
+  { k: '[kufrR]', kjr: 27, t: 'úschova během přepravy s povinnou rezervací místa pro jízdní kolo', g: 'Zavazadla a kola' },
+  { k: 'kolo', kjr: 22, t: 'přeprava spoluzavazadel (do vyčerpání kapacity)', g: 'Zavazadla a kola' },
+  { k: 'koloR', kjr: 28, t: 'přeprava spoluzavazadel s možností rezervace místa pro jízdní kolo a cestujícího, v některých vlacích pouze pro jízdní kolo', g: 'Zavazadla a kola' },
+  { k: '[koloR]', kjr: 29, t: 'přeprava spoluzavazadel s povinnou rezervací místa pro jízdní kolo a cestujícího, v některých vlacích pouze pro jízdní kolo', g: 'Zavazadla a kola' },
+  { k: 'bezkol', kjr: 36, t: 'přeprava jízdních kol jako spoluzavazadel je vyloučena', g: 'Zavazadla a kola' },
+  { k: 'restaurace', kjr: 18, t: 'restaurační vůz', g: 'Služby ve vlaku' },
+  { k: 'obcerstveni', kjr: 24, t: 'občerstvení (roznášková služba nebo samoobslužný automat)', g: 'Služby ve vlaku' },
+  { k: 'bistro', kjr: 25, t: 'bistrovůz', g: 'Služby ve vlaku' },
+  { k: 'zasuvka', kjr: 30, t: 've vlaku řazen vůz s přípojkou 230 V', g: 'Služby ve vlaku' },
+  { k: 'wifi', kjr: 40, t: 've vlaku je řazen vůz s bezdrátovým připojením k internetu', g: 'Služby ve vlaku' },
+  { k: 'portal', kjr: 41, t: 'palubní portál', g: 'Služby ve vlaku' },
+  { k: 'kino', kjr: 42, t: 'dětské kino', g: 'Služby ve vlaku' },
+  { k: 'D', kjr: 33, t: 'vůz nebo oddíly vyhrazené pro cestující s dětmi do 10 let', g: 'Oddíly' },
+  { k: 'damy', kjr: 38, t: 'dámský oddíl (oddíl pro samostatně cestující ženy)', g: 'Oddíly' },
+  { k: 'ticho', kjr: 39, t: 'tichý oddíl', g: 'Oddíly' },
+  { k: 'bezWC', kjr: 46, t: 'vlak není vybaven WC', g: 'Oddíly' },
+  { k: 'samoobsluha', kjr: 35, t: 'samoobslužný způsob odbavování cestujících', g: 'Odbavení a jízdné' },
+  { k: 'nastup', kjr: 45, t: 'usměrněný nástup', g: 'Odbavení a jízdné' },
+  { k: 'sleva', kjr: 43, t: 've vlaku neplatí zvláštní jízdné pro žáky a studenty 18 - 26 let a pro cestující 65+', g: 'Odbavení a jízdné' },
+  { k: 'IDS', kjr: 44, t: 'vlak kategorie R a vyšší zařazený v integrovaném dopravním systému', g: 'Odbavení a jízdné' },
+  { k: 'neceka', t: 'vlak v celé trase nečeká na přípoje', g: 'Úkony' },
 ];
 const ZN_POPIS = Object.fromEntries(ZNACKY.map(z => [z.k, z.t]));
 const znPopis = k => (P.meta.znacky && P.meta.znacky[k]) || ZN_POPIS[k] || '';
@@ -122,7 +150,7 @@ function demoProject() {
   const osJ = (os, t, j, a, b) => ({ ze: '', do: '', spoje: [sp(0, 'vlak', 'Os', os, '1.2. kolo', ['', ...t]), sp(1, 'bus', 'J', j, 'bus kolo', [a, '', '', '', '', '', b]), null] });
   const spZ = (spc, t, z, zt) => ({ ze: '', do: '', spoje: [sp(0, 'vlak', 'Sp', spc, '1.2. vozik kolo', ['', ...t]), sp(1, 'bus', 'Z', z, 'bus vozik kolo', zt), null] });
   const Rb = (c, a, b) => ({ ze: '', do: '', spoje: [null, sp(1, 'bus', 'R', c, 'bus vozik kolo', [a, '', '', '', '', '', b]), null] });
-  const R = (r, ze, hk, rb, a, b, sp3, s3, j, t) => ({ ze, do: 'Svoboda n.Ú.', spoje: [sp(0, 'vlak', 'R', r, 'vozik bistro R D', ['', '|', '|', '|', hk]), sp(1, 'bus', 'R', rb, 'bus vozik kolo', [a, '', '', '', '', '', b]), sp(2, 'vlak', sp3, s3, '1.2. vozik kolo', [j, t])] });
+  const R = (r, ze, hk, rb, a, b, sp3, s3, j, t) => ({ ze, do: 'Svoboda n.Ú.', spoje: [sp(0, 'vlak', 'R', r, 'vozik obcerstveni R', ['', '|', '|', '|', hk]), sp(1, 'bus', 'R', rb, 'bus vozik kolo', [a, '', '', '', '', '', b]), sp(2, 'vlak', sp3, s3, '1.2. vozik kolo', [j, t])] });
   const cols = [
     P('300921', '7:32', '8:12'),
     { ze: '', do: '', spoje: [sp(0, 'vlak', 'Sp', '2004', '1.2. vozik kolo', ['', '7:35', '7:39', '7:43', '7:57']), sp(1, 'bus', 'J', '301474', 'bus kolo', ['8:05', '', '', '', '', '', '8:30']), null] },
@@ -303,11 +331,13 @@ function directionToRows(d) {
 const rowsToCSV = rows => '﻿' + rows.map(r => r.map(v => { v = String(v ?? ''); return /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(';')).join('\r\n');
 
 /* Sloučení směru od dalšího dopravce do projektu */
-function mergeDirection(src) {
-  let dst = P.smery.find(s => src.nazev && norm(s.nazev) === norm(src.nazev));
+function mergeDirection(src, dst0) {
+  let dst = dst0 || P.smery.find(s => src.nazev && norm(s.nazev) === norm(src.nazev));
   if (!dst && P.smery.length === 1 && !src.nazev) dst = P.smery[0];
   if (!dst && !src.nazev) dst = dir();
   if (!dst) { P.smery.push(src); return { novy: true, spoju: src.sloupce.length }; }
+  // do směru ZPĚT (zrcadlo) lze bez rozpojení přidat jen spoje na stávajících zastávkách
+  if (dst.zrcadlo && src.pasma.some((sb, bi) => sb.zastavky.some(z => !(dst.pasma[bi]?.zastavky || []).some(x => norm(x.nazev) === norm(z.nazev))) || (sb.zastavky.length && dst.pasma[bi]?.typ !== sb.typ))) detach(dst);
   const idMap = {};
   src.pasma.forEach((sb, bi) => {
     let db = dst.pasma[bi];
@@ -366,12 +396,20 @@ function iconSVG(name, x, y, s, col) {
 const HS = 0.88;
 const TABULE_GRAY = '#a0a0a0';
 const isTabule = s => /^(ano|a|1|true|yes)$/i.test(String(s?.tabule ?? '').trim());
-const iconW = (k, fs) => fs * (k === 'bus' ? 1.15 : 0.95);
+const GL = 1060 / 1.08; // jednotky písma SenaKJR na 1 bod velikosti písma
+const iconW = (k, fs) => KJR_GLYFY[k] ? KJR_GLYFY[k].w * fs / GL : fs * 0.95;
+/* Značka na účaří y (x = levý okraj, fs = velikost písma) */
+function glyphSVG(k, x, y, fs, col) {
+  const g = KJR_GLYFY[k];
+  if (!g) return iconSVG(k, x, y + fs * 0.12, fs * 0.95, col);
+  const f = fs / GL;
+  return `<g transform="translate(${x.toFixed(2)},${y.toFixed(2)}) scale(${f.toFixed(5)},${(-f).toFixed(5)})" fill="${col}">${g.p.map(([dx, d]) => `<path ${dx ? `transform="translate(${dx},0)" ` : ''}d="${d}"/>`).join('')}</g>`;
+}
 function tokensWidth(tokens, fs) { let w = 0; for (const k of tokens) w += (ICONS.includes(k) ? iconW(k, fs) : tw(k, fs, tokBold(k))) + 1.2; return w - 1.2; }
 function drawTokens(tokens, xRight, y, fs, col) {
   let out = '', x = xRight - tokensWidth(tokens, fs);
   for (const k of tokens) {
-    if (ICONS.includes(k)) { const s = iconW(k, fs); out += iconSVG(k, x, y + 1, s, col); x += s + 1.2; }
+    if (ICONS.includes(k)) { const s = iconW(k, fs); out += glyphSVG(k, x, y, fs, col); x += s + 1.2; }
     else { const b = tokBold(k); out += `<text x="${x.toFixed(2)}" y="${y.toFixed(2)}" font-size="${fs}" ${b ? 'font-weight="bold"' : ''} fill="${col}">${esc(k)}</text>`; x += tw(k, fs, b) + 1.2; }
   }
   return out;
@@ -580,10 +618,10 @@ function legendSVG(d, y) {
   let x = L.x0, yy = y + lh;
   o += `<text x="${x}" y="${yy}" font-weight="bold">Vysvětlivky:</text>`; x += tw('Vysvětlivky:', fs, true) + 6;
   for (const p of parts) {
-    const w = (ICONS.includes(p.k) || p.k === 'tabule' ? fs * 1.4 : tw(p.k, fs, true) + 3) + tw(p.t, fs) + fs * 1.4;
+    const w = (p.k === 'tabule' ? fs * 1.4 : ICONS.includes(p.k) ? iconW(p.k, fs) + fs * 0.4 : tw(p.k, fs, true) + 3) + tw(p.t, fs) + fs * 1.4;
     if (x + w > L.x0 + L.w) { x = L.x0; yy += lh; }
     if (p.k === 'tabule') { o += `<circle cx="${(x + fs * 0.4).toFixed(2)}" cy="${(yy - fs * 0.33).toFixed(2)}" r="${(fs * 0.3).toFixed(2)}" fill="${TABULE_GRAY}"/>`; x += fs * 1.1; }
-    else if (ICONS.includes(p.k)) { o += iconSVG(p.k, x, yy + 1, fs * 1.1, p.k === 'bus' ? RED : INK); x += fs * 1.4; }
+    else if (ICONS.includes(p.k)) { o += glyphSVG(p.k, x, yy, fs, p.k === 'bus' ? RED : INK); x += iconW(p.k, fs) + fs * 0.4; }
     else { o += `<text x="${x}" y="${yy}" font-weight="bold">${esc(p.k)}</text>`; x += tw(p.k, fs, true) + 3; }
     o += `<text x="${x}" y="${yy}">${esc(p.t)}</text>`; x += tw(p.t, fs) + fs * 1.4;
   }
@@ -694,8 +732,9 @@ $('#selCar').addEventListener('change', e => {
 });
 
 /* ============ Editor tabulky ============ */
+function dirLabel(d, i) { if (i === 0) return 'Směr TAM'; if (d.zrcadlo || (i === 1 && P.smery.length === 2)) return 'Směr ZPĚT'; return 'Směr ' + (i + 1); }
 function renderTabs() {
-  $('#dirTabs').innerHTML = P.smery.map((d, i) => `<button class="small" aria-pressed="${i === cur}" data-dir="${i}">${esc(headingText(d) || (d.zrcadlo ? 'Zpětný směr' : 'Směr ' + (i + 1)))}</button>`).join('') + (dir()?.zrcadlo ? `<span class="note">Zastávky se přebírají ze směru „${esc(headingText(P.smery.find(x => x.id === dir().zrcadlo)) || 'Směr 1')}“ v obráceném pořadí. Změna zastávky zde směry rozpojí.</span>` : '');
+  $('#dirTabs').innerHTML = P.smery.map((d, i) => `<button class="small" aria-pressed="${i === cur}" data-dir="${i}"><b>${esc(dirLabel(d, i))}</b>${headingText(d) ? ' · ' + esc(headingText(d)) : ''}</button>`).join('') + (dir()?.zrcadlo ? `<span class="note">Zastávky se přebírají ze směru TAM v obráceném pořadí. Změna zastávky zde směry rozpojí.</span>` : '');
 }
 /* Poznámka pod tabulkou: ve výchozím stavu společná pro všechny směry, lze ji pro směr rozvázat */
 function renderNote() {
@@ -736,7 +775,7 @@ function renderEditor() {
   h += `<tr class="chain"><th colspan="3">Do stanice (cílová stanice spoje)</th>${d.sloupce.map((c, j) => `<td><input type="text" data-chain="${j}:do" value="${esc(c.do)}"></td>`).join('')}</tr>`;
   $('#ed').innerHTML = h;
 }
-function detach(d) { if (!d.zrcadlo) return; delete d.zrcadlo; d.pasma.forEach(b => { delete b.src; b.zastavky.forEach(z => delete z.src); }); renderTabs(); msg('Zpětný směr je teď samostatný: zastávky se už nepřebírají z prvního směru.'); }
+function detach(d) { if (!d.zrcadlo) return; delete d.zrcadlo; d.pasma.forEach(b => { delete b.src; b.zastavky.forEach(z => delete z.src); }); renderTabs(); msg('Směr ZPĚT je teď samostatný: zastávky se už nepřebírají ze směru TAM.'); }
 function ensureSp(c, bi) { const d = dir(); return c.spoje[bi] ||= { typ: d.pasma[bi].typ, druh: '', cislo: '', dopravce: P.dopravci[0]?.kod || '', znacky: d.pasma[bi].typ === 'bus' ? 'bus' : '', barva: '', casy: {} }; }
 function cleanSp(c, bi) { const s = c.spoje[bi]; if (s && !s.cislo && !s.druh && !Object.values(s.casy).some(v => v)) c.spoje[bi] = null; }
 $('#ed').addEventListener('input', e => {
@@ -771,7 +810,7 @@ $('#btnAddCol').onclick = () => { const d = dir(); d.sloupce.push({ id: uid('c')
 $('#btnAddBand').onclick = () => { const d = dir(); detach(d); d.pasma.push({ id: uid('p'), typ: 'vlak', zastavky: [{ id: uid('z'), km: '', nazev: '', tucne: false }] }); d.sloupce.forEach(c => c.spoje.push(null)); renderEditor(); renderPreview(); };
 $('#btnSort').onclick = () => { sortCols(dir()); renderEditor(); renderPreview(); msg('Spoje seřazeny podle prvního času.'); };
 $('#btnAddDir').onclick = () => { P.smery.push({ id: uid('s'), nazev: '', trat: dir()?.trat || '', poznamka: '', vlastniPozn: false, pasma: [{ id: uid('p'), typ: 'vlak', zastavky: [{ id: uid('z'), km: '', nazev: '', tucne: false }] }], sloupce: [] }); cur = P.smery.length - 1; renderTabs(); renderEditor(); renderPreview(); };
-$('#btnAddBack').onclick = () => { const src = dir(); const src0 = src.zrcadlo ? P.smery.find(x => x.id === src.zrcadlo) || src : src; const m = mirrorOf(src0); P.smery.splice(P.smery.indexOf(src) + 1, 0, m); syncMirrors(); cur = P.smery.indexOf(m); renderTabs(); renderEditor(); renderPreview(); msg('Přidán zpětný směr. Zastávky se převzaly v obráceném pořadí, doplňte spoje.'); };
+$('#btnAddBack').onclick = () => { const src = dir(); const src0 = src.zrcadlo ? P.smery.find(x => x.id === src.zrcadlo) || src : src; const m = mirrorOf(src0); P.smery.splice(P.smery.indexOf(src) + 1, 0, m); syncMirrors(); cur = P.smery.indexOf(m); renderTabs(); renderEditor(); renderPreview(); msg('Přidán směr ZPĚT. Zastávky se převzaly v obráceném pořadí, doplňte spoje.'); };
 $('#btnDelDir').onclick = () => { if (P.smery.length <= 1) { msg('Projekt musí mít alespoň jeden směr.'); return; } if (!$('#btnDelDir').dataset.armed) { $('#btnDelDir').dataset.armed = 1; $('#btnDelDir').textContent = 'Opravdu smazat?'; setTimeout(() => { delete $('#btnDelDir').dataset.armed; $('#btnDelDir').textContent = 'Smazat směr'; }, 4000); return; } P.smery.splice(cur, 1); cur = 0; delete $('#btnDelDir').dataset.armed; $('#btnDelDir').textContent = 'Smazat směr'; renderTabs(); renderEditor(); renderPreview(); };
 
 /* ============ Nový projekt, ukázka, obnovení ============ */
@@ -830,10 +869,11 @@ $('#btnTpl').onclick = () => {
 };
 $('#fileIn').addEventListener('change', async e => {
   const files = [...e.target.files]; e.target.value = '';
-  let added = 0, dirs = 0;
+  let added = 0, dirs = 0; const pdfs = [];
   for (const f of files) {
     try {
       const ext = f.name.split('.').pop().toLowerCase();
+      if (ext === 'pdf') { pdfs.push(f); continue; }
       if (ext === 'json') { const j = JSON.parse(await f.text()); if (!j.smery) throw new Error('není to projekt výluky'); P = j; cur = 0; msg(`Načten projekt ${f.name}.`); continue; }
       let sheets = [];
       if (ext === 'csv' || ext === 'txt') sheets = [parseCSV(await f.text())];
@@ -842,8 +882,250 @@ $('#fileIn').addEventListener('change', async e => {
     } catch (err) { msg(`Soubor ${f.name} se nepodařilo načíst: ${err.message}`); return; }
   }
   if (dirs) msg(`Importováno ${added} spojů. Spoje jsou zařazené podle času mezi existující; zkontrolujte náhled.`);
-  renderAll();
+  if (dirs || files.length > pdfs.length) renderAll();
+  if (pdfs.length) openPdfImport(pdfs);
 });
+/* ============ Import PDF od dopravců ============
+   PDF se čte přímo v prohlížeči (PDF.js). Z textové vrstvy se poskládají řádky a sloupce,
+   časy se přiřadí ke stanicím a spojům. Výsledek jde před převzetím ručně opravit. */
+const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+let pdfjsP = null;
+function loadPdfJs() {
+  return pdfjsP ||= new Promise((ok, ko) => {
+    if (window.pdfjsLib) { pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js'; return ok(pdfjsLib); }
+    const s = document.createElement('script'); s.src = PDFJS + 'pdf.min.js';
+    s.onload = () => { if (!window.pdfjsLib) { pdfjsP = null; return ko(new Error('knihovna PDF.js se nenačetla')); } pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js'; ok(pdfjsLib); };
+    s.onerror = () => { pdfjsP = null; ko(new Error('knihovnu pro čtení PDF se nepodařilo stáhnout (připojení k internetu?)')); };
+    document.head.appendChild(s);
+  });
+}
+const median = a => { if (!a.length) return 0; const b = [...a].sort((x, y) => x - y); return b[b.length >> 1]; };
+const TIME_RE = /^[x×]?\d{1,2}[:.]\d{2}$/i;
+const isTimeTok = s => TIME_RE.test(s) || s === '|';
+const DRUH_RE = /^(Os|Sp|R|Rx|Ex|EC|IC|EN|NJ|RJ|rj|LE|AEx|SC|Bus|NAD|P|J|Z|L|S\d{1,2}|R\d{1,2}|U\d{1,2})$/;
+async function pdfPages(buf) {
+  const lib = await loadPdfJs();
+  const doc = await lib.getDocument({ data: buf }).promise;
+  const pages = [];
+  for (let n = 1; n <= doc.numPages; n++) {
+    const pg = await doc.getPage(n); const vp = pg.getViewport({ scale: 1 });
+    const tc = await pg.getTextContent();
+    const toks = [];
+    for (const it of tc.items) {
+      const str = it.str; if (!str || !str.trim()) continue;
+      const [a, b, c, d, e, f] = it.transform;
+      if (Math.abs(b) > Math.abs(a) + 0.01) continue; // svislý text (popisky) vynechat
+      const h = Math.hypot(c, d) || it.height || 8, w = it.width || str.length * h * 0.5, y = vp.height - f;
+      const re = /\S+/g; let m;
+      while ((m = re.exec(str))) { const x = e + w * m.index / str.length, cw = w * m[0].length / str.length; toks.push({ s: m[0], x, r: x + cw, c: x + cw / 2, y, h }); }
+    }
+    pages.push({ n, toks, text: tc.items.map(i => i.str).join(' ') });
+  }
+  return pages;
+}
+function pdfLines(toks) {
+  const hMed = median(toks.map(t => t.h)) || 8;
+  const lines = [];
+  for (const t of [...toks].sort((a, b) => a.y - b.y || a.x - b.x)) {
+    const ln = lines[lines.length - 1];
+    if (ln && Math.abs(t.y - ln.y) < hMed * 0.45) ln.toks.push(t); else lines.push({ y: t.y, toks: [t] });
+  }
+  lines.forEach(l => l.toks.sort((a, b) => a.x - b.x));
+  return { lines, hMed };
+}
+/* Najde na stránce tabulky jízdního řádu: souvislé řádky s časy */
+function pdfTables(page) {
+  const { lines, hMed } = pdfLines(page.toks);
+  const tables = []; let cur = null, lastY = -1e9;
+  lines.forEach((ln, i) => {
+    const nt = ln.toks.filter(t => TIME_RE.test(t.s)).length;
+    const firstTime = ln.toks.findIndex(t => isTimeTok(t.s));
+    const hasName = firstTime > 0 && ln.toks.slice(0, firstTime).some(t => /\p{L}{2,}/u.test(t.s));
+    if (nt >= 2 || (nt >= 1 && hasName)) {
+      if (!cur || ln.y - lastY > hMed * 4) { cur = { lines: [], first: i }; tables.push(cur); }
+      cur.lines.push(ln); lastY = ln.y;
+    }
+  });
+  const out = [];
+  for (const tb of tables) {
+    const tt = tb.lines.flatMap(l => l.toks.filter(t => isTimeTok(t.s)));
+    if (tt.filter(t => t.s !== '|').length < 3) continue;
+    // sloupce = shluky středů časových údajů
+    const tol = hMed * 1.1, cs = [...tt].sort((a, b) => a.c - b.c), cl = [];
+    for (const t of cs) { const k = cl[cl.length - 1]; if (k && t.c - k.max <= tol) { k.sum += t.c; k.n++; k.max = t.c; k.min = Math.min(k.min, t.x); } else cl.push({ sum: t.c, n: 1, max: t.c, min: t.x }); }
+    let cols = cl.filter(k => k.n >= 1).map(k => ({ c: k.sum / k.n, x: k.min }));
+    const leftEdge = Math.min(...cols.map(k => k.x)) - hMed * 0.3;
+    const colOf = t => { let best = -1, bd = tol * 1.6; cols.forEach((k, j) => { const d = Math.abs(k.c - t.c); if (d < bd) { bd = d; best = j; } }); return best; };
+    const rows = [];
+    for (const ln of tb.lines) {
+      const nameT = ln.toks.filter(t => t.r <= leftEdge + hMed * 0.2 && !isTimeTok(t.s));
+      let words = nameT.map(t => t.s), km = '';
+      if (words.length && /^\d{1,3}([.,]\d)?$/.test(words[0])) km = words.shift();
+      while (words.length && /^(příj|odj|př|od|p|o|a|d)\.?$/i.test(words[words.length - 1])) words.pop();
+      const name = words.join(' ').replace(/\s+([,.])/g, '$1').trim();
+      const cells = cols.map(() => '');
+      ln.toks.forEach((t, k) => {
+        if (!isTimeTok(t.s)) return; const j = colOf(t); if (j < 0) return;
+        const prev = ln.toks[k - 1]; let v = t.s.replace('.', ':').replace('×', 'x');
+        if (prev && /^[x×]$/i.test(prev.s)) v = 'x' + v;
+        cells[j] = v;
+      });
+      const last = rows[rows.length - 1];
+      if (last && (!name || norm(name) === norm(last.name))) { cells.forEach((v, j) => { if (v) last.cells[j] = v; }); continue; } // příjezd/odjezd téže stanice
+      rows.push({ name, km, cells });
+    }
+    // záhlaví: čísla a druhy spojů v řádcích nad tabulkou
+    const top = tb.lines[0].y, head = cols.map(() => ({ cislo: '', druh: '' }));
+    for (const ln of lines) {
+      if (ln.y >= top - 0.1 || ln.y < top - hMed * 9) continue;
+      for (const t of ln.toks) {
+        if (t.r <= leftEdge) continue;
+        const j = colOf(t); if (j < 0) continue;
+        if (/^\d{3,6}$/.test(t.s)) head[j].cislo = t.s; else if (DRUH_RE.test(t.s)) head[j].druh = t.s;
+      }
+    }
+    // prázdné sloupce vynechat
+    const keep = cols.map((_, j) => rows.some(r => r.cells[j] && r.cells[j] !== '|'));
+    out.push({ page: page.n, head: head.filter((_, j) => keep[j]), rows: rows.map(r => ({ ...r, cells: r.cells.filter((_, j) => keep[j]) })).filter(r => r.name || r.cells.some(Boolean)) });
+  }
+  return out;
+}
+function pdfGuessCarrier(text) {
+  const n = ' ' + norm(text) + ' ';
+  let best = null;
+  for (const d of KJR_DOPRAVCI) {
+    const cands = [d.nazev, d.nazev.replace(/,?\s*(a\.\s*s\.|s\.\s*r\.\s*o\.|spol\..*|se|o\.\s*p\.\s*s\.)$/i, ''), d.zkratka].map(norm).filter(x => x.length >= 3);
+    for (const c of cands) if (n.includes(' ' + c + ' ') && (!best || c.length > best.len)) best = { z: d.zkratka, len: c.length };
+  }
+  return best?.z || '';
+}
+/* Odhad směru: pořadí stanic proti směru TAM */
+function pdfGuessDir(rows, idx) {
+  const tam = P.smery[0]; if (!tam) return 0;
+  const names = tam.pasma.flatMap(b => b.zastavky.map(z => norm(z.nazev))).filter(Boolean);
+  const pos = rows.map(r => names.indexOf(norm(r.name))).filter(i => i >= 0);
+  if (pos.length >= 2) return pos[pos.length - 1] > pos[0] ? 0 : Math.min(1, P.smery.length - 1);
+  return Math.min(idx % 2, P.smery.length - 1);
+}
+let IMP = [];
+async function pdfAddFiles(files) {
+  const st = $('#pdfStatus'); st.textContent = 'Čtu PDF…';
+  let n = 0, empty = [];
+  for (const f of files) {
+    try {
+      const pages = await pdfPages(await f.arrayBuffer());
+      const text = pages.map(p => p.text).join(' ');
+      if (!pages.some(p => p.toks.length)) { empty.push(f.name); continue; }
+      const car = pdfGuessCarrier(text), bus = /náhradní\s+autobus|\bNAD\b/i.test(text);
+      let found = 0;
+      for (const p of pages) for (const t of pdfTables(p)) {
+        const dirIdx = pdfGuessDir(t.rows, found);
+        IMP.push({ id: uid('i'), file: f.name, page: t.page, use: true, carrier: car, typ: bus ? 'bus' : 'vlak', dir: String(dirIdx), band: '', head: t.head, rows: t.rows });
+        found++; n++;
+      }
+      if (!found) empty.push(f.name);
+    } catch (err) { empty.push(f.name + ' (' + err.message + ')'); }
+  }
+  IMP.forEach(it => { if (!it.band) it.band = defaultBand(it); });
+  st.textContent = (n ? `Nalezeno tabulek: ${IMP.length}. Zkontrolujte stanice, čísla spojů a časy, pak klikněte na Převzít.` : '') + (empty.length ? ` V souborech ${empty.join(', ')} se nenašla čitelná tabulka (naskenované PDF bez textu nelze převést, přepište je do šablony XLSX).` : '');
+  renderImp();
+}
+function defaultBand(it) {
+  const d = P.smery[+it.dir]; if (!d) return 'new';
+  const i = d.pasma.findIndex(b => b.typ === it.typ);
+  return i >= 0 ? String(i) : 'new';
+}
+function carrierOptions(sel) {
+  const seen = new Set(); let o = `<option value="">— vyberte —</option>`;
+  for (const c of P.dopravci) { seen.add(c.zkratka); o += `<option value="${esc(c.zkratka)}" ${c.zkratka === sel ? 'selected' : ''}>${esc(c.zkratka)} – ${esc(c.nazev)}</option>`; }
+  for (const c of KJR_DOPRAVCI) if (!seen.has(c.zkratka)) o += `<option value="${esc(c.zkratka)}" ${c.zkratka === sel ? 'selected' : ''}>${esc(c.zkratka)} – ${esc(c.nazev)}</option>`;
+  return o;
+}
+function renderImp() {
+  const box = $('#pdfList');
+  if (!IMP.length) { box.innerHTML = '<p class="note">Zatím žádná tabulka. Přidejte PDF od dopravců.</p>'; $('#pdfGo').disabled = true; return; }
+  $('#pdfGo').disabled = !IMP.some(i => i.use);
+  box.innerHTML = IMP.map((it, k) => {
+    const d = P.smery[+it.dir];
+    const dirOpts = P.smery.map((s, i) => `<option value="${i}" ${String(i) === it.dir ? 'selected' : ''}>${esc(dirLabel(s, i))}${headingText(s) ? ' · ' + esc(headingText(s)) : ''}</option>`).join('') + `<option value="new" ${it.dir === 'new' ? 'selected' : ''}>nový směr</option>`;
+    const bandOpts = (d ? d.pasma.map((b, i) => `<option value="${i}" ${String(i) === it.band ? 'selected' : ''}>Pásmo ${i + 1} – ${b.typ === 'bus' ? 'NAD' : 'vlak'}</option>`).join('') : '') + `<option value="new" ${it.band === 'new' ? 'selected' : ''}>nové pásmo</option>`;
+    const nc = it.head.length;
+    let g = `<tr><th></th><th>Číslo spoje</th>${it.head.map((h, j) => `<td><input data-ih="${k}:${j}:cislo" value="${esc(h.cislo)}"></td>`).join('')}</tr>`;
+    g += `<tr><th></th><th>Druh / označení</th>${it.head.map((h, j) => `<td><input data-ih="${k}:${j}:druh" value="${esc(h.druh)}"></td>`).join('')}</tr>`;
+    g += `<tr><th></th><th></th>${it.head.map((_, j) => `<td><button class="small danger" data-idc="${k}:${j}" title="Vynechat sloupec">✕</button></td>`).join('')}</tr>`;
+    it.rows.forEach((r, ri) => { g += `<tr><td><button class="small danger" data-idr="${k}:${ri}" title="Vynechat řádek">✕</button></td><th><input class="nm" data-ir="${k}:${ri}" value="${esc(r.name)}" placeholder="stanice"></th>${r.cells.map((v, j) => `<td><input data-ic="${k}:${ri}:${j}" value="${esc(v)}"></td>`).join('')}</tr>`; });
+    return `<details class="imp" open><summary><label><input type="checkbox" data-iuse="${k}" ${it.use ? 'checked' : ''}> ${esc(it.file)}, str. ${it.page}</label> · ${it.rows.length} stanic, ${nc} spojů</summary>
+      <div class="impctl">
+        <label>Dopravce<select data-icar="${k}">${carrierOptions(it.carrier)}</select></label>
+        <label>Vlak / bus<select data-ityp="${k}"><option value="vlak" ${it.typ === 'vlak' ? 'selected' : ''}>vlak</option><option value="bus" ${it.typ === 'bus' ? 'selected' : ''}>náhradní autobusová doprava</option></select></label>
+        <label>Do směru<select data-idir="${k}">${dirOpts}</select></label>
+        <label>Do pásma<select data-iband="${k}">${bandOpts}</select></label>
+      </div>
+      <div class="scroll"><table class="ed impg">${g}</table></div></details>`;
+  }).join('');
+}
+function openPdfImport(files) {
+  const dlg = $('#pdfDlg'); if (!dlg.open) { IMP = []; dlg.showModal(); }
+  renderImp();
+  if (files?.length) pdfAddFiles(files);
+}
+$('#pdfList').addEventListener('input', e => {
+  const t = e.target, ds = t.dataset;
+  if (ds.ih) { const [k, j, f] = ds.ih.split(':'); IMP[+k].head[+j][f] = t.value.trim(); }
+  else if (ds.ir) { const [k, ri] = ds.ir.split(':').map(Number); IMP[k].rows[ri].name = t.value; }
+  else if (ds.ic) { const [k, ri, j] = ds.ic.split(':').map(Number); IMP[k].rows[ri].cells[j] = t.value.trim(); }
+});
+$('#pdfList').addEventListener('change', e => {
+  const t = e.target, ds = t.dataset;
+  if (ds.iuse) { IMP[+ds.iuse].use = t.checked; $('#pdfGo').disabled = !IMP.some(i => i.use); }
+  else if (ds.icar) IMP[+ds.icar].carrier = t.value;
+  else if (ds.ityp) { const it = IMP[+ds.ityp]; it.typ = t.value; it.band = defaultBand(it); renderImp(); }
+  else if (ds.idir) { const it = IMP[+ds.idir]; it.dir = t.value; it.band = defaultBand(it); renderImp(); }
+  else if (ds.iband) IMP[+ds.iband].band = t.value;
+});
+$('#pdfList').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const ds = b.dataset;
+  if (ds.idc) { const [k, j] = ds.idc.split(':').map(Number); IMP[k].head.splice(j, 1); IMP[k].rows.forEach(r => r.cells.splice(j, 1)); renderImp(); }
+  else if (ds.idr) { const [k, ri] = ds.idr.split(':').map(Number); IMP[k].rows.splice(ri, 1); renderImp(); }
+});
+$('#pdfMore').addEventListener('change', e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) pdfAddFiles(f); });
+$('#pdfCancel').onclick = () => { $('#pdfDlg').close(); IMP = []; };
+$('#pdfGo').onclick = () => {
+  const items = IMP.filter(i => i.use && i.rows.length && i.head.length);
+  // nejdřív směr TAM (zastávky se z něj přebírají do směru ZPĚT), pak ostatní
+  items.sort((a, b) => (a.dir === 'new') - (b.dir === 'new') || (+a.dir || 0) - (+b.dir || 0));
+  let spoju = 0, newDirs = {};
+  for (const it of items) {
+    syncMirrors();
+    let dst;
+    if (it.dir === 'new') { dst = { id: uid('s'), nazev: '', trat: '', poznamka: '', vlastniPozn: false, pasma: [{ id: uid('p'), typ: it.typ, zastavky: [] }], sloupce: [] }; P.smery.push(dst); it.band = '0'; }
+    else dst = P.smery[+it.dir];
+    if (!dst) continue;
+    const kod = it.carrier ? carrierKey(it.carrier) : (P.dopravci[0]?.kod || '');
+    let bi = it.band === 'new' ? dst.pasma.length : +it.band;
+    const pas = dst.pasma.map(b => ({ id: uid('p'), typ: b.typ, zastavky: [] }));
+    if (bi >= pas.length) { bi = pas.length; pas.push({ id: uid('p'), typ: it.typ, zastavky: [] }); }
+    // prázdné předvyplněné zastávky cílového pásma (bez názvu a bez časů) uvolní místo importovaným
+    const db = dst.pasma[bi];
+    if (db && !dst.zrcadlo) db.zastavky = db.zastavky.filter(z => z.nazev || dst.sloupce.some(c => c.spoje[bi]?.casy[z.id]));
+    const sb = pas[bi];
+    const rows = it.rows.filter(r => r.name.trim());
+    sb.zastavky = rows.map(r => ({ id: uid('z'), km: r.km || '', nazev: r.name.trim(), tucne: false, nad: sb.typ === 'bus', trate: autoTrate(r.name.trim(), '') || '' }));
+    const src = { id: uid('s'), nazev: '', pasma: pas, sloupce: it.head.map((h, j) => {
+      const casy = {}; rows.forEach((r, ri) => { if (r.cells[j]) casy[sb.zastavky[ri].id] = r.cells[j]; });
+      const spoje = pas.map(() => null);
+      spoje[bi] = { typ: sb.typ, druh: sb.typ === 'bus' && /^(bus|nad)$/i.test(h.druh) ? '' : h.druh || '', cislo: h.cislo || '', dopravce: kod, znacky: sb.typ === 'bus' ? 'bus' : '', barva: '', casy };
+      return { id: uid('c'), ze: '', do: '', spoje };
+    }).filter(c => Object.keys(c.spoje[bi].casy).length) };
+    const r = mergeDirection(src, dst); spoju += r.spoju;
+  }
+  syncMirrors();
+  $('#pdfDlg').close(); IMP = [];
+  renderAll();
+  msg(`Z PDF převzato ${spoju} spojů. Spoje jsou zařazené podle času; zkontrolujte tabulky a náhled.`);
+};
+$('#btnPdfImp').onclick = () => openPdfImport([]);
+
 async function svgToJpeg(svg, wpx) {
   const img = new Image();
   const url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
@@ -871,7 +1153,7 @@ document.querySelectorAll('[data-format]').forEach(b => b.addEventListener('clic
 
 /* ============ Výběr značek JŘ ============ */
 let ZP = null; // {j, bi}
-function iconPreview(k) { return ICONS.includes(k) ? `<svg viewBox="0 0 12 11" width="18" height="16" aria-hidden="true">${iconSVG(k, 0.5, 10.5, 10, k === 'bus' ? RED : 'currentColor')}</svg>` : `<b>${esc(k)}</b>`; }
+function iconPreview(k) { if (!ICONS.includes(k)) return `<b>${esc(k)}</b>`; const w = iconW(k, 10); return `<svg viewBox="-0.5 -9.5 ${(w + 1).toFixed(2)} 12" height="16" style="width:${((w + 1) * 16 / 12).toFixed(1)}px;flex:none" aria-hidden="true">${glyphSVG(k, 0, 0, 10, k === 'bus' ? RED : 'currentColor')}</svg>`; }
 function openZnPicker(j, bi, anchor) {
   ZP = { j, bi };
   const pop = $('#znPop');

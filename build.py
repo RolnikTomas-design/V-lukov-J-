@@ -46,7 +46,7 @@ def loga_js():
 
 h = (s / 'app.html').read_text(encoding='utf-8')
 parts = {'TPL': (s / 'tpl.js').read_text(encoding='utf-8'), 'DATA': (s / 'data.js').read_text(encoding='utf-8'),
-         'LOGO': (s / 'logo.js').read_text(encoding='utf-8'), 'LOGA': loga_js(), 'APP': (s / 'app.js').read_text(encoding='utf-8')}
+         'LOGO': (s / 'logo.js').read_text(encoding='utf-8'), 'LOGA': loga_js(), 'ZNACKY': (s / 'znacky.js').read_text(encoding='utf-8'), 'APP': (s / 'app.js').read_text(encoding='utf-8')}
 for key, val in parts.items():
     h = h.replace('/*%s*/' % key, val)
 full = ('<!doctype html>\n<html lang="cs"><head><meta charset="utf-8">'

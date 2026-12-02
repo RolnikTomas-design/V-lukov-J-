@@ -23,17 +23,21 @@ do jednoho sloupcového výlukového JŘ a vydá PDF A4 nebo A3 (přepínač v z
 5. **Stáhnout PDF (A4)** vytvoří PDF k tisku (300 dpi). V samostatné verzi je i **Tisk**, který dá vektorové PDF přes „Uložit jako PDF“.
 6. **Uložit projekt** uloží vše do souboru JSON, který lze poslat e-mailem nebo uložit do SharePointu a později znovu otevřít.
 
+## Import PDF od dopravců
+
+Tlačítko „Import PDF dopravců…“ nebo „Otevřít nebo importovat“ přijme i PDF (lze vybrat více souborů od různých dopravců najednou). PDF se čte v prohlížeči knihovnou PDF.js; z textové vrstvy se poskládají stanice, čísla spojů a časy. Dopravce se odhadne podle názvu v PDF, směr TAM/ZPĚT podle pořadí stanic. Před převzetím jde vše opravit, řádky a sloupce vynechat. Spoje se sloučí do zvoleného směru a pásma a seřadí podle času. Naskenované PDF (bez textu) převést nelze.
+
 ## Formát šablony (CSV/XLSX, jeden list = jeden směr)
 
 - Sloupce: `pasmo;km;zastavka;spoj 1;spoj 2;…`. Každý sloupec vpravo je jeden spoj (vlak nebo autobus NAD).
 - `pasmo` = `vlak` nebo `bus`; změna hodnoty začíná nové pásmo (vlak před výlukou, NAD, vlak za výlukou).
 - Řádky se zastávkou začínající `#` jsou vlastnosti: `#smer` (nadpis tabulky odkud - kam), `#trat` (číslo tratě v nadpisu), `#ze_stanice`, `#do_stanice`, `#dopravce`, `#typ`, `#druh` (vlak: Os, Sp, R, …; autobus: označení spoje podle dopravce, např. P, J, Z), `#cislo`, `#znacky`, `#tabule` (ano = spoj se vypisuje na informační tabuli, v hlavičce spoje šedé kolečko), `#barva` (barva čísla a časů), `#cara` (barva svislé čáry linky NAD), `#poznamka` (vlastní poznámka pod tabulkou směru).
 - Časy `8:05`, na znamení `x8:47`, projíždí `|`. Hvězdička před názvem = tučně, vykřičník = zastávka NAD (červeně), přestupní tratě v hranatých závorkách za názvem, např. `*Jaroměř [030, 031]`.
-- Značky: `prac` (pracovní dny), `†`, `1`–`7` (dny v týdnu), `bus`, `vozik`, `kolo`, `kocarek`, `bistro`, `R`, `D`, `1.2.`; v aplikaci se vybírají klepnutím do pole Značky. Vlastní značky s popisem (např. `a` = nejede 24. 12.) se ukládají v projektu a tisknou ve vysvětlivkách.
+- Značky podle podkladu SŽ „Obecné poznámky KJŘ“ (symboly jsou obrysy z písma KJŘ, soubor `src/znacky.js`): `1.2.`, `1.`, `2.`, `luzko`, `lehatko`, `vagon`, `auta`, `hist`, `vozik`, `vozik!`, `R` (místenka možná), `[R]` (povinná rezervace), `kufr`, `kufrR`, `[kufrR]`, `kolo`, `koloR`, `[koloR]`, `bezkol`, `restaurace`, `obcerstveni`, `bistro`, `zasuvka`, `wifi`, `portal`, `kino`, `D` (oddíl pro cestující s dětmi), `damy`, `ticho`, `bezWC`, `samoobsluha`, `nastup`, `sleva`, `IDS`, `bus`, `neceka`; dny provozu `prac`, `†`, `1`–`7`. V aplikaci se vybírají klepnutím do pole Značky. Vlastní značky s popisem (např. `a` = nejede 24. 12.) se ukládají v projektu a tisknou ve vysvětlivkách.
 
 ## Tabulky, poznámky a loga
 
-- Nový projekt má dvě tabulky: směr A – B a zpětný směr B – A. Zpětný směr přebírá zastávky v obráceném pořadí, dokud v něm zastávky neupravíte ručně. Obě tabulky se tisknou na stejnou stranu, pokud se vejdou.
+- Nový projekt má dvě tabulky: Směr TAM a Směr ZPĚT. Směr ZPĚT přebírá zastávky v obráceném pořadí, dokud v něm zastávky neupravíte ručně. Obě tabulky se tisknou na stejnou stranu, pokud se vejdou.
 - Nad každou tabulkou je nadpis jako v knižním JŘ: ikona směru, číslo tratě a „odkud - kam“. Prázdný nadpis = první a poslední stanice.
 - Poznámka pod tabulkou je ve výchozím stavu společná pro všechny směry; u směru ji lze rozvázat a napsat vlastní.
 - Loga: aplikace má vestavěná loga 13 dopravců (ČD, ARRIVA, AŽD, Die Länderbahn, Gepard Express, Gerhát Train, GW Train Regio, Leo Express včetně LEB a LET, OÚD, Railway Capital, RegioJet včetně RJ ÚK, Východočeská dráha, Zubačka). Logo se doplní samo, jakmile dopravce vyberete ze seznamu, napíšete jeho zkratku nebo název, importujete jeho data nebo otevřete projekt. Tlačítko „Bez loga“ logo u dopravce vypne, „Logo zpět“ ho vrátí. Logo nahrané ručně má přednost a prohlížeč si ho zapamatuje. Pořadí log vpravo nahoře odpovídá pořadí dopravců (šipky ▲▼); pro tři a více dopravců se loga skládají do řádků tak, aby byla co největší a stejně vysoká.

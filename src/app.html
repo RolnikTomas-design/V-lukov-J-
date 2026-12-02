@@ -34,6 +34,16 @@ table.ed .nm{display:flex;align-items:center}
 table.ed .dirlab{padding:0 6px;font-weight:600}
 table.ed .zn{display:flex;min-width:96px}
 table.ed .zn button{border:0;border-left:1px solid var(--line);border-radius:0;min-height:26px;padding:0 6px}
+#pdfDlg{width:min(1100px,96vw);max-height:92vh;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);padding:16px}
+#pdfDlg::backdrop{background:rgba(0,0,0,.45)}
+#pdfDlg .dlghead{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
+#pdfDlg h2{margin:0}
+details.imp{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-top:10px}
+details.imp summary{cursor:pointer}
+details.imp summary label{display:inline;color:var(--ink);font-weight:600}
+.impctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:8px 0}
+table.impg td input{width:56px;text-align:right}
+table.impg th input.nm{width:220px;text-align:left;font-weight:400}
 #znPop{position:absolute;z-index:50;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.25);padding:10px;max-height:70vh;overflow:auto}
 #znPop[hidden]{display:none}
 #znPop .znhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
@@ -90,8 +100,9 @@ table.ed input[type=color]{width:100%;height:26px;padding:0 2px}
     <button id="btnNew" title="Vymazat vše a začít nový prázdný projekt (klikněte dvakrát)">Vynulovat formulář</button>
     <button id="btnRestore" hidden title="Načíst projekt, na kterém jste naposledy pracovali v tomto prohlížeči">Obnovit rozpracovaný</button>
     <button id="btnDemo" title="Načíst ukázková data Hradec Králové – Jaroměř">Ukázka</button>
-    <label class="filebtn" title="Načíst projekt (.json) nebo tabulku dopravce (.csv, .xlsx)">Otevřít nebo importovat…<input id="fileIn" type="file" accept=".json,.csv,.xlsx,.xls,.txt" multiple></label>
+    <label class="filebtn" title="Načíst projekt (.json) nebo JŘ dopravců (.pdf, .xlsx, .csv); lze vybrat více souborů najednou">Otevřít nebo importovat (PDF, XLSX, CSV)…<input id="fileIn" type="file" accept=".json,.csv,.xlsx,.xls,.txt,.pdf,application/pdf" multiple></label>
     <button id="btnSave">Uložit projekt</button>
+    <button id="btnPdfImp" title="Načíst výlukové JŘ dopravců v PDF a sloučit je do jedné tabulky">Import PDF dopravců…</button>
     <button id="btnTpl">Šablona pro dopravce</button>
     <button id="btnPrint" hidden>Tisk</button>
     <div class="seg" role="group" aria-label="Formát výstupu"><button data-format="A4" aria-pressed="true">A4</button><button data-format="A3" aria-pressed="false">A3</button></div>
@@ -127,7 +138,7 @@ table.ed input[type=color]{width:100%;height:26px;padding:0 2px}
         <button id="btnAddCol" class="small">+ Spoj (sloupec)</button>
         <button id="btnAddBand" class="small">+ Pásmo</button>
         <button id="btnSort" class="small">Seřadit spoje podle času</button>
-        <button id="btnAddBack" class="small">+ Zpětný směr</button>
+        <button id="btnAddBack" class="small">+ Směr ZPĚT</button>
         <button id="btnAddDir" class="small">+ Prázdný směr</button>
         <button id="btnDelDir" class="small danger">Smazat směr</button>
       </div>
@@ -147,6 +158,12 @@ table.ed input[type=color]{width:100%;height:26px;padding:0 2px}
 </main>
 <div id="printArea"></div>
 <div id="znPop" hidden role="dialog" aria-label="Výběr značek"></div>
+<dialog id="pdfDlg" aria-label="Import PDF od dopravců">
+  <div class="dlghead"><h2>Import jízdních řádů z PDF</h2><div class="btns"><label class="filebtn">Přidat další PDF…<input id="pdfMore" type="file" accept=".pdf,application/pdf" multiple></label><button id="pdfCancel">Zrušit</button><button id="pdfGo" class="primary">Převzít do projektu</button></div></div>
+  <p class="note">Aplikace přečte z PDF stanice, čísla spojů a časy. U každé tabulky zvolte dopravce, směr (TAM / ZPĚT) a pásmo; spoje více dopravců se sloučí do jedné tabulky a seřadí podle času. Chybně přečtené údaje opravte přímo v náhledu, nepotřebné řádky a sloupce vynechte křížkem.</p>
+  <p class="note" id="pdfStatus"></p>
+  <div id="pdfList"></div>
+</dialog>
 <style id="pageSize"></style>
 <datalist id="kjrStanice"></datalist>
 
@@ -157,5 +174,6 @@ table.ed input[type=color]{width:100%;height:26px;padding:0 2px}
 /*DATA*/
 /*LOGO*/
 /*LOGA*/
+/*ZNACKY*/
 /*APP*/
 </script>
