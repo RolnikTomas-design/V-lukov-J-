@@ -1,0 +1,39 @@
+﻿pasmo;km;zastavka;spoj 1;spoj 2;spoj 3;spoj 4;spoj 5;spoj 6;spoj 7;spoj 8;spoj 9;spoj 10;spoj 11;spoj 12;spoj 13;spoj 14;spoj 15;spoj 16;spoj 17;spoj 18;spoj 19
+;;#smer;Pardubice → Hradec Králové → Jaroměř → Trutnov
+;;#ze_stanice;;;;;Praha hl. n.;;;Praha hl. n.;;;;;Praha hl. n.;;;;Praha hl. n.;;
+vlak;;#dopravce;ČD;ČD;ČD;;ČD;ČD;ČD;ČD;ČD;ČD;ČD;;ČD;ČD;ČD;ČD;ČD;ČD;ČD
+vlak;;#typ;bus;vlak;vlak;;vlak;bus;vlak;vlak;bus;vlak;vlak;;vlak;bus;vlak;vlak;vlak;bus;vlak
+vlak;;#druh;P;Sp;Sp;;R;P;Os;R;P;Os;Sp;;R;P;Os;Sp;R;P;Os
+vlak;;#cislo;300921;2004;1474;;943;300943;6230;923;300923;6232;1476;;945;300945;6234;1478;925;300925;6236
+vlak;;#znacky;bus kolo;1.2. vozik kolo;1.2. vozik kolo;;vozik bistro R D;bus kolo;1.2. kolo;vozik bistro R D;bus kolo;1.2. kolo;1.2. vozik kolo;;vozik bistro R D;bus kolo;1.2. kolo;1.2. vozik kolo;vozik bistro R D;bus kolo;1.2. kolo
+vlak;;#barva;;;;;;;;;;;;;;;;;;;
+vlak;;#cara;;;;;;;;;;;;;;;;;;;
+vlak;;!Chlumec nad Cidlinou, ŽST [020];7:32;;;;;8:32;;;9:32;;;;;10:32;;;;11:32;
+vlak;0;Pardubice centrum [238];|;7:35;8:05;;|;|;8:26;|;|;9:26;;;|;|;10:26;11:05;|;|;11:26
+vlak;1;Pardubice hl. n. [001, 002, 010, 238];|;7:39;8:09;;|;|;8:30;|;|;9:30;;;|;|;10:30;11:09;|;|;11:30
+vlak;2;Pardubice-Rosice nad Labem [238];|;7:43;8:12;;|;|;8:33;|;|;9:33;10:12;;|;|;10:33;11:12;|;|;11:33
+vlak;22;*Hradec Králové hl. n. [020, 021, 030, 032, 041];|;7:57;8:25;;8:50;|;8:53;9:50;|;9:53;10:25;;10:50;|;10:53;11:25;11:50;|;11:53
+bus;;#dopravce;ČD;ČD;ČD;ČD;ČD;ČD;ČD;ČD;ČD;ČD;ČD;ČD;ČD;ČD;ČD;ČD;ČD;ČD;ČD
+bus;;#typ;bus;bus;bus;bus;bus;bus;bus;bus;bus;bus;bus;bus;bus;bus;bus;bus;bus;bus;bus
+bus;;#druh;P;J;Z;R;R;P;J;R;P;J;Z;R;R;P;J;Z;R;P;J
+bus;;#cislo;300921;301474;1474;401474;1382;300943;301382;90923;300923;301476;1476;401476;1384;300945;301384;1478;1386;300925;301386
+bus;;#znacky;bus kolo;bus kolo;bus vozik kolo;bus vozik kolo;bus vozik kolo;bus kolo;bus kolo;bus vozik kolo;bus kolo;bus kolo;bus vozik kolo;bus vozik kolo;bus vozik kolo;bus kolo;bus kolo;bus vozik kolo;bus vozik kolo;bus kolo;bus kolo
+bus;;#barva;;;;;;;;;;;;;;;;;;;
+bus;;#cara;;;;;;;;;;;;;;;;;;;
+bus;;*Hradec Králové hl. n. zastávka MHD „F“;|;8:05;8:35;8:35;8:50;|;9:05;9:50;|;10:05;10:35;10:35;10:50;|;11:05;11:35;11:50;|;12:05
+bus;26;Předměřice n.L. zastávka MHD „Na Staré“;|;;8:44;;;|;;;|;;10:44;;;|;;11:44;;|;
+bus;28;Lochenice zastávka MHD „Kostel“;|;;x8:47;;;|;;;|;;x10:47;;;|;;x11:47;;|;
+bus;32;Smiřice ŽST;|;;8:54;;;|;;;|;;10:54;;;|;;11:54;;|;
+bus;34;Černožice v ulici Sehnoutkova, Rotexim;|;;8:59;;;|;;;|;;10:59;;;|;;11:59;;|;
+bus;37;Semonice – Bus;|;;x9:01;;;|;;;|;;x11:01;;;|;;x12:01;;|;
+bus;39;*Jaroměř ŽST;8:12;8:30;9:10;9:00;9:15;9:12;9:30;10:15;10:12;10:30;11:10;11:00;11:15;11:12;11:30;12:10;12:15;12:12;12:30
+vlak;;#dopravce;;;;;ČD;;;ČD;;;;;ČD;;;;ČD;;
+vlak;;#typ;;;;;vlak;;;vlak;;;;;vlak;;;;vlak;;
+vlak;;#druh;;;;;Sp;;;R;;;;;Sp;;;;Sp;;
+vlak;;#cislo;;;;;1382;;;923;;;;;1384;;;;1386;;
+vlak;;#znacky;;;;;1.2. vozik kolo;;;1.2. vozik kolo;;;;;1.2. vozik kolo;;;;1.2. vozik kolo;;
+vlak;;#barva;;;;;;;;;;;;;;;;;;;
+vlak;;#cara;;;;;;;;;;;;;;;;;;;
+vlak;17;*Jaroměř [030, 031];;;;;9:18;;;10:19;;;;;11:18;;;;12:18;;
+vlak;69;*Trutnov hl. n. [040, 043, 047];;;;;10:19;;;11:20;;;;;12:19;;;;13:19;;
+;;#do_stanice;;;;;Svoboda n.Ú.;;;Svoboda n.Ú.;;;;;Svoboda n.Ú.;;;;Svoboda n.Ú.;;
