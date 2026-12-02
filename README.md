@@ -27,9 +27,16 @@ do jednoho sloupcového výlukového JŘ a vydá PDF A4 nebo A3 (přepínač v z
 
 - Sloupce: `pasmo;km;zastavka;spoj 1;spoj 2;…`. Každý sloupec vpravo je jeden spoj (vlak nebo autobus NAD).
 - `pasmo` = `vlak` nebo `bus`; změna hodnoty začíná nové pásmo (vlak před výlukou, NAD, vlak za výlukou).
-- Řádky se zastávkou začínající `#` jsou vlastnosti: `#smer`, `#ze_stanice`, `#do_stanice`, `#dopravce`, `#typ`, `#druh`, `#cislo`, `#znacky`, `#barva` (barva čísla a časů), `#cara` (barva svislé čáry linky NAD).
+- Řádky se zastávkou začínající `#` jsou vlastnosti: `#smer` (nadpis tabulky odkud - kam), `#trat` (číslo tratě v nadpisu), `#ze_stanice`, `#do_stanice`, `#dopravce`, `#typ`, `#druh` (vlak: Os, Sp, R, …; autobus: označení spoje podle dopravce, např. P, J, Z), `#cislo`, `#znacky`, `#tabule` (ano = spoj se vypisuje na informační tabuli, v hlavičce spoje šedé kolečko), `#barva` (barva čísla a časů), `#cara` (barva svislé čáry linky NAD), `#poznamka` (vlastní poznámka pod tabulkou směru).
 - Časy `8:05`, na znamení `x8:47`, projíždí `|`. Hvězdička před názvem = tučně, vykřičník = zastávka NAD (červeně), přestupní tratě v hranatých závorkách za názvem, např. `*Jaroměř [030, 031]`.
 - Značky: `1.2.`, `vozik`, `kolo`, `bus`, `bistro`, `R`, `D`.
+
+## Tabulky, poznámky a loga
+
+- Nad každou tabulkou je nadpis jako v knižním JŘ: ikona směru, číslo tratě a „odkud - kam“. Prázdný nadpis = první a poslední stanice.
+- Poznámka pod tabulkou je ve výchozím stavu společná pro všechny směry; u směru ji lze rozvázat a napsat vlastní.
+- Loga: ČD je vestavěné. Logo nahrané u dopravce si prohlížeč zapamatuje a příště ho doplní samo. Pořadí log vpravo nahoře odpovídá pořadí dopravců (šipky ▲▼); pro tři a více dopravců se loga skládají do řádků tak, aby byla co největší a stejně vysoká.
+- Po otevření aplikace je formulář vždy prázdný; „Ukázka“ načte ukázková data, „Obnovit rozpracovaný“ vrátí poslední práci z tohoto prohlížeče, „Vynulovat formulář“ začne znovu.
 
 ## Barvy a formát
 

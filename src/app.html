@@ -11,6 +11,7 @@
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
 .wrap{padding-left:max(3vw,16px,env(safe-area-inset-left,0px));padding-right:max(3vw,16px,env(safe-area-inset-right,0px))}
@@ -73,6 +74,9 @@ table.ed input[type=color]{width:100%;height:26px;padding:0 2px}
 <header class="top wrap">
   <h1>Výlukové jízdní řády<small>Prototyp · sloučení podkladů dopravců do jednotného A4 ve vizuálu Správy železnic</small></h1>
   <div class="btns">
+    <button id="btnNew" title="Vymazat vše a začít nový prázdný projekt (klikněte dvakrát)">Vynulovat formulář</button>
+    <button id="btnRestore" hidden title="Načíst projekt, na kterém jste naposledy pracovali v tomto prohlížeči">Obnovit rozpracovaný</button>
+    <button id="btnDemo" title="Načíst ukázková data Hradec Králové – Jaroměř">Ukázka</button>
     <label class="filebtn" title="Načíst projekt (.json) nebo tabulku dopravce (.csv, .xlsx)">Otevřít nebo importovat…<input id="fileIn" type="file" accept=".json,.csv,.xlsx,.xls,.txt" multiple></label>
     <button id="btnSave">Uložit projekt</button>
     <button id="btnTpl">Šablona pro dopravce</button>
@@ -92,8 +96,7 @@ table.ed input[type=color]{width:100%;height:26px;padding:0 2px}
         <div><label for="fDo">Platí do</label><input id="fDo" type="date"></div>
         <div style="grid-column:1/-1"><label for="fTrasa">Místo / trasa výluky</label><input id="fTrasa" type="text"></div>
         <div style="grid-column:1/-1"><label for="fUvod">Text nad tabulkou</label><textarea id="fUvod"></textarea><p class="note" style="margin-top:2px">Ve vzoru má dva řádky; delší text tabulku posune níž. Nový řádek (Enter) = zalomení.</p></div>
-        <div style="grid-column:1/-1"><label for="fPozn">Poznámka pod tabulkou (tarif, kola, kočárky…)</label><textarea id="fPozn"></textarea></div>
-      </div>
+              </div>
       <p class="note"><label style="display:inline"><input id="fTrate" type="checkbox"> Uvádět u stanic přestupní tratě (číselník stanic KJŘ 2027)</label><br><label style="display:inline"><input id="fUkazka" type="checkbox"> Označit výstup jako ukázková data</label></p>
     </section>
 
@@ -115,7 +118,9 @@ table.ed input[type=color]{width:100%;height:26px;padding:0 2px}
         <button id="btnDelDir" class="small danger">Smazat směr</button>
       </div>
       <div class="scroll"><table class="ed" id="ed"></table></div>
-      <p class="legend">Časy: <code>8:05</code> · na znamení <code>x8:47</code> · projíždí <code>|</code> (u autobusu se mezi zastávkami doplní čára sama). Značky: <code>1.2.</code> <code>vozik</code> <code>kolo</code> <code>bus</code> <code>bistro</code> <code>R</code> <code>D</code>, oddělené mezerou.</p>
+      <div style="margin-top:12px"><label for="fPozn">Poznámka pod tabulkou tohoto směru (tarif, kola, kočárky…)</label><textarea id="fPozn"></textarea>
+      <p class="note" style="margin-top:2px"><label style="display:inline"><input id="fPoznVlastni" type="checkbox"> Rozvázat: vlastní poznámka jen pro tento směr</label> · <span id="poznInfo"></span></p></div>
+      <p class="legend">Nadpis tabulky: číslo tratě a směr „odkud - kam“ v prvním řádku editoru; prázdné pole = první a poslední stanice. Časy: <code>8:05</code> · na znamení <code>x8:47</code> · projíždí <code>|</code> (u autobusu se mezi zastávkami doplní čára sama). Značky: <code>1.2.</code> <code>vozik</code> <code>kolo</code> <code>bus</code> <code>bistro</code> <code>R</code> <code>D</code>, oddělené mezerou.</p>
     </section>
   </div>
 
