@@ -12,7 +12,7 @@ do jednoho sloupcového výlukového JŘ a vydá PDF A4 nebo A3 (přepínač v z
 | `index.html` | Aplikace (běží na GitHub Pages, nebo ji otevřete dvojklikem v prohlížeči Edge, Chrome či Firefox). Pro import XLSX a export PDF je potřeba internet (knihovny SheetJS a jsPDF z cdnjs). |
 | `ukazky/ukazka-vylukovy-jr-A4.pdf` | Ukázkový výstup (vektorové PDF A4) z ukázkových dat podle vzoru SŽ. |
 | `ukazky/ukazka-cd-pardubice-trutnov.csv` | Ukázková data ve formátu šablony pro dopravce. |
-| `src/` | Zdrojové kódy: `app.html` (rozhraní), `app.js` (logika a sazba), `tpl.js` (šablona stránky SŽ jako SVG), `data.js` (číselník 2 768 stanic s čísly tratí a 21 dopravců s kontakty podle KJŘ 2027), `logo.js` (logo ČD ze vzoru). |
+| `src/` | Zdrojové kódy: `app.html` (rozhraní), `app.js` (logika a sazba), `tpl.js` (šablona stránky SŽ jako SVG), `data.js` (číselník 2 768 stanic s čísly tratí a 21 dopravců s kontakty podle KJŘ 2027), `logo.js` (logo ČD ze vzoru), `loga/` (loga dalších dopravců + `zdroje.json` s přiřazením ke zkratkám a odkazem na zdroj). |
 
 ## Jak to funguje
 
@@ -35,7 +35,7 @@ do jednoho sloupcového výlukového JŘ a vydá PDF A4 nebo A3 (přepínač v z
 
 - Nad každou tabulkou je nadpis jako v knižním JŘ: ikona směru, číslo tratě a „odkud - kam“. Prázdný nadpis = první a poslední stanice.
 - Poznámka pod tabulkou je ve výchozím stavu společná pro všechny směry; u směru ji lze rozvázat a napsat vlastní.
-- Loga: ČD je vestavěné. Logo nahrané u dopravce si prohlížeč zapamatuje a příště ho doplní samo. Pořadí log vpravo nahoře odpovídá pořadí dopravců (šipky ▲▼); pro tři a více dopravců se loga skládají do řádků tak, aby byla co největší a stejně vysoká.
+- Loga: aplikace má vestavěná loga 13 dopravců (ČD, ARRIVA, AŽD, Die Länderbahn, Gepard Express, Gerhát Train, GW Train Regio, Leo Express včetně LEB a LET, OÚD, Railway Capital, RegioJet včetně RJ ÚK, Východočeská dráha, Zubačka). Logo se doplní samo, jakmile dopravce vyberete ze seznamu, napíšete jeho zkratku nebo název, importujete jeho data nebo otevřete projekt. Tlačítko „Bez loga“ logo u dopravce vypne, „Logo zpět“ ho vrátí. Logo nahrané ručně má přednost a prohlížeč si ho zapamatuje. Pořadí log vpravo nahoře odpovídá pořadí dopravců (šipky ▲▼); pro tři a více dopravců se loga skládají do řádků tak, aby byla co největší a stejně vysoká.
 - Po otevření aplikace je formulář vždy prázdný; „Ukázka“ načte ukázková data, „Obnovit rozpracovaný“ vrátí poslední práci z tohoto prohlížeče, „Vynulovat formulář“ začne znovu.
 
 ## Barvy a formát
@@ -56,6 +56,8 @@ do jednoho sloupcového výlukového JŘ a vydá PDF A4 nebo A3 (přepínač v z
 
 Zdrojové kódy jsou v `src/`. Po úpravě spusťte `python3 build.py`, který z nich sestaví `index.html`.
 
+Nové logo dopravce: vložte soubor (SVG, PNG nebo JPG) do `src/loga/`, doplňte řádek do `src/loga/zdroje.json` (soubor, zkratky dopravce podle číselníku KJŘ, zdroj) a spusťte `python3 build.py`.
+
 ## Licence
 
-Kód je pod licencí EUPL-1.2 (soubor `LICENSE`). Logo a vizuální identita SŽ a loga dopravců nejsou součástí otevřené licence.
+Kód je pod licencí EUPL-1.2 (soubor `LICENSE`). Logo a vizuální identita SŽ a loga dopravců nejsou součástí otevřené licence. Loga dopravců jsou ochranné známky svých vlastníků; v aplikaci slouží jen k označení dopravce na výlukovém jízdním řádu. Zdroj každého loga je v `src/loga/zdroje.json`.

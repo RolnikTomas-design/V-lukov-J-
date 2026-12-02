@@ -68,7 +68,23 @@ function tw(text, size, bold, fam) { ctx.font = `${bold ? 'bold ' : ''}${size}px
 let USER_LOGA = {};
 try { USER_LOGA = JSON.parse(localStorage.getItem('vjr-loga') || '{}') || {}; } catch (e) { USER_LOGA = {}; }
 function rememberLogo(z, lg) { if (!z) return; USER_LOGA[z] = lg; try { localStorage.setItem('vjr-loga', JSON.stringify(USER_LOGA)); } catch (e) { } }
-const libLogo = z => USER_LOGA[z] || (typeof KJR_LOGA !== 'undefined' && KJR_LOGA[z]) || (z === 'ČD' ? CD_LOGO : null);
+const LIB_LOGA = Object.assign({ 'ČD': { ...CD_LOGO, lib: true } }, typeof KJR_LOGA !== 'undefined' ? KJR_LOGA : {});
+/* Najde logo v knihovně podle zkratky nebo názvu dopravce (i bez diakritiky, i podle názvu z číselníku KJŘ) */
+function libLogo(z, nazev) {
+  if (z && USER_LOGA[z]) return USER_LOGA[z];
+  if (z && LIB_LOGA[z]) return LIB_LOGA[z];
+  const keys = [z, nazev].map(norm).filter(Boolean);
+  if (!keys.length) return null;
+  for (const k of Object.keys(USER_LOGA)) if (keys.includes(norm(k))) return USER_LOGA[k];
+  for (const k of Object.keys(LIB_LOGA)) if (keys.includes(norm(k))) return LIB_LOGA[k];
+  const strip = t => (' ' + norm(t) + ' ').replace(/ (s r o|a s|se|o p s|spol|cz) /g, ' ').trim();
+  const sk = [z, nazev].map(strip).filter(k => k.length >= 3);
+  const hit = x => { const a = strip(x.zkratka), b = strip(x.nazev); return keys.includes(norm(x.zkratka)) || sk.some(k => k === a || k === b || (k.length >= 5 && (b.startsWith(k) || k.startsWith(b)))); };
+  const d = KJR_DOPRAVCI.find(hit);
+  return d ? (USER_LOGA[d.zkratka] || LIB_LOGA[d.zkratka] || null) : null;
+}
+/* Doplní chybějící loga všem dopravcům v projektu (po otevření, importu, ukázce i ruční změně zkratky) */
+function fillLogos() { for (const d of P.dopravci) if (!d.logo && !d.bezLoga) { const lg = libLogo(d.zkratka || d.kod, d.nazev); if (lg) d.logo = lg; } }
 function carrierFromList(z) { const d = KJR_DOPRAVCI.find(x => x.zkratka === z); if (!d) return null; return { kod: d.zkratka.replace(/\s+/g, ''), zkratka: d.zkratka, nazev: d.nazev, kontakt: [d.tel && 'tel. ' + d.tel, d.web].filter(Boolean).join(', '), adresa: d.adresa, email: d.email, logo: libLogo(d.zkratka) }; }
 
 /* ============ Ukázková data (přepsáno ze vzoru odboru komunikace SŽ) ============ */
@@ -584,15 +600,24 @@ function renderCarriers() {
     <div>${d.logo ? `<img alt="logo" src="${esc(d.logo.src)}">` : '<span class="note">bez loga</span>'}</div>
     <div><label>Zkratka<input type="text" data-f="zkratka" value="${esc(d.zkratka || d.kod)}"></label></div>
     <div><label>Název a kontakt<input type="text" data-f="nazev" value="${esc(d.nazev)}"></label><input type="text" data-f="kontakt" placeholder="web, telefon" value="${esc(d.kontakt || '')}" style="margin-top:4px"></div>
-    <div class="btns"><label class="filebtn" style="min-height:30px;padding:6px 9px;font-size:12px">Logo…<input type="file" accept="image/png,image/jpeg,image/svg+xml" data-logo="${i}"></label><button class="small" data-up="${i}" title="Posunout výš (pořadí log vpravo nahoře)" ${i === 0 ? 'disabled' : ''}>▲</button><button class="small" data-down="${i}" title="Posunout níž" ${i === P.dopravci.length - 1 ? 'disabled' : ''}>▼</button><button class="small danger" data-del="${i}">Odebrat</button></div>
+    <div class="btns"><label class="filebtn" style="min-height:30px;padding:6px 9px;font-size:12px">Logo…<input type="file" accept="image/png,image/jpeg,image/svg+xml" data-logo="${i}"></label>${d.logo ? `<button class="small" data-nologo="${i}" title="Netisknout logo tohoto dopravce">Bez loga</button>` : (d.bezLoga && libLogo(d.zkratka || d.kod, d.nazev) ? `<button class="small" data-relogo="${i}" title="Vrátit logo z knihovny">Logo zpět</button>` : '')}<button class="small" data-up="${i}" title="Posunout výš (pořadí log vpravo nahoře)" ${i === 0 ? 'disabled' : ''}>▲</button><button class="small" data-down="${i}" title="Posunout níž" ${i === P.dopravci.length - 1 ? 'disabled' : ''}>▼</button><button class="small danger" data-del="${i}">Odebrat</button></div>
   </div>`).join('');
 }
-$('#carriers').addEventListener('input', e => { const f = e.target.dataset.f; if (!f) return; const i = +e.target.closest('.carrier').dataset.i; P.dopravci[i][f] = e.target.value; renderPreview(); renderEditor(); });
+$('#carriers').addEventListener('input', e => {
+  const f = e.target.dataset.f; if (!f) return; const i = +e.target.closest('.carrier').dataset.i; const d = P.dopravci[i]; d[f] = e.target.value;
+  if ((f === 'zkratka' || f === 'nazev') && !d.bezLoga && (!d.logo || d.logo.lib)) {
+    const lg = libLogo(d.zkratka || d.kod, d.nazev) || null;
+    if (lg !== d.logo) { d.logo = lg; const box = e.target.closest('.carrier').firstElementChild; box.innerHTML = lg ? `<img alt="logo" src="${esc(lg.src)}">` : '<span class="note">bez loga</span>'; }
+  }
+  renderPreview(); renderEditor();
+});
 $('#carriers').addEventListener('change', e => {
   const i = e.target.dataset.logo; if (i == null || !e.target.files[0]) return;
-  const r = new FileReader(); r.onload = () => { const img = new Image(); img.onload = () => { const lg = { src: r.result, w: img.naturalWidth || 300, h: img.naturalHeight || 100 }; P.dopravci[+i].logo = lg; rememberLogo(P.dopravci[+i].zkratka, lg); renderCarriers(); renderPreview(); msg(`Logo dopravce ${P.dopravci[+i].zkratka} je uložené v knihovně tohoto prohlížeče a příště se doplní samo.`); }; img.src = r.result; }; r.readAsDataURL(e.target.files[0]);
+  const r = new FileReader(); r.onload = () => { const img = new Image(); img.onload = () => { const lg = { src: r.result, w: img.naturalWidth || 300, h: img.naturalHeight || 100 }; P.dopravci[+i].logo = lg; P.dopravci[+i].bezLoga = false; rememberLogo(P.dopravci[+i].zkratka, lg); renderCarriers(); renderPreview(); msg(`Logo dopravce ${P.dopravci[+i].zkratka} je uložené v knihovně tohoto prohlížeče a příště se doplní samo.`); }; img.src = r.result; }; r.readAsDataURL(e.target.files[0]);
 });
 $('#carriers').addEventListener('click', e => {
+  if (e.target.dataset.nologo != null) { const d = P.dopravci[+e.target.dataset.nologo]; d.logo = null; d.bezLoga = true; renderCarriers(); renderPreview(); return; }
+  if (e.target.dataset.relogo != null) { const d = P.dopravci[+e.target.dataset.relogo]; d.bezLoga = false; d.logo = libLogo(d.zkratka || d.kod, d.nazev); renderCarriers(); renderPreview(); return; }
   const mv = e.target.dataset.up ?? e.target.dataset.down;
   if (mv != null) { const a = +mv, b = a + (e.target.dataset.up != null ? -1 : 1); if (b < 0 || b >= P.dopravci.length) return; [P.dopravci[a], P.dopravci[b]] = [P.dopravci[b], P.dopravci[a]]; renderCarriers(); renderPreview(); return; }
   const i = e.target.dataset.del; if (i == null) return;
@@ -781,7 +806,7 @@ $('#btnPrint').onclick = () => { const F = FORMATS[fmt()]; $('#pageSize').textCo
 function renderFormat() { document.querySelectorAll('[data-format]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.format === fmt()))); $('#btnPdf').textContent = `Stáhnout PDF (${fmt()})`; }
 document.querySelectorAll('[data-format]').forEach(b => b.addEventListener('click', () => { P.meta.format = b.dataset.format; renderFormat(); renderPreview(); }));
 
-function renderAll() { renderMeta(); renderFormat(); renderCarriers(); renderTabs(); renderEditor(); renderPreview(); }
+function renderAll() { fillLogos(); renderMeta(); renderFormat(); renderCarriers(); renderTabs(); renderEditor(); renderPreview(); }
 window.__vjr = { get P() { return P; }, buildPages, svgToJpeg, rowsToDirection, mergeDirection, parseCSV, directionToRows, rowsToCSV, demoProject, reset: () => { P = demoProject(); cur = 0; renderAll(); }, emptyProject };
 renderAll();
 }

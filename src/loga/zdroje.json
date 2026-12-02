@@ -1,0 +1,15 @@
+{
+  "_popis": "Loga dopravců vestavěná do aplikace. Klíč = soubor v této složce, 'zkratky' = zkratky dopravců z číselníku KJŘ (data.js), ke kterým se logo doplní automaticky. Loga jsou ochranné známky svých vlastníků a nejsou součástí licence EUPL.",
+  "arriva.svg":            {"zkratky": ["ARRIVA"], "zdroj": "https://www.arriva.cz/img/logo-arriva.svg"},
+  "azd-vlaky.svg":         {"zkratky": ["AŽD"], "zdroj": "https://www.azdvlaky.cz/ (logo v záhlaví, přebarveno na modrou z webu #0E2D55)"},
+  "die-laenderbahn.svg":   {"zkratky": ["DLB CZ"], "zdroj": "https://commons.wikimedia.org/wiki/File:L%C3%A4nderbahn_logo.svg (public domain)"},
+  "gepard-express.svg":    {"zkratky": ["GE"], "zdroj": "https://commons.wikimedia.org/wiki/File:Logo_of_Gepard_Express,_SE.svg (CC BY 4.0; bílý text přebarven na tmavý pro bílé pozadí)"},
+  "gerhat-train.jpg":      {"zkratky": ["GETR"], "zdroj": "https://www.gerhattrain.cz/ (logo v záhlaví)"},
+  "gw-train-regio.svg":    {"zkratky": ["GWTR"], "zdroj": "https://commons.wikimedia.org/wiki/File:GWTR_logo.svg (CC BY-SA 4.0)"},
+  "leo-express.svg":       {"zkratky": ["LE", "LEB", "LET"], "zdroj": "https://commons.wikimedia.org/wiki/File:Leo_Express.svg (public domain)"},
+  "osoblazska-draha.jpg":  {"zkratky": ["OÚD"], "zdroj": "https://commons.wikimedia.org/wiki/File:Oud_logo_cervene-1024x474.png (CC BY-SA 4.0)"},
+  "railway-capital.jpg":   {"zkratky": ["RCAS"], "zdroj": "https://railwaycapital.cz/ (logo-RC-modre-3.png)"},
+  "regiojet.svg":          {"zkratky": ["RegioJet", "RJ ÚK"], "zdroj": "https://www.regiojet.cz/ (logo v záhlaví)"},
+  "vychodoceska-draha.jpg":{"zkratky": ["VDA"], "zdroj": "https://www.vychodoceskadraha.cz/userfiles/images/logo.svg"},
+  "zubacka.jpg":           {"zkratky": ["ZUB"], "zdroj": "https://commons.wikimedia.org/wiki/File:Logo-Zuba%C4%8Dka_provoz.png (CC BY-SA 4.0)"}
+}
