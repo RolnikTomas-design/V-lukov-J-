@@ -758,7 +758,8 @@ function headerSVG() {
   o += `<g font-family='${HFONT}' font-weight="bold" fill="${NAVY}"><text x="82.2" y="127.32" font-size="${ds}">${esc(date)}</text><text x="379.94" y="126.56" font-size="${rs}">${esc(route)}</text></g>`;
   // loga dopravců v rámečku vpravo nahoře
   const used = new Set(P.smery.flatMap(d => d.sloupce.flatMap(c => c.spoje.filter(Boolean).map(s => s.dopravce))));
-  const list = P.dopravci.filter(d => used.has(d.kod));
+  // loga v pořadí ze sekce Dopravci (▲▼); dokud nemá žádný spoj přiřazeného dopravce, tisknou se všichni dopravci projektu
+  const list = P.dopravci.some(d => used.has(d.kod)) ? P.dopravci.filter(d => used.has(d.kod)) : P.dopravci;
   const bx = 597.4, by = 36.8, bw = 206.9, bh = 43.2, gap = 10, gapY = 5;
   // poměr stran: logo podle obrázku, bez loga text zkratky
   const items = list.map(d => ({ d, a: d.logo ? d.logo.w / d.logo.h : tw(d.zkratka || d.nazev, 10, true, HFONT) / 10 * 0.55 + 0.05 }));
@@ -793,7 +794,8 @@ function legendLines(d) {
   const keys = [...used].filter(Boolean).sort((a, b) => { const ia = order.indexOf(a), ib = order.indexOf(b); return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib); });
   const parts = keys.map(k => ({ k, t: k === 'tabule' ? 'spoj se vypisuje na informační tabuli pro cestující' : znPopis(k) })).filter(p => p.t);
   if (na) parts.push({ k: '×', t: 'zastavuje na znamení' });
-  const carriers = [...car].map(k => carrier(k)).filter(Boolean).map(c => `${c.zkratka || c.kod} – ${c.nazev}${c.kontakt ? ', ' + c.kontakt : ''}`);
+  const anyUsed = P.dopravci.some(c => car.has(c.kod));
+  const carriers = P.dopravci.filter(c => anyUsed ? car.has(c.kod) : true).map(c => `${c.zkratka || c.kod} – ${c.nazev}${c.kontakt ? ', ' + c.kontakt : ''}`);
   return { parts, carriers };
 }
 function legendSVG(d, y) {
@@ -914,6 +916,8 @@ $('#selCar').addEventListener('change', e => {
   if (v === '*') { const kod = 'D' + (P.dopravci.length + 1); P.dopravci.push({ kod, zkratka: kod, nazev: 'Nový dopravce', kontakt: '', logo: null }); }
   else if (P.dopravci.some(d => d.zkratka === v)) { msg(`Dopravce ${v} už v projektu je.`); return; }
   else P.dopravci.push(carrierFromList(v));
+  // spoje zadané dřív, než byl v projektu nějaký dopravce, dostanou prvního přidaného dopravce
+  const k0 = P.dopravci[0].kod; P.smery.forEach(d => d.sloupce.forEach(c => c.spoje.forEach(s => { if (s && !s.dopravce) s.dopravce = k0; })));
   renderCarriers(); renderEditor(); renderPreview();
 });
 
