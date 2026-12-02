@@ -44,6 +44,9 @@ details.imp summary label{display:inline;color:var(--ink);font-weight:600}
 .impctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:8px 0}
 table.impg td input{width:56px;text-align:right}
 table.impg th input.nm{width:220px;text-align:left;font-weight:400}
+table.impg input.warn{background:rgba(255,190,0,.28);outline:1px solid rgba(220,140,0,.8)}
+.impwarn{margin:6px 0;color:var(--ink);font-size:13px}
+.impwarn::before{content:'⚠ ';color:#d98200}
 #znPop{position:absolute;z-index:50;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.25);padding:10px;max-height:70vh;overflow:auto}
 #znPop[hidden]{display:none}
 #znPop .znhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
