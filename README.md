@@ -27,6 +27,12 @@ do jednoho sloupcového výlukového JŘ a vydá PDF A4 nebo A3 (přepínač v z
 
 Tlačítko „Import PDF dopravců…“ nebo „Otevřít nebo importovat“ přijme i PDF (lze vybrat více souborů od různých dopravců najednou). PDF se čte v prohlížeči knihovnou PDF.js; z textové vrstvy se poskládají stanice, čísla spojů a časy. Dopravce se odhadne podle názvu v PDF, směr TAM/ZPĚT podle pořadí stanic. Před převzetím jde vše opravit, řádky a sloupce vynechat. Spoje se sloučí do zvoleného směru a pásma a seřadí podle času. Naskenované PDF (bez textu) převést nelze.
 
+## Našeptávač zastávek NAD
+
+V pásmu náhradní autobusové dopravy se po napsání dvou písmen nabídnou zastávky z celostátního seznamu zastávek CIS JŘ (Ministerstvo dopravy, https://portal.cisjr.cz/pub/seznamy/zastavky.csv). Hledá se bez ohledu na diakritiku, slovo „nádr“ najde i zastávky „žel.st.“. Nabídka je nepovinná, název lze vždy napsat nebo upravit ručně.
+
+Seznam je v souboru `zastavky-bus.json`. Každé úterý ráno ho GitHub Action (`.github/workflows/zastavky.yml`) stáhne znovu a převede skriptem `nastroje/zastavky.py`; ručně lze spustit v záložce Actions → „Aktualizace seznamu zastávek CIS JŘ“ → Run workflow. Při otevření aplikace přímo ze souboru (bez webu) se nabídka nezobrazí.
+
 ## Formát šablony (CSV/XLSX, jeden list = jeden směr)
 
 - Sloupce: `pasmo;km;zastavka;spoj 1;spoj 2;…`. Každý sloupec vpravo je jeden spoj (vlak nebo autobus NAD).
