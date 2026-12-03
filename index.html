@@ -1236,6 +1236,8 @@ function pdfCleanName(s) {
   if (/^[„"“]/.test(nm)) nm = nm.replace(/^[„"“]+\s*/, '').replace(/\s*[“"”]+$/, '');
   nm = nm.replace(/,\s*,/g, ',').replace(/,(?=\S)/g, ', ').replace(/\s+/g, ' ').trim();
   if (!/\p{Ll}/u.test(nm)) nm = pretty(nm);
+  // trojmístné číslo může být i tarifní zóna (DÚK 171, 201): známé stanici nechat jen tratě z číselníku KJŘ
+  if (trate) { STANICE ||= new Map(KJR_STANICE.map(o => [norm(o.n), o])); const o = STANICE.get(norm(nm)); if (o) trate = trate.split(', ').filter(n => o.t.includes(n)).join(', '); }
   return { name: nm, trate, x };
 }
 const pretty = s => /\p{Ll}/u.test(s) ? s.replace(/,(?=\S)/g, ', ') : s.toLowerCase().replace(/(^|[\s,.(-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/,(?=\S)/g, ', ').replace(/Žel\. ?St\./i, 'žel. st.');
@@ -1331,12 +1333,16 @@ function pdfTables(page) {
           const j = colOf({ c: t.x + colW * 0.45 }); if (j < 0 || isSym(t)) continue;
           txtAdd(head[j], zeYs.includes(ln.y) ? 'ze' : 'do', t.s); continue;
         }
-        const j = colOf(t); if (j < 0) continue; const hd = head[j];
+        const j = colOf(t); if (j < 0) continue; const hd = head[j]; let m2;
         if (ln.y >= top - 0.1 || ln.y < Math.max(prevBottom + hMed * 1.5, top - hMed * 14)) continue;
         if (isSym(t) && symCols(ln) < 2) continue; // osamocený symbol (např. tarif v nadpisu) není značka spoje
         if (isSym(t)) { const k = t.s.slice(1); if (k === 'bus') hd.typ = 'bus'; else if (k === 'vlak') hd.typ ||= 'vlak'; if (KJR_GLYFY[k] && !hd.zn.includes(k)) hd.zn.push(k); }
         else if (/^\d{3,6}$/.test(t.s)) hd.cislo = t.s;
-        else if (DRUH_RE.test(t.s)) hd.druh = t.s;
+        else if ((m2 = /^(\p{L}{1,3}\d{0,2}?)(\d{3,6})$/u.exec(t.s)) && DRUH_RE.test(m2[1])) { hd.druh = m2[1]; hd.cislo = m2[2]; }
+        else if (DRUH_RE.test(t.s)) { // „R 96664“: druh patří ke sloupci čísla, které za ním hned následuje
+          const nx = ln.toks[ln.toks.indexOf(t) + 1], jn = nx && /^\d{3,6}$/.test(nx.s) && nx.x - t.r < t.h * 1.5 ? colOf(nx) : -1;
+          (jn >= 0 ? head[jn] : hd).druh = t.s;
+        }
         else if (ZN_POPIS[t.s] && !/^\d$/.test(t.s) && !hd.zn.includes(t.s)) hd.zn.push(t.s);
       }
     }
@@ -1391,6 +1397,10 @@ function pdfValidity(win, lim = 1e9) {
     items.push({ d1, d2, m: mon, y: m[5] ? +m[5] : 0 });
   }
   if (!items.length || !items.some(i => i.m)) return null;
+  if (!items.some(i => i.y)) { // „10. a 11. 12.“ bez roku: letošní, jen pokud by to bylo víc než 2 měsíce zpátky, tak příští
+    const now = new Date(), fm = items.find(i => i.m).m; let y = now.getFullYear(); if (fm < now.getMonth() + 1 - 2) y++;
+    items[items.length - 1].y = y;
+  }
   for (let i = items.length - 1, nm = 0, ny = 0; i >= 0; i--) { if (items[i].m) nm = items[i].m; else items[i].m = nm; if (items[i].y) ny = items[i].y; else items[i].y = ny; }
   let ly = 0; for (const it of items) { if (it.y) ly = it.y; else it.y = ly; }
   const ok = items.filter(i => i.m && i.y); if (!ok.length) return null;
@@ -1405,7 +1415,7 @@ function pdfValidity(win, lim = 1e9) {
 function pdfMeta(pages) {
   const all = pages.map(p => p.text).join(' ').replace(/\s+/g, ' ').replace(/(\d)\s*:\s*(\d{2})/g, '$1:$2').replace(/\s+([,.])/g, '$1');
   // úsek s platností: od „platný/platí/platnost“ po poslední letopočet v dosahu (dál bývá „mimo …“ nebo jiný text)
-  const cut = s => { const ys = [...s.matchAll(/\b20\d{2}\b/g)]; return ys.length ? s.slice(0, ys[ys.length - 1].index + 4) : ''; };
+  const cut = s => { const ys = [...s.matchAll(/\b20\d{2}\b/g)]; return ys.length ? s.slice(0, ys[ys.length - 1].index + 4) : s.slice(0, 60).replace(/\s(?:od|vždy|v\s+době|denně)\s.*$/i, ''); }; // bez letopočtu jen krátký úsek
   // kandidáti: „platný …“ hned za nadpisem „Výlukový jízdní řád“, pak jakékoli „platný …“, nakonec text za nadpisem
   const heads = [...all.matchAll(/výlukov[ýé]\s+jízdní\s+řád/gi)].map(x => x.index);
   const plats = [...all.matchAll(/plat(?:n[ýáé]|í|nost)\b/gi)].map(x => x.index);
