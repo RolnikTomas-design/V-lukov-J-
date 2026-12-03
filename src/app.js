@@ -799,7 +799,7 @@ function renderEditor() {
     h += attr('Barva čísla a časů', 'barva', (s, j) => `<input type="color" data-sp="${j}:${bi}:barva" value="${s ? (s.barva || spColor(s)) : '#000000'}">`);
     h += attr('Barva čáry linky (NAD)', 'cara', (s, j) => s && s.typ === 'bus' ? `<input type="color" data-sp="${j}:${bi}:cara" value="${lineColor(s)}">` : '');
     b.zastavky.forEach((z, zi) => {
-      h += `<tr class="${b.typ === 'bus' ? 'busstop' : ''}"><td class="km"><input type="text" data-st="${bi}:${zi}:km" value="${esc(z.km)}" aria-label="km"></td><td class="nm"><input type="text" list="kjrStanice" data-st="${bi}:${zi}:nazev" value="${esc(z.nazev)}" placeholder="${b.typ === 'bus' ? 'název zastávky NAD' : 'název stanice'}" aria-label="zastávka"><input type="text" class="tr" data-st="${bi}:${zi}:trate" value="${esc(z.trate || '')}" placeholder="tratě" aria-label="přestupní tratě"></td><td><div class="ops"><label title="tučně (hlavní stanice)"><input type="checkbox" data-st="${bi}:${zi}:tucne" ${z.tucne ? 'checked' : ''}>B</label><label title="zastávka NAD (červeně)"><input type="checkbox" data-st="${bi}:${zi}:nad" ${z.nad ? 'checked' : ''}>N</label><button class="small danger" data-delst="${bi}:${zi}" title="Smazat zastávku">✕</button></div></td>${d.sloupce.map((c, j) => `<td class="t"><input type="text" data-t="${j}:${bi}:${zi}" value="${esc(c.spoje[bi]?.casy[z.id] || '')}"></td>`).join('')}</tr>`;
+      h += `<tr class="${b.typ === 'bus' ? 'busstop' : ''}"><td class="km"><input type="text" data-st="${bi}:${zi}:km" value="${esc(z.km)}" aria-label="km"></td><td class="nm"><input type="text" ${b.typ === 'bus' ? 'data-bus autocomplete="off"' : 'list="kjrStanice"'} data-st="${bi}:${zi}:nazev" value="${esc(z.nazev)}" placeholder="${b.typ === 'bus' ? 'zastávka NAD (nabídka z CIS JŘ)' : 'název stanice'}" aria-label="zastávka"><input type="text" class="tr" data-st="${bi}:${zi}:trate" value="${esc(z.trate || '')}" placeholder="tratě" aria-label="přestupní tratě"></td><td><div class="ops"><label title="tučně (hlavní stanice)"><input type="checkbox" data-st="${bi}:${zi}:tucne" ${z.tucne ? 'checked' : ''}>B</label><label title="zastávka NAD (červeně)"><input type="checkbox" data-st="${bi}:${zi}:nad" ${z.nad ? 'checked' : ''}>N</label><button class="small danger" data-delst="${bi}:${zi}" title="Smazat zastávku">✕</button></div></td>${d.sloupce.map((c, j) => `<td class="t"><input type="text" data-t="${j}:${bi}:${zi}" value="${esc(c.spoje[bi]?.casy[z.id] || '')}"></td>`).join('')}</tr>`;
     });
   });
   h += `<tr class="chain"><th colspan="3">Do stanice (cílová stanice spoje)</th>${d.sloupce.map((c, j) => `<td><input type="text" data-chain="${j}:do" value="${esc(c.do)}"></td>`).join('')}</tr>`;
@@ -1513,6 +1513,54 @@ $('#znPop').addEventListener('click', e => {
 $('#znPop').addEventListener('input', e => { const k = e.target.dataset.znpopis; if (k == null) return; P.meta.znacky ||= {}; P.meta.znacky[k] = e.target.value; renderPreview(); });
 document.addEventListener('mousedown', e => { if (ZP && !e.target.closest('#znPop') && !e.target.closest('.zn')) closeZnPicker(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && ZP) closeZnPicker(); });
+
+/* Našeptávač zastávek NAD: nepovinná nabídka z číselníku zastávek CIS JŘ (zastavky-bus.json,
+   aktualizuje se týdně přes GitHub Action). Ruční zápis zůstává, nabídka nic nevynucuje. */
+let BUSZ = null, BUSZ_P = null, busSugI = -1, busSugT = null;
+function loadBusZ() {
+  return BUSZ_P ||= fetch('zastavky-bus.json').then(r => { if (!r.ok) throw 0; return r.json(); })
+    .then(j => (BUSZ = j.zastavky.map(n => { const h = ' ' + norm(n); return [n, / zel ?(st|zast)\b/.test(h) ? h + ' | nadrazi' : h]; })))
+    .catch(() => { BUSZ_P = null; return null; });
+}
+function busFind(q) {
+  const nq = norm(q); if (nq.length < 2 || !BUSZ) return [];
+  const tok = nq.split(' ').map(w => ' ' + w), res = [];
+  for (const [n, h] of BUSZ) if (tok.every(w => h.includes(w))) res.push([h.startsWith(' ' + nq) ? 0 : 1, n]);
+  res.sort((a, b) => a[0] - b[0] || a[1].length - b[1].length || a[1].localeCompare(b[1], 'cs'));
+  return res.slice(0, 30).map(r => r[1]);
+}
+const busSug = document.createElement('div'); busSug.id = 'busSug'; busSug.hidden = true; busSug.setAttribute('role', 'listbox'); document.body.appendChild(busSug);
+function busSugHide() { busSug.hidden = true; busSugI = -1; busSugT = null; }
+function busSugMark() { [...busSug.querySelectorAll('.o')].forEach((el, i) => { el.classList.toggle('on', i === busSugI); if (i === busSugI) el.scrollIntoView({ block: 'nearest' }); }); }
+function busSugShow(t) {
+  const list = busFind(t.value);
+  if (!list.length) { busSugHide(); return; }
+  busSugT = t; busSugI = -1;
+  busSug.innerHTML = list.map(n => `<div class="o" role="option">${esc(n)}</div>`).join('') + '<div class="src">Zastávky: CIS JŘ (MD) · lze psát i ručně · Esc zavře</div>';
+  const r = t.getBoundingClientRect();
+  busSug.style.left = Math.max(4, Math.min(r.left, innerWidth - 344)) + 'px'; busSug.style.minWidth = r.width + 'px';
+  const below = innerHeight - r.bottom; busSug.style.maxHeight = Math.max(160, Math.min(320, Math.max(below, r.top) - 12)) + 'px';
+  if (below >= 180 || below >= r.top) { busSug.style.top = r.bottom + 2 + 'px'; busSug.style.bottom = ''; } else { busSug.style.top = ''; busSug.style.bottom = innerHeight - r.top + 2 + 'px'; }
+  busSug.hidden = false;
+}
+function busSugPick(i) { const t = busSugT, el = busSug.querySelectorAll('.o')[i]; if (!t || !el) return; t.value = el.textContent; busSugHide(); t.dispatchEvent(new Event('input', { bubbles: true })); }
+busSug.addEventListener('mousedown', e => { e.preventDefault(); const el = e.target.closest('.o'); if (el) busSugPick([...busSug.querySelectorAll('.o')].indexOf(el)); });
+$('#ed').addEventListener('input', e => {
+  const t = e.target; if (!t.matches('input[data-bus]')) return;
+  if (e.isTrusted === false) return;
+  if (BUSZ) busSugShow(t); else if (norm(t.value).length >= 2) loadBusZ().then(() => { if (document.activeElement === t) busSugShow(t); });
+});
+$('#ed').addEventListener('keydown', e => {
+  if (busSug.hidden || e.target !== busSugT) return;
+  const n = busSug.querySelectorAll('.o').length;
+  if (e.key === 'ArrowDown') { busSugI = (busSugI + 1) % n; busSugMark(); e.preventDefault(); }
+  else if (e.key === 'ArrowUp') { busSugI = (busSugI - 1 + n) % n; busSugMark(); e.preventDefault(); }
+  else if (e.key === 'Enter' && busSugI >= 0) { busSugPick(busSugI); e.preventDefault(); }
+  else if (e.key === 'Escape') { busSugHide(); e.preventDefault(); }
+});
+$('#ed').addEventListener('focusout', e => { if (e.target === busSugT) busSugHide(); });
+addEventListener('scroll', e => { if (!busSug.hidden && e.target !== busSug) busSugHide(); }, true);
+addEventListener('resize', () => { if (!busSug.hidden) busSugHide(); });
 
 function renderAll() { closeZnPicker(); fillLogos(); renderMeta(); renderFormat(); renderCarriers(); renderTabs(); renderEditor(); renderPreview(); }
 window.__vjr = { get P() { return P; }, buildPages, svgToJpeg, rowsToDirection, mergeDirection, parseCSV, directionToRows, rowsToCSV, demoProject, reset: () => { P = demoProject(); cur = 0; renderAll(); }, emptyProject: emptyProject2, syncMirrors, pdfPages };

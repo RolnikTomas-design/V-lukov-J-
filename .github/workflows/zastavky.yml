@@ -1,0 +1,25 @@
+name: Aktualizace seznamu zastávek CIS JŘ
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 5 * * 2'   # každé úterý ráno
+  push:
+    branches: [main]
+    paths: ['nastroje/zastavky.py']
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stáhnout a převést seznam zastávek
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/zastavky.csv" https://portal.cisjr.cz/pub/seznamy/zastavky.csv
+          python3 nastroje/zastavky.py "$RUNNER_TEMP/zastavky.csv"
+      - name: Uložit změny
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add zastavky-bus.json
+          git diff --cached --quiet && echo "Beze změn" || (git commit -m "Aktualizace seznamu zastávek CIS JŘ" && git push)
