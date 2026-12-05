@@ -199,7 +199,7 @@ def main():
         _, cc, code, name = byidx[old]
         k = match_name(name, names)
         st.append([cc + code, k or name] if k == name or not k else [cc + code, k, name])
-    res = {"vytvoreno": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds") + "Z",
+    res = {"vytvoreno": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
            "zdroj": "CIS JŘ – portal.cisjr.cz/pub/draha/celostatni/szdc (Ministerstvo dopravy / SŽ)",
            "stanice": st, "vlaky": live}
     with open(out, "w", encoding="utf-8") as f:

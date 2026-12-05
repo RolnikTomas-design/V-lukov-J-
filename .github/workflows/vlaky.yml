@@ -4,7 +4,7 @@ on:
   schedule:
     - cron: '41 3 * * *'   # každý den ráno
   push:
-    branches: [main, 'claude/project-thread-s6h0lx']
+    branches: [main]
     paths: ['nastroje/vlaky.py', '.github/workflows/vlaky.yml']
 permissions:
   contents: write
