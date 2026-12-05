@@ -185,13 +185,16 @@ table.ed input[type=color]{width:100%;height:26px;padding:0 2px}
 </dialog>
 <dialog id="jrDlg" aria-label="Předvyplnit z jízdního řádu vlaků">
   <div class="dlghead"><h2>Předvyplnit z jízdního řádu vlaků</h2><div class="btns"><button id="jrCancel">Zrušit</button><button id="jrGo" class="primary" disabled>Vložit do projektu</button></div></div>
-  <p class="note">Zadejte úsek a den. Aplikace najde všechny přímé vlaky, které ten den jedou ze stanice Odkud do stanice Kam, a vyplní jejich čísla, druhy, dopravce, zastávky a časy. Úsek NAD pak označíte v tabulce (pásmo → náhradní autobusová doprava).</p>
+  <p class="note">Zadejte úsek a den. Aplikace najde všechny přímé vlaky, které ten den jedou ze stanice Odkud do stanice Kam, a vyplní jejich čísla, druhy, dopravce, zastávky a časy. Vyplníte-li úsek výluky, tabulka se rozdělí na pásma vlak – náhradní autobusová doprava – vlak; jinak úsek NAD označíte v tabulce sami.</p>
   <div class="jrf">
     <div><label for="jrOd">Odkud</label><input id="jrOd" type="text" list="jrStanice" autocomplete="off" placeholder="stanice"></div>
     <div><label for="jrKam">Kam</label><input id="jrKam" type="text" list="jrStanice" autocomplete="off" placeholder="stanice"></div>
+    <div><label for="jrPres">Přes (nepovinné)</label><input id="jrPres" type="text" list="jrStanice" autocomplete="off" placeholder="stanice"></div>
     <div><label for="jrDen">Datum (povinné)</label><input id="jrDen" type="date"></div>
     <div><label for="jrCasOd">Odjezd od (nepovinné)</label><input id="jrCasOd" type="time"></div>
     <div><label for="jrCasDo">Odjezd do (nepovinné)</label><input id="jrCasDo" type="time"></div>
+    <div><label for="jrVOd">Výluka v úseku od (nepovinné)</label><input id="jrVOd" type="text" list="jrStanice" autocomplete="off" placeholder="stanice"></div>
+    <div><label for="jrVDo">Výluka v úseku do (nepovinné)</label><input id="jrVDo" type="text" list="jrStanice" autocomplete="off" placeholder="stanice"></div>
     <div><label>&nbsp;</label><button id="jrFind" class="primary">Najít vlaky</button></div>
   </div>
   <p class="note"><label style="display:inline"><input id="jrZpet" type="checkbox" checked> Vyplnit i směr ZPĚT (Kam → Odkud)</label> · <label style="display:inline"><input id="jrCast" type="checkbox" checked> Zahrnout i vlaky, které jedou jen po části úseku</label></p>
