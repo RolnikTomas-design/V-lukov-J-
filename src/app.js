@@ -467,7 +467,8 @@ function layoutDirection(d) {
   const blocks = [];
   for (let i = 0; i < Math.max(1, d.sloupce.length); i += L.maxCols) blocks.push(d.sloupce.slice(i, i + L.maxCols));
   const multi = new Set(d.sloupce.flatMap(c => c.spoje.filter(Boolean).map(s => s.dopravce))).size > 1;
-  return blocks.map(cols => buildBlock(d, cols, multi));
+  // u jednoho dopravce se zkratka tiskne jen u spojů „Vypsat na tabuli“ (kolečko pak stojí u dopravce, ne mezi značkami)
+  return blocks.map(cols => buildBlock(d, cols, multi || (cols.some(c => c.spoje.some(s => s && isTabule(s))) ? 'tabule' : false)));
 }
 function buildBlock(d, cols, multi) {
   // vrací {h, draw(y)}
@@ -511,7 +512,7 @@ function drawBlock(d, cols, rows, y0, H, multi) {
         const col = spColor(s), right = cx(j) + L.colW - 2;
         let ly = by;
         let dx = cx(j) + 2;
-        if (multi) { const ct = carrier(s.dopravce)?.zkratka || s.dopravce; o += `<text x="${dx}" y="${(y + L.fs * 0.75).toFixed(2)}" font-size="${(L.fs * 0.62).toFixed(2)}" fill="#555">${esc(ct)}</text>`; dx += tw(ct, L.fs * 0.62) + L.fs * 0.25; ly += L.fs * 0.6; }
+        if (multi === true || (multi && isTabule(s))) { const ct = carrier(s.dopravce)?.zkratka || s.dopravce; o += `<text x="${dx}" y="${(y + L.fs * 0.75).toFixed(2)}" font-size="${(L.fs * 0.62).toFixed(2)}" fill="#555">${esc(ct)}</text>`; dx += tw(ct, L.fs * 0.62) + L.fs * 0.25; ly += L.fs * 0.6; }
         if (isTabule(s)) o += `<circle cx="${(dx + L.fs * 0.22).toFixed(2)}" cy="${(y + L.fs * 0.53).toFixed(2)}" r="${(L.fs * 0.22).toFixed(2)}" fill="${TABULE_GRAY}"/>`;
         o += `<text x="${right}" y="${ly}" text-anchor="end" font-weight="bold" fill="${col}" font-size="${fitSize(spTitle(s), L.colW - 3, fs, true)}">${esc(spTitle(s))}</text>`;
         headerLines(s).forEach((ln, i) => { o += drawTokens(ln, right, ly + (i + 1) * L.hdrLine, HS * fs, col); });
@@ -1509,7 +1510,6 @@ $('#pdfGo').onclick = () => {
   renderAll();
   msg(`Z PDF převzato ${spoju} spojů. Spoje jsou zařazené podle času; zkontrolujte tabulky a náhled.`);
 };
-$('#btnPdfImp').onclick = () => openPdfImport([]);
 
 async function svgToJpeg(svg, wpx) {
   const img = new Image();

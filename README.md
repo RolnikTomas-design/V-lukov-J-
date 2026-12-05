@@ -25,7 +25,7 @@ do jednoho sloupcového výlukového JŘ a vydá PDF A4 nebo A3 (přepínač v z
 
 ## Import PDF od dopravců
 
-Tlačítko „Import PDF dopravců…“ nebo „Otevřít nebo importovat“ přijme i PDF (lze vybrat více souborů od různých dopravců najednou). PDF se čte v prohlížeči knihovnou PDF.js; z textové vrstvy se poskládají stanice, čísla spojů a časy. Dopravce se odhadne podle názvu v PDF, směr TAM/ZPĚT podle pořadí stanic. Před převzetím jde vše opravit, řádky a sloupce vynechat. Spoje se sloučí do zvoleného směru a pásma a seřadí podle času. Naskenované PDF (bez textu) převést nelze.
+Tlačítko „Otevřít nebo importovat“ přijme i PDF (lze vybrat více souborů od různých dopravců najednou). PDF se čte v prohlížeči knihovnou PDF.js; z textové vrstvy se poskládají stanice, čísla spojů a časy. Dopravce se odhadne podle názvu v PDF, směr TAM/ZPĚT podle pořadí stanic. Před převzetím jde vše opravit, řádky a sloupce vynechat. Spoje se sloučí do zvoleného směru a pásma a seřadí podle času. Naskenované PDF (bez textu) převést nelze.
 
 ## Našeptávač zastávek NAD
 
