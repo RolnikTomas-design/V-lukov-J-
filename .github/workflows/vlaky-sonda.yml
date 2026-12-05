@@ -1,0 +1,30 @@
+name: Sonda dat JŘ vlaků CIS JŘ
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/project-thread-s6h0lx']
+    paths: ['.github/workflows/vlaky-sonda.yml', 'nastroje/vlaky*.py']
+jobs:
+  sonda:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stáhnout a prozkoumat
+        run: |
+          mkdir -p out d
+          for y in 2026 2027; do
+            curl -fsS "https://portal.cisjr.cz/pub/draha/celostatni/szdc/$y/" > out/listing-$y.html || true
+          done
+          curl -fsSL --retry 3 -o d/JR2027.ZIP https://portal.cisjr.cz/pub/draha/celostatni/szdc/2027/JR2027.ZIP
+          ls -la d > out/size.txt
+          unzip -l d/JR2027.ZIP | head -40 > out/zip-head.txt
+          unzip -l d/JR2027.ZIP | tail -3 >> out/zip-head.txt
+          mkdir -p d/x && cd d/x && unzip -q ../JR2027.ZIP && cd ../..
+          find d/x -type f | wc -l > out/count.txt
+          du -sh d/x >> out/count.txt
+          find d/x -type f | head -3 | while read f; do echo "== $f"; case "$f" in *.zip|*.ZIP) unzip -p "$f" | head -c 20000;; *) head -c 20000 "$f";; esac; done > out/samples.txt
+          if ls nastroje/vlaky*.py >/dev/null 2>&1; then python3 nastroje/vlaky_sonda.py d/x out || true; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sonda
+          path: out
