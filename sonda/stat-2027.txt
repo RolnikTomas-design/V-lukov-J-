@@ -1,23 +1,70 @@
-Traceback (most recent call last):
-  File "/home/runner/work/V-lukov-J-/V-lukov-J-/nastroje/vlaky.py", line 155, in <module>
-    main()
-    ~~~~^^
-  File "/home/runner/work/V-lukov-J-/V-lukov-J-/nastroje/vlaky.py", line 123, in main
-    for name, data in iter_xml(src):
-                      ~~~~~~~~^^^^^
-  File "/home/runner/work/V-lukov-J-/V-lukov-J-/nastroje/vlaky.py", line 34, in iter_xml
-    yield from iter_zip(p, f)
-  File "/home/runner/work/V-lukov-J-/V-lukov-J-/nastroje/vlaky.py", line 39, in iter_zip
-    with zipfile.ZipFile(path) as z:
-         ~~~~~~~~~~~~~~~^^^^^^
-  File "/usr/lib/python3.14/zipfile/__init__.py", line 1471, in __init__
-    self._RealGetContents()
-    ~~~~~~~~~~~~~~~~~~~~~^^
-  File "/usr/lib/python3.14/zipfile/__init__.py", line 1538, in _RealGetContents
-    raise BadZipFile("File is not a zip file")
-zipfile.BadZipFile: File is not a zip file
+/home/runner/work/V-lukov-J-/V-lukov-J-/nastroje/vlaky.py:151: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+  res = {"vytvoreno": datetime.datetime.utcnow().isoformat(timespec="seconds") + "Z",
+{
+ "soubory": 13240,
+ "chyby": 0,
+ "neosobni": 9,
+ "neverejne": 348,
+ "zruseni": 18,
+ "druhy": {
+  "Os": 10924,
+  "R": 791,
+  "TL": 158,
+  "LE": 25,
+  "RJ": 54,
+  "Sp": 937,
+  "TLX": 31,
+  "ES": 2,
+  "EC": 91,
+  "rj": 60,
+  "IC": 73,
+  "SC": 15,
+  "Ex": 9,
+  "NJ": 2,
+  "EN": 13
+ },
+ "dopravci": {
+  "3825": 26,
+  "3559": 97,
+  "3288": 359,
+  "3736": 308,
+  "3642": 34,
+  "3246": 565,
+  "3616": 27,
+  "3990": 9,
+  "5258": 52,
+  "3752": 140,
+  "3230": 64,
+  "3332": 78,
+  "5135": 8,
+  "3366": 17,
+  "3725": 66,
+  "3807": 13,
+  "3207": 10,
+  "3189": 949,
+  "1154": 10041,
+  "3252": 36,
+  "3644": 2,
+  "5148": 12,
+  "3896": 2,
+  "3949": 4,
+  "U6JR": 27,
+  "1181": 78,
+  "1251": 23,
+  "3924": 4,
+  "2580": 28,
+  "1156": 52,
+  "3963": 23,
+  "3164": 19,
+  "2480": 12
+ },
+ "vlaku": 13185,
+ "stanic": 2666
+}
 
-real	0m8.774s
-user	0m8.671s
-sys	0m0.070s
-exit 1
+real	0m11.412s
+user	0m11.347s
+sys	0m0.059s
+exit 0
+-rw-r--r-- 1 runner runner 4662015 Dec  5 14:52 out/vlaky-2027.json
+-rw-r--r-- 1 runner runner 969565 Dec  5 14:52 out/vlaky-2027.json.gz
