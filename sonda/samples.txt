@@ -1,0 +1,583 @@
+== d/x/PA_0054_KT----65615A_00_2027.xml
+<?xml version="1.0"?>
+<CZPTTCISMessage xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <Identifiers>
+    <PlannedTransportIdentifiers>
+      <ObjectType>PA</ObjectType>
+      <Company>0054</Company>
+      <Core>KT----65615A</Core>
+      <Variant>00</Variant>
+      <TimetableYear>2027</TimetableYear>
+    </PlannedTransportIdentifiers>
+    <PlannedTransportIdentifiers>
+      <ObjectType>TR</ObjectType>
+      <Company>3825</Company>
+      <Core>--KADR028288</Core>
+      <Variant>00</Variant>
+      <TimetableYear>2027</TimetableYear>
+    </PlannedTransportIdentifiers>
+  </Identifiers>
+  <CZPTTCreation>2026-11-18T16:02:14</CZPTTCreation>
+  <CZPTTInformation>
+    <CZPTTLocation>
+      <Location>
+        <CountryCodeISO>CZ</CountryCodeISO>
+        <LocationPrimaryCode>00701</LocationPrimaryCode>
+        <PrimaryLocationName>Jindř.Hradec JHMD</PrimaryLocationName>
+        <LocationSubsidiaryIdentification>
+          <LocationSubsidiaryCode LocationSubsidiaryTypeCode="1">5m</LocationSubsidiaryCode>
+          <AllocationCompany>0054</AllocationCompany>
+        </LocationSubsidiaryIdentification>
+      </Location>
+      <TimingAtLocation>
+        <Timing TimingQualifierCode="ALD">
+          <Time>15:04:00.0000000+01:00</Time>
+          <Offset>0</Offset>
+        </Timing>
+      </TimingAtLocation>
+      <ResponsibleRU>3825</ResponsibleRU>
+      <ResponsibleIM>0054</ResponsibleIM>
+      <TrainType>1</TrainType>
+      <TrafficType>11</TrafficType>
+      <CommercialTrafficType>84</CommercialTrafficType>
+      <TrainActivity>
+        <TrainActivityType>0001</TrainActivityType>
+      </TrainActivity>
+      <OperationalTrainNumber>21206</OperationalTrainNumber>
+      <NetworkSpecificParameter>
+        <Name>CZPublicService</Name>
+        <Value>1</Value>
+      </NetworkSpecificParameter>
+      <NetworkSpecificParameter>
+        <Name>CZPassengerPublicTransportOrderingCoName</Name>
+        <Value>Kraj Vysočina</Value>
+      </NetworkSpecificParameter>
+      <NetworkSpecificParameter>
+        <Name>CZPassengerDwellTime</Name>
+        <Value>1</Value>
+      </NetworkSpecificParameter>
+    </CZPTTLocation>
+    <CZPTTLocation>
+      <Location>
+        <CountryCodeISO>CZ</CountryCodeISO>
+        <LocationPrimaryCode>74363</LocationPrimaryCode>
+        <PrimaryLocationName>J.Hradec od.malé n.</PrimaryLocationName>
+      </Location>
+      <TimingAtLocation>
+        <Timing TimingQualifierCode="ALA">
+          <Time>15:05:30.0000000+01:00</Time>
+          <Offset>0</Offset>
+        </Timing>
+        <Timing TimingQualifierCode="ALD">
+          <Time>15:05:30.0000000+01:00</Time>
+          <Offset>0</Offset>
+        </Timing>
+      </TimingAtLocation>
+      <ResponsibleRU>3825</ResponsibleRU>
+      <ResponsibleIM>0054</ResponsibleIM>
+      <TrainType>1</TrainType>
+      <TrafficType>11</TrafficType>
+      <CommercialTrafficType>84</CommercialTrafficType>
+      <OperationalTrainNumber>21206</OperationalTrainNumber>
+      <NetworkSpecificParameter>
+        <Name>CZPublicService</Name>
+        <Value>1</Value>
+      </NetworkSpecificParameter>
+      <NetworkSpecificParameter>
+        <Name>CZPassengerPublicTransportOrderingCoName</Name>
+        <Value>Kraj Vysočina</Value>
+      </NetworkSpecificParameter>
+    </CZPTTLocation>
+    <CZPTTLocation>
+      <Location>
+        <CountryCodeISO>CZ</CountryCodeISO>
+        <LocationPrimaryCode>78060</LocationPrimaryCode>
+        <PrimaryLocationName>J.Hradec od.H.Skrých</PrimaryLocationName>
+      </Location>
+      <TimingAtLocation>
+        <Timing TimingQualifierCode="ALA">
+          <Time>15:07:30.0000000+01:00</Time>
+          <Offset>0</Offset>
+        </Timing>
+        <Timing TimingQualifierCode="ALD">
+          <Time>15:07:30.0000000+01:00</Time>
+          <Offset>0</Offset>
+        </Timing>
+      </TimingAtLocation>
+      <ResponsibleRU>3825</ResponsibleRU>
+      <ResponsibleIM>0054</ResponsibleIM>
+      <TrainType>1</TrainType>
+      <TrafficType>11</TrafficType>
+      <CommercialTrafficType>84</CommercialTrafficType>
+      <OperationalTrainNumber>21206</OperationalTrainNumber>
+      <NetworkSpecificParameter>
+        <Name>CZPublicService</Name>
+        <Value>1</Value>
+      </NetworkSpecificParameter>
+      <NetworkSpecificParameter>
+        <Name>CZPassengerPublicTransportOrderingCoName</Name>
+        <Value>Kraj Vysočina</Value>
+      </NetworkSpecificParameter>
+    </CZPTTLocation>
+    <CZPTTLocation>
+      <Location>
+        <CountryCodeISO>CZ</CountryCodeISO>
+        <LocationPrimaryCode>70008</LocationPrimaryCode>
+        <PrimaryLocationName>J.Hr.-H.SkrýchovHI</PrimaryLocationName>
+      </Location>
+      <TimingAtLocation>
+        <Timing TimingQualifierCode="ALA">
+          <Time>15:08:30.0000000+01:00</Time>
+          <Offset>0</Offset>
+        </Timing>
+        <Timing TimingQualifierCode="ALD">
+          <Time>15:08:30.0000000+01:00</Time>
+          <Offset>0</Offset>
+        </Timing>
+      </TimingAtLocation>
+      <ResponsibleRU>3825</ResponsibleRU>
+      <ResponsibleIM>0054</ResponsibleIM>
+      <TrainType>1</TrainType>
+      <TrafficType>11</TrafficType>
+      <CommercialTrafficType>84</CommercialTrafficType>
+      <OperationalTrainNumber>21206</OperationalTrainNumber>
+      <NetworkSpecificParameter>
+        <Name>CZPublicService</Name>
+        <Value>1</Value>
+      </NetworkSpecificParameter>
+      <NetworkSpecificParameter>
+        <Name>CZPassengerPublicTransportOrderingCoName</Name>
+        <Value>Kraj Vysočina</Value>
+      </NetworkSpecificParameter>
+    </CZPTTLocation>
+    <CZPTTLocation>
+      <Location>
+        <CountryCodeISO>CZ</CountryCodeISO>
+        <LocationPrimaryCode>74472</LocationPrimaryCode>
+        <PrimaryLocationName>Horní Skrýchov</PrimaryLocationName>
+        <LocationSubsidiaryIdentification>
+          <LocationSubsidiaryCode LocationSubsidiaryTypeCode="1">1</LocationSubsidiaryCode>
+          <AllocationCompany>0054</AllocationCompany>
+        </LocationSubsidiaryIdentification>
+      </Location>
+      <TimingAtLocation>
+        <Timing TimingQualifierCode="ALA">
+          <Time>15:12:00.0000000+01:00</Time>
+          <Offset>0</Offset>
+        </Timing>
+      </TimingAtLocation>
+      <ResponsibleRU>3825</ResponsibleRU>
+      <ResponsibleIM>0054</ResponsibleIM>
+      <TrainType>1</TrainType>
+      <TrafficType>11</TrafficType>
+      <CommercialTrafficType>84</CommercialTrafficType>
+      <TrainActivity>
+        <TrainActivityType>0001</TrainActivityType>
+      </TrainActivity>
+      <OperationalTrainNumber>21206</OperationalTrainNumber>
+      <NetworkSpecificParameter>
+        <Name>CZPublicService</Name>
+        <Value>1</Value>
+      </NetworkSpecificParameter>
+      <NetworkSpecificParameter>
+        <Name>CZPassengerPublicTransportOrderingCoName</Name>
+        <Value>Kraj Vysočina</Value>
+      </NetworkSpecificParameter>
+    </CZPTTLocation>
+    <PlannedCalendar>
+      <BitmapDays>1111000011000001100000110000011000001100000110000011000001100000111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111000001101000110000011000001100000110001011</BitmapDays>
+      <ValidityPeriod>
+        <StartDateTime>2027-03-26T00:00:00</StartDateTime>
+        <EndDateTime>2027-10-31T00:00:00</EndDateTime>
+      </ValidityPeriod>
+    </PlannedCalendar>
+  </CZPTTInformation>
+</CZPTTCISMessage>== d/x/PA_0054_KT----65611A_00_2027.xml
+<?xml version="1.0"?>
+<CZPTTCISMessage xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <Identifiers>
+    <PlannedTransportIdentifiers>
+      <ObjectType>PA</ObjectType>
+      <Company>0054</Company>
+      <Core>KT----65611A</Core>
+      <Variant>00</Variant>
+      <TimetableYear>2027</TimetableYear>
+    </PlannedTransportIdentifiers>
+    <PlannedTransportIdentifiers>
+      <ObjectType>TR</ObjectType>
+      <Company>3825</Company>
+      <Core>--KADR028291</Core>
+      <Variant>00</Variant>
+      <TimetableYear>2027</TimetableYear>
+    </PlannedTransportIdentifiers>
+  </Identifiers>
+  <CZPTTCreation>2026-11-18T16:02:08</CZPTTCreation>
+  <CZPTTInformation>
+    <CZPTTLocation>
+      <Location>
+        <CountryCodeISO>CZ</CountryCodeISO>
+        <LocationPrimaryCode>00701</LocationPrimaryCode>
+        <PrimaryLocationName>Jindř.Hradec JHMD</PrimaryLocationName>
+        <LocationSubsidiaryIdentification>
+          <LocationSubsidiaryCode LocationSubsidiaryTypeCode="1">5m</LocationSubsidiaryCode>
+          <AllocationCompany>0054</AllocationCompany>
+        </LocationSubsidiaryIdentification>
+      </Location>
+      <TimingAtLocation>
+        <Timing TimingQualifierCode="ALD">
+          <Time>17:04:00.0000000+01:00</Time>
+          <Offset>0</Offset>
+        </Timing>
+      </TimingAtLocation>
+      <ResponsibleRU>3825</ResponsibleRU>
+      <ResponsibleIM>0054</ResponsibleIM>
+      <TrainType>1</TrainType>
+      <TrafficType>11</TrafficType>
+      <CommercialTrafficType>84</CommercialTrafficType>
+      <TrainActivity>
+        <TrainActivityType>0001</TrainActivityType>
+      </TrainActivity>
+      <OperationalTrainNumber>21208</OperationalTrainNumber>
+      <NetworkSpecificParameter>
+        <Name>CZPublicService</Name>
+        <Value>1</Value>
+      </NetworkSpecificParameter>
+      <NetworkSpecificParameter>
+        <Name>CZPassengerPublicTransportOrderingCoName</Name>
+        <Value>Kraj Vysočina</Value>
+      </NetworkSpecificParameter>
+      <NetworkSpecificParameter>
+        <Name>CZPassengerDwellTime</Name>
+        <Value>1</Value>
+      </NetworkSpecificParameter>
+    </CZPTTLocation>
+    <CZPTTLocation>
+      <Location>
+        <CountryCodeISO>CZ</CountryCodeISO>
+        <LocationPrimaryCode>74363</LocationPrimaryCode>
+        <PrimaryLocationName>J.Hradec od.malé n.</PrimaryLocationName>
+      </Location>
+      <TimingAtLocation>
+        <Timing TimingQualifierCode="ALA">
+          <Time>17:05:30.0000000+01:00</Time>
+          <Offset>0</Offset>
+        </Timing>
+        <Timing TimingQualifierCode="ALD">
+          <Time>17:05:30.0000000+01:00</Time>
+          <Offset>0</Offset>
+        </Timing>
+      </TimingAtLocation>
+      <ResponsibleRU>3825</ResponsibleRU>
+      <ResponsibleIM>0054</ResponsibleIM>
+      <TrainType>1</TrainType>
+      <TrafficType>11</TrafficType>
+      <CommercialTrafficType>84</CommercialTrafficType>
+      <OperationalTrainNumber>21208</OperationalTrainNumber>
+      <NetworkSpecificParameter>
+        <Name>CZPublicService</Name>
+        <Value>1</Value>
+      </NetworkSpecificParameter>
+      <NetworkSpecificParameter>
+        <Name>CZPassengerPublicTransportOrderingCoName</Name>
+        <Value>Kraj Vysočina</Value>
+      </NetworkSpecificParameter>
+    </CZPTTLocation>
+    <CZPTTLocation>
+      <Location>
+        <CountryCodeISO>CZ</CountryCodeISO>
+        <LocationPrimaryCode>78060</LocationPrimaryCode>
+        <PrimaryLocationName>J.Hradec od.H.Skrých</PrimaryLocationName>
+      </Location>
+      <TimingAtLocation>
+        <Timing TimingQualifierCode="ALA">
+          <Time>17:07:30.0000000+01:00</Time>
+          <Offset>0</Offset>
+        </Timing>
+        <Timing TimingQualifierCode="ALD">
+          <Time>17:07:30.0000000+01:00</Time>
+          <Offset>0</Offset>
+        </Timing>
+      </TimingAtLocation>
+      <ResponsibleRU>3825</ResponsibleRU>
+      <ResponsibleIM>0054</ResponsibleIM>
+      <TrainType>1</TrainType>
+      <TrafficType>11</TrafficType>
+      <CommercialTrafficType>84</CommercialTrafficType>
+      <OperationalTrainNumber>21208</OperationalTrainNumber>
+      <NetworkSpecificParameter>
+        <Name>CZPublicService</Name>
+        <Value>1</Value>
+      </NetworkSpecificParameter>
+      <NetworkSpecificParameter>
+        <Name>CZPassengerPublicTransportOrderingCoName</Name>
+        <Value>Kraj Vysočina</Value>
+      </NetworkSpecificParameter>
+    </CZPTTLocation>
+    <CZPTTLocation>
+      <Location>
+        <CountryCodeISO>CZ</CountryCodeISO>
+        <LocationPrimaryCode>70008</LocationPrimaryCode>
+        <PrimaryLocationName>J.Hr.-H.SkrýchovHI</PrimaryLocationName>
+      </Location>
+      <TimingAtLocation>
+        <Timing TimingQualifierCode="ALA">
+          <Time>17:08:30.0000000+01:00</Time>
+          <Offset>0</Offset>
+        </Timing>
+        <Timing TimingQualifierCode="ALD">
+          <Time>17:08:30.0000000+01:00</Time>
+          <Offset>0</Offset>
+        </Timing>
+      </TimingAtLocation>
+      <ResponsibleRU>3825</ResponsibleRU>
+      <ResponsibleIM>0054</ResponsibleIM>
+      <TrainType>1</TrainType>
+      <TrafficType>11</TrafficType>
+      <CommercialTrafficType>84</CommercialTrafficType>
+      <OperationalTrainNumber>21208</OperationalTrainNumber>
+      <NetworkSpecificParameter>
+        <Name>CZPublicService</Name>
+        <Value>1</Value>
+      </NetworkSpecificParameter>
+      <NetworkSpecificParameter>
+        <Name>CZPassengerPublicTransportOrderingCoName</Name>
+        <Value>Kraj Vysočina</Value>
+      </NetworkSpecificParameter>
+    </CZPTTLocation>
+    <CZPTTLocation>
+      <Location>
+        <CountryCodeISO>CZ</CountryCodeISO>
+        <LocationPrimaryCode>74472</LocationPrimaryCode>
+        <PrimaryLocationName>Horní Skrýchov</PrimaryLocationName>
+        <LocationSubsidiaryIdentification>
+          <LocationSubsidiaryCode LocationSubsidiaryTypeCode="1">1</LocationSubsidiaryCode>
+          <AllocationCompany>0054</AllocationCompany>
+        </LocationSubsidiaryIdentification>
+      </Location>
+      <TimingAtLocation>
+        <Timing TimingQualifierCode="ALA">
+          <Time>17:12:00.0000000+01:00</Time>
+          <Offset>0</Offset>
+        </Timing>
+      </TimingAtLocation>
+      <ResponsibleRU>3825</ResponsibleRU>
+      <ResponsibleIM>0054</ResponsibleIM>
+      <TrainType>1</TrainType>
+      <TrafficType>11</TrafficType>
+      <CommercialTrafficType>84</CommercialTrafficType>
+      <TrainActivity>
+        <TrainActivityType>0001</TrainActivityType>
+      </TrainActivity>
+      <OperationalTrainNumber>21208</OperationalTrainNumber>
+      <NetworkSpecificParameter>
+        <Name>CZPublicService</Name>
+        <Value>1</Value>
+      </NetworkSpecificParameter>
+      <NetworkSpecificParameter>
+        <Name>CZPassengerPublicTransportOrderingCoName</Name>
+        <Value>Kraj Vysočina</Value>
+      </NetworkSpecificParameter>
+    </CZPTTLocation>
+    <PlannedCalendar>
+      <BitmapDays>1111000011000001100000110000011000001100000110000011000001100000111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111000001101000110000011000001100000110001011</BitmapDays>
+      <ValidityPeriod>
+        <StartDateTime>2027-03-26T00:00:00</StartDateTime>
+        <EndDateTime>2027-10-31T00:00:00</EndDateTime>
+      </ValidityPeriod>
+    </PlannedCalendar>
+  </CZPTTInformation>
+</CZPTTCISMessage>== d/x/PA_0054_KT----65619A_00_2027.xml
+<?xml version="1.0"?>
+<CZPTTCISMessage xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <Identifiers>
+    <PlannedTransportIdentifiers>
+      <ObjectType>PA</ObjectType>
+      <Company>0054</Company>
+      <Core>KT----65619A</Core>
+      <Variant>00</Variant>
+      <TimetableYear>2027</TimetableYear>
+    </PlannedTransportIdentifiers>
+    <PlannedTransportIdentifiers>
+      <ObjectType>TR</ObjectType>
+      <Company>3825</Company>
+      <Core>--KADR028283</Core>
+      <Variant>00</Variant>
+      <TimetableYear>2027</TimetableYear>
+    </PlannedTransportIdentifiers>
+  </Identifiers>
+  <CZPTTCreation>2026-11-18T16:02:21</CZPTTCreation>
+  <CZPTTInformation>
+    <CZPTTLocation>
+      <Location>
+        <CountryCodeISO>CZ</CountryCodeISO>
+        <LocationPrimaryCode>00701</LocationPrimaryCode>
+        <PrimaryLocationName>Jindř.Hradec JHMD</PrimaryLocationName>
+        <LocationSubsidiaryIdentification>
+          <LocationSubsidiaryCode LocationSubsidiaryTypeCode="1">5m</LocationSubsidiaryCode>
+          <AllocationCompany>0054</AllocationCompany>
+        </LocationSubsidiaryIdentification>
+      </Location>
+      <TimingAtLocation>
+        <Timing TimingQualifierCode="ALD">
+          <Time>11:04:00.0000000+01:00</Time>
+          <Offset>0</Offset>
+        </Timing>
+      </TimingAtLocation>
+      <ResponsibleRU>3825</ResponsibleRU>
+      <ResponsibleIM>0054</ResponsibleIM>
+      <TrainType>1</TrainType>
+      <TrafficType>11</TrafficType>
+      <CommercialTrafficType>84</CommercialTrafficType>
+      <TrainActivity>
+        <TrainActivityType>0001</TrainActivityType>
+      </TrainActivity>
+      <OperationalTrainNumber>21204</OperationalTrainNumber>
+      <NetworkSpecificParameter>
+        <Name>CZPublicService</Name>
+        <Value>1</Value>
+      </NetworkSpecificParameter>
+      <NetworkSpecificParameter>
+        <Name>CZPassengerPublicTransportOrderingCoName</Name>
+        <Value>Kraj Vysočina</Value>
+      </NetworkSpecificParameter>
+      <NetworkSpecificParameter>
+        <Name>CZPassengerDwellTime</Name>
+        <Value>1</Value>
+      </NetworkSpecificParameter>
+    </CZPTTLocation>
+    <CZPTTLocation>
+      <Location>
+        <CountryCodeISO>CZ</CountryCodeISO>
+        <LocationPrimaryCode>74363</LocationPrimaryCode>
+        <PrimaryLocationName>J.Hradec od.malé n.</PrimaryLocationName>
+      </Location>
+      <TimingAtLocation>
+        <Timing TimingQualifierCode="ALA">
+          <Time>11:05:30.0000000+01:00</Time>
+          <Offset>0</Offset>
+        </Timing>
+        <Timing TimingQualifierCode="ALD">
+          <Time>11:05:30.0000000+01:00</Time>
+          <Offset>0</Offset>
+        </Timing>
+      </TimingAtLocation>
+      <ResponsibleRU>3825</ResponsibleRU>
+      <ResponsibleIM>0054</ResponsibleIM>
+      <TrainType>1</TrainType>
+      <TrafficType>11</TrafficType>
+      <CommercialTrafficType>84</CommercialTrafficType>
+      <OperationalTrainNumber>21204</OperationalTrainNumber>
+      <NetworkSpecificParameter>
+        <Name>CZPublicService</Name>
+        <Value>1</Value>
+      </NetworkSpecificParameter>
+      <NetworkSpecificParameter>
+        <Name>CZPassengerPublicTransportOrderingCoName</Name>
+        <Value>Kraj Vysočina</Value>
+      </NetworkSpecificParameter>
+    </CZPTTLocation>
+    <CZPTTLocation>
+      <Location>
+        <CountryCodeISO>CZ</CountryCodeISO>
+        <LocationPrimaryCode>78060</LocationPrimaryCode>
+        <PrimaryLocationName>J.Hradec od.H.Skrých</PrimaryLocationName>
+      </Location>
+      <TimingAtLocation>
+        <Timing TimingQualifierCode="ALA">
+          <Time>11:07:30.0000000+01:00</Time>
+          <Offset>0</Offset>
+        </Timing>
+        <Timing TimingQualifierCode="ALD">
+          <Time>11:07:30.0000000+01:00</Time>
+          <Offset>0</Offset>
+        </Timing>
+      </TimingAtLocation>
+      <ResponsibleRU>3825</ResponsibleRU>
+      <ResponsibleIM>0054</ResponsibleIM>
+      <TrainType>1</TrainType>
+      <TrafficType>11</TrafficType>
+      <CommercialTrafficType>84</CommercialTrafficType>
+      <OperationalTrainNumber>21204</OperationalTrainNumber>
+      <NetworkSpecificParameter>
+        <Name>CZPublicService</Name>
+        <Value>1</Value>
+      </NetworkSpecificParameter>
+      <NetworkSpecificParameter>
+        <Name>CZPassengerPublicTransportOrderingCoName</Name>
+        <Value>Kraj Vysočina</Value>
+      </NetworkSpecificParameter>
+    </CZPTTLocation>
+    <CZPTTLocation>
+      <Location>
+        <CountryCodeISO>CZ</CountryCodeISO>
+        <LocationPrimaryCode>70008</LocationPrimaryCode>
+        <PrimaryLocationName>J.Hr.-H.SkrýchovHI</PrimaryLocationName>
+      </Location>
+      <TimingAtLocation>
+        <Timing TimingQualifierCode="ALA">
+          <Time>11:08:30.0000000+01:00</Time>
+          <Offset>0</Offset>
+        </Timing>
+        <Timing TimingQualifierCode="ALD">
+          <Time>11:08:30.0000000+01:00</Time>
+          <Offset>0</Offset>
+        </Timing>
+      </TimingAtLocation>
+      <ResponsibleRU>3825</ResponsibleRU>
+      <ResponsibleIM>0054</ResponsibleIM>
+      <TrainType>1</TrainType>
+      <TrafficType>11</TrafficType>
+      <CommercialTrafficType>84</CommercialTrafficType>
+      <OperationalTrainNumber>21204</OperationalTrainNumber>
+      <NetworkSpecificParameter>
+        <Name>CZPublicService</Name>
+        <Value>1</Value>
+      </NetworkSpecificParameter>
+      <NetworkSpecificParameter>
+        <Name>CZPassengerPublicTransportOrderingCoName</Name>
+        <Value>Kraj Vysočina</Value>
+      </NetworkSpecificParameter>
+    </CZPTTLocation>
+    <CZPTTLocation>
+      <Location>
+        <CountryCodeISO>CZ</CountryCodeISO>
+        <LocationPrimaryCode>74472</LocationPrimaryCode>
+        <PrimaryLocationName>Horní Skrýchov</PrimaryLocationName>
+        <LocationSubsidiaryIdentification>
+          <LocationSubsidiaryCode LocationSubsidiaryTypeCode="1">1</LocationSubsidiaryCode>
+          <AllocationCompany>0054</AllocationCompany>
+        </LocationSubsidiaryIdentification>
+      </Location>
+      <TimingAtLocation>
+        <Timing TimingQualifierCode="ALA">
+          <Time>11:12:00.0000000+01:00</Time>
+          <Offset>0</Offset>
+        </Timing>
+      </TimingAtLocation>
+      <ResponsibleRU>3825</ResponsibleRU>
+      <ResponsibleIM>0054</ResponsibleIM>
+      <TrainType>1</TrainType>
+      <TrafficType>11</TrafficType>
+      <CommercialTrafficType>84</CommercialTrafficType>
+      <TrainActivity>
+        <TrainActivityType>0001</TrainActivityType>
+      </TrainActivity>
+      <OperationalTrainNumber>21204</OperationalTrainNumber>
+      <NetworkSpecificParameter>
+        <Name>CZPublicService</Name>
+        <Value>1</Value>
+      </NetworkSpecificParameter>
+      <NetworkSpecificParameter>
+        <Name>CZPassengerPublicTransportOrderingCoName</Name>
+        <Value>Kraj Vysočina</Value>
+      </NetworkSpecificParameter>
+    </CZPTTLocation>
+    <PlannedCalendar>
+      <BitmapDays>1111000011000001100000110000011000001100000110000011000001100000111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111000001101000110000011000001100000110001011</BitmapDays>
+      <ValidityPeriod>
+        <StartDateTime>2027-03-26T00:00:00</StartDateTime>
+        <EndDateTime>2027-10-31T00:00:00</EndDateTime>
+      </ValidityPeriod>
+    </PlannedCalendar>
+  </CZPTTInformation>
+</CZPTTCISMessage>

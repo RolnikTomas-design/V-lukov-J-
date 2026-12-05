@@ -1,0 +1,4 @@
+total 23696
+drwxr-xr-x 2 runner runner     4096 Dec  5 14:42 .
+drwxr-xr-x 9 runner runner     4096 Dec  5 14:42 ..
+-rw-r--r-- 1 runner runner 24256228 Dec  5 14:42 JR2027.ZIP
