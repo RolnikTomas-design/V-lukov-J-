@@ -30,9 +30,9 @@ jobs:
           curl -fsSL -o d/JR2026.ZIP https://portal.cisjr.cz/pub/draha/celostatni/szdc/2026/JR2026.ZIP || echo "JR2026 neni" > out/jr2026.txt
           ls -la d >> out/size.txt
           mkdir -p d/zm && for m in 2026-12; do curl -fsS "https://portal.cisjr.cz/pub/draha/celostatni/szdc/2027/$m/" | grep -o 'HREF="[^"]*zip"' | sed 's/HREF="//;s/"$//' | while read u; do curl -fsS -o "d/zm/$(basename $u)" "https://portal.cisjr.cz$u"; done; done
-          ls d/zm | wc -l > out/zmeny-pocet.txt
+          ls d/zm | wc -l > out/zmeny-pocet.txt; for f in $(ls d/zm | head -2); do file d/zm/$f; head -c 300 d/zm/$f | xxd | head -5; done >> out/zmeny-pocet.txt
           (time python3 nastroje/vlaky.py out/vlaky-2027.json d/JR2027.ZIP d/zm) > out/stat-2027.txt 2>&1; echo "exit $?" >> out/stat-2027.txt
-          ls -la out/vlaky-2027.json >> out/stat-2027.txt; gzip -k -9 out/vlaky-2027.json; ls -la out/vlaky-2027.json.gz >> out/stat-2027.txt; rm out/vlaky-2027.json.gz
+          ls -la out/vlaky-2027.json >> out/stat-2027.txt; gzip -k -9 out/vlaky-2027.json; ls -la out/vlaky-2027.json.gz >> out/stat-2027.txt; rm out/vlaky-2027.json.gz; python3 -c "import json;d=json.load(open('out/vlaky-2027.json'));open('out/stanice-xml.tsv','w').write('\\n'.join(a+b+'\\t'+c for a,b,c in d['stanice']))"; head -c 30000 out/vlaky-2027.json > out/vlaky-ukazka.json; rm out/vlaky-2027.json
       - name: Uložit výsledek sondy do větve
         if: always()
         run: |

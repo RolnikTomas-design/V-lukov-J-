@@ -31,7 +31,13 @@ def iter_xml(src):
                 if f.lower().endswith(".xml"):
                     yield f, open(p, "rb").read()
                 elif f.lower().endswith(".zip"):
-                    yield from iter_zip(p, f)
+                    try:
+                        yield from iter_zip(p, f)
+                    except zipfile.BadZipFile:
+                        raw = open(p, "rb").read()
+                        if raw[:2] == b"\x1f\x8b":
+                            import gzip; raw = gzip.decompress(raw)
+                        if raw.lstrip()[:1] == b"<": yield f, raw
     else:
         yield from iter_zip(src, os.path.basename(src))
 
