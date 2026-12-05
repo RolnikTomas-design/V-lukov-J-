@@ -1,6 +1,6 @@
 # Výlukové jízdní řády
 
-**Návod pro uživatele: [NAVOD.md](NAVOD.md)**
+**Návod pro uživatele: [NAVOD.md](NAVOD.md)** (v aplikaci tlačítko „Návod“, stránka `navod.html`)
 
 Pilotní projekt: otevřená webová aplikace pro sjednocené výlukové jízdní řády s NAD ve vizuálu Správy železnic. Vychází z veřejně dostupných podkladů.
 

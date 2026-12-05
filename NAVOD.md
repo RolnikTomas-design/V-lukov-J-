@@ -14,8 +14,9 @@ Po otevření je formulář vždy prázdný. Všechny hlavní akce jsou v lišt�
 4. **Otevřít nebo importovat** načte uložený projekt (.json) nebo jízdní řády dopravců (PDF, XLSX, CSV). Lze vybrat více souborů najednou.
 5. **Uložit projekt** stáhne soubor .json, který později znovu otevřete tlačítkem 4 nebo pošlete kolegovi.
 6. **Šablona pro dopravce** stáhne tabulku XLSX předvyplněnou zastávkami. Dopravce do ní doplní spoje a vy ji pak naimportujete tlačítkem 4.
-7. **A4 / A3** přepíná formát výstupu.
-8. **Stáhnout PDF** vytvoří hotový výlukový jízdní řád k tisku a zveřejnění. Tlačítko **Tisk** vedle něj tiskne přímo z prohlížeče.
+7. **Návod** otevře tento návod v nové záložce.
+8. **A4 / A3** přepíná formát výstupu.
+9. **Stáhnout PDF** vytvoří hotový výlukový jízdní řád k tisku a zveřejnění. Tlačítko **Tisk** vedle něj tiskne přímo z prohlížeče.
 
 ## 2. Import jízdního řádu dopravce
 

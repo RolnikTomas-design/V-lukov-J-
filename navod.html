@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Návod k aplikaci</title>
+<style>
+/* VOICE work: krátký návod pro nové uživatele SŽ, věcný a klidný
+   IDEA příručka u výdejního okénka: očíslované kroky, ke každému snímek obrazovky
+   PICTURE skutečné snímky aplikace s červeně očíslovanými tlačítky
+   COLOUR bílá, modrá SŽ #002C58, oranžová SŽ #EC6707, červená NAD #E52121 na značky
+   TYPE Verdana na nadpisy jako v aplikaci, systémové písmo na text
+   LAYOUT jeden sloupec do 980px, snímek, pod ním číslovaný seznam */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1624);--ink:light-dark(#002c58,#e6ecf5);--muted:light-dark(#4a5d75,#9fb0c6);--line:light-dark(#d3dae4,#2a3a50);--panel:light-dark(#f3f5f8,#13233a);--acc:#ec6707;--red:#e52121}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+.wrap{max-width:980px;margin:0 auto;padding:0 max(4vw,16px)}
+header.wrap{border-bottom:4px solid var(--acc);padding-top:32px;padding-bottom:20px}
+h1{font:700 clamp(28px,4vw,40px)/1.1 Verdana,"DejaVu Sans",sans-serif;margin:0 0 10px;text-wrap:balance}
+h2{font:700 22px/1.2 Verdana,"DejaVu Sans",sans-serif;margin:0 0 12px}
+.lead{font-size:17px;max-width:70ch;margin:0}
+.lead a,p a{color:inherit;text-decoration-color:var(--acc);text-underline-offset:3px}
+nav{display:flex;flex-wrap:wrap;gap:6px 14px;padding:14px 0;font-size:14px;border-bottom:1px solid var(--line)}
+nav a{color:var(--muted);text-decoration:none}nav a:hover{color:var(--ink)}
+section{padding:34px 0;border-bottom:1px solid var(--line)}
+section>p{max-width:70ch}
+figure{margin:14px 0 16px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px}
+figure img{display:block;width:100%;height:auto;border-radius:6px;background:#fff}
+figure.narrow{max-width:640px}
+ol.k{list-style:none;padding:0;margin:0;display:grid;gap:8px;max-width:76ch}
+ol.k li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:start}
+ol.k b.n{display:inline-block;width:24px;height:24px;border-radius:50%;background:var(--red);color:#fff;font:700 13px/24px system-ui,sans-serif;text-align:center;margin-top:1px}
+.tip{background:light-dark(#fff4ec,#2b1d14);border:1px solid var(--acc);border-radius:8px;padding:10px 14px;margin-top:14px;max-width:76ch;font-size:15px}
+code{background:var(--panel);border:1px solid var(--line);padding:0 4px;border-radius:3px;font-size:14px;white-space:nowrap}
+footer{padding:26px 0 40px;color:var(--muted);font-size:14px}
+@media(max-width:600px){section{padding:24px 0}figure{padding:4px}}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <h1>Výlukové jízdní řády: stručný návod</h1>
+  <p class="lead">Aplikace sloučí výlukové jízdní řády dopravců do jednoho tiskového PDF ve vizuálu Správy železnic. Běží v prohlížeči na adrese <a href="./">rolniktomas-design.github.io/V-lukov-J-</a>, nic se neinstaluje. Červená čísla na obrázcích odpovídají bodům pod nimi.</p>
+</header>
+<nav class="wrap" aria-label="Obsah">
+  <a href="#zacatek">1. Začátek</a><a href="#import">2. Import PDF, XLSX, CSV</a><a href="#predvyplnit">3. Předvyplnit z JŘ vlaků</a><a href="#tabulka">4. Úpravy tabulky</a><a href="#nad">5. Zastávky NAD</a><a href="#dopravci">6. Dopravci a loga</a><a href="#vystup">7. Náhled a PDF</a>
+</nav>
+<main class="wrap">
+
+<section id="zacatek">
+  <h2>1. Začátek: hlavní lišta</h2>
+  <p>Po otevření je formulář vždy prázdný. Všechny hlavní akce jsou v liště nahoře.</p>
+  <figure><img src="docs/navod/01-hlavicka.png" alt="Horní lišta aplikace s očíslovanými tlačítky" width="2040" height="404"></figure>
+  <ol class="k">
+    <li><b class="n">1</b><span><b>Vynulovat formulář</b> smaže vše a začne nový projekt. Klikněte dvakrát (první klik se zeptá „Opravdu?“).</span></li>
+    <li><b class="n">2</b><span><b>Obnovit rozpracovaný</b> vrátí poslední práci z tohoto prohlížeče. Tlačítko se ukáže, jen když nějaká rozpracovaná práce existuje.</span></li>
+    <li><b class="n">3</b><span><b>Ukázka</b> načte ukázková data Hradec Králové – Jaroměř (také dvojklik). Hodí se na vyzkoušení.</span></li>
+    <li><b class="n">4</b><span><b>Otevřít nebo importovat</b> načte uložený projekt (.json) nebo jízdní řády dopravců (PDF, XLSX, CSV). Lze vybrat více souborů najednou.</span></li>
+    <li><b class="n">5</b><span><b>Uložit projekt</b> stáhne soubor .json, který později znovu otevřete tlačítkem 4 nebo pošlete kolegovi.</span></li>
+    <li><b class="n">6</b><span><b>Šablona pro dopravce</b> stáhne tabulku XLSX předvyplněnou zastávkami. Dopravce do ní doplní spoje a vy ji pak naimportujete tlačítkem 4.</span></li>
+    <li><b class="n">7</b><span><b>Návod</b> otevře tento návod v nové záložce.</span></li>
+    <li><b class="n">8</b><span><b>A4 / A3</b> přepíná formát výstupu.</span></li>
+    <li><b class="n">9</b><span><b>Stáhnout PDF</b> vytvoří hotový výlukový jízdní řád k tisku a zveřejnění. Tlačítko <b>Tisk</b> vedle něj tiskne přímo z prohlížeče.</span></li>
+  </ol>
+</section>
+
+<section id="import">
+  <h2>2. Import jízdního řádu dopravce</h2>
+  <p>Po výběru PDF se otevře okno, kde aplikace ukáže, co z PDF přečetla. Než data převezmete, zkontrolujte je.</p>
+  <figure><img src="docs/navod/02-import.png" alt="Okno Import jízdních řádů z PDF" width="2320" height="1409"></figure>
+  <ol class="k">
+    <li><b class="n">1</b><span>Kolik tabulek se našlo. Naskenované PDF bez textu převést nejde, takové přepište do šablony XLSX.</span></li>
+    <li><b class="n">2</b><span>Údaje o výluce přečtené z PDF (platnost, místo). Zaškrtnutím je převezmete do sekce Výluka.</span></li>
+    <li><b class="n">3</b><span>U každé tabulky zkontrolujte <b>dopravce</b>, <b>směr</b> (TAM / ZPĚT) a <b>pásmo</b>. Pod tím jdou opravit stanice, čísla spojů a časy; křížkem ✕ vynecháte řádek nebo sloupec.</span></li>
+    <li><b class="n">4</b><span><b>Převzít do projektu</b> vloží spoje do tabulky a seřadí je podle času. Data dalšího dopravce přidáte stejně, spoje se sloučí.</span></li>
+  </ol>
+</section>
+
+<section id="predvyplnit">
+  <h2>3. Předvyplnit z jízdního řádu vlaků</h2>
+  <p>Když podklad od dopravce nemáte, aplikace umí tabulku předvyplnit z celostátních dat vlaků (CIS JŘ). Otevřete ji tlačítkem <b>Předvyplnit z JŘ vlaků…</b> v sekci Tabulka.</p>
+  <figure><img src="docs/navod/03-predvyplnit.png" alt="Okno Předvyplnit z jízdního řádu vlaků" width="1880" height="1297"></figure>
+  <ol class="k">
+    <li><b class="n">1</b><span><b>Odkud</b>: první stanice úseku.</span></li>
+    <li><b class="n">2</b><span><b>Kam</b>: poslední stanice úseku.</span></li>
+    <li><b class="n">3</b><span><b>Přes</b> (nepovinné): když mezi stanicemi vede víc tratí.</span></li>
+    <li><b class="n">4</b><span><b>Datum</b> (povinné): den, podle kterého se vlaky hledají.</span></li>
+    <li><b class="n">5</b><span><b>Odjezd od / do</b> (nepovinné): omezí vlaky na část dne.</span></li>
+    <li><b class="n">6</b><span><b>Výluka v úseku od / do</b>: tabulka se sama rozdělí na pásma vlak – náhradní autobusová doprava – vlak.</span></li>
+    <li><b class="n">7</b><span><b>Najít vlaky</b> ukáže seznam. Vlaky, které nechcete, odškrtněte.</span></li>
+    <li><b class="n">8</b><span><b>Vložit do projektu</b> vyplní tabulku, při zaškrtnutí „Vyplnit i směr ZPĚT“ i opačný směr. Časy autobusů NAD pak doplníte ručně.</span></li>
+  </ol>
+</section>
+
+<section id="tabulka">
+  <h2>4. Úpravy tabulky</h2>
+  <p>Každý sloupec je jeden spoj, každý řádek zastávka. Tabulka je rozdělená do pásem: modré pásmo je vlak, červené náhradní autobusová doprava. Náhled vpravo se překresluje hned po každé změně.</p>
+  <figure><img src="docs/navod/04-tabulka.png" alt="Editor tabulky s nástroji" width="1651" height="1826"></figure>
+  <ol class="k">
+    <li><b class="n">1</b><span><b>Směr TAM / ZPĚT</b>: záložky směrů. Směr ZPĚT přebírá zastávky v obráceném pořadí.</span></li>
+    <li><b class="n">2</b><span><b>Předvyplnit z JŘ vlaků…</b> (viz bod 3 návodu).</span></li>
+    <li><b class="n">3</b><span><b>+ Spoj (sloupec)</b> přidá prázdný spoj. Vedle je <b>+ Pásmo</b> pro další úsek vlak / bus.</span></li>
+    <li><b class="n">4</b><span><b>Seřadit spoje podle času</b> srovná sloupce podle prvního odjezdu.</span></li>
+    <li><b class="n">5</b><span><b>⧉◀</b> zkopíruje spoj doleva.</span></li>
+    <li><b class="n">6</b><span><b>▶⧉</b> zkopíruje spoj doprava. Kopii pak jen přepíšete (číslo, časy). Šipky ◀ ▶ spoj posunou, ✕ ho smaže.</span></li>
+    <li><b class="n">7</b><span><b>Pásmo</b>: v rozbalovacím seznamu zvolíte vlak nebo náhradní autobusovou dopravu, tlačítkem <b>+ zastávka</b> přidáte řádek.</span></li>
+    <li><b class="n">8</b><span><b>Vypsat na tabuli</b>: ANO znamená, že se spoj ukazuje na informační tabuli ve stanici. Ve výstupu se u něj vytiskne šedé kolečko.</span></li>
+  </ol>
+  <p class="tip">Zápis časů: <code>8:05</code> běžný čas · <code>x8:47</code> zastavuje na znamení · <code>|</code> projíždí. Značky spoje (kolo, vozík, bus…) vyberete klepnutím do řádku <b>Značky</b>.</p>
+</section>
+
+<section id="nad">
+  <h2>5. Zastávky náhradní dopravy</h2>
+  <p>V červeném pásmu NAD stačí do názvu zastávky napsat první dvě písmena a aplikace nabídne zastávky z celostátního seznamu autobusových zastávek.</p>
+  <figure class="narrow"><img src="docs/navod/06-naseptavac.png" alt="Našeptávač zastávek NAD" width="1200" height="768"></figure>
+  <ol class="k">
+    <li><b class="n">1</b><span>Pište název zastávky, diakritika nevadí.</span></li>
+    <li><b class="n">2</b><span>Vyberte zastávku ze seznamu. Nabídka je jen pomoc, název můžete vždy napsat nebo upravit ručně; klávesa Esc ji zavře.</span></li>
+  </ol>
+</section>
+
+<section id="dopravci">
+  <h2>6. Dopravci a loga</h2>
+  <figure class="narrow"><img src="docs/navod/05-dopravci.png" alt="Sekce Dopravci" width="1611" height="623"></figure>
+  <ol class="k">
+    <li><b class="n">1</b><span><b>Přidat dopravce ze seznamu</b>: název, kontakt a u většiny dopravců i logo se doplní samo.</span></li>
+    <li><b class="n">2</b><span><b>Logo…</b>: nahraje vlastní logo (PNG, JPG, SVG), když ho aplikace nemá. Prohlížeč si ho zapamatuje.</span></li>
+    <li><b class="n">3</b><span><b>Bez loga</b>: logo dopravce se netiskne (tlačítko <b>Logo zpět</b> ho vrátí).</span></li>
+    <li><b class="n">4</b><span><b>▲ ▼</b>: pořadí dopravců a jejich log vpravo nahoře ve výstupu.</span></li>
+  </ol>
+</section>
+
+<section id="vystup">
+  <h2>7. Náhled a stažení PDF</h2>
+  <p>Vpravo vidíte přesně to, co se vytiskne. Zkontrolujte platnost, místo výluky a text nad tabulkou (sekce <b>Výluka</b> nahoře vlevo) a poznámku pod tabulkou.</p>
+  <figure class="narrow"><img src="docs/navod/07-nahled.png" alt="Náhled výlukového jízdního řádu A4" width="1241" height="1852"></figure>
+  <ol class="k">
+    <li><b class="n">1</b><span>Nahoře zvolte <b>A4</b> nebo <b>A3</b>.</span></li>
+    <li><b class="n">2</b><span>Klikněte na <b>Stáhnout PDF</b>. Soubor najdete ve složce Stažené soubory.</span></li>
+    <li><b class="n">3</b><span>Projekt si uložte tlačítkem <b>Uložit projekt</b>, abyste mohli výluku později upravit.</span></li>
+  </ol>
+  <p class="tip">Data zůstávají jen ve vašem prohlížeči a v souborech, které stáhnete. Nic se neodesílá na server.</p>
+</section>
+</main>
+<footer class="wrap">Snímky obrazovky jsou z aplikace k 5. 12. 2026 s ukázkovými daty. Podrobný popis formátů a šablony je v souboru README v repozitáři aplikace.</footer>
+</body>
+</html>

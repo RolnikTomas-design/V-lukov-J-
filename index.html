@@ -30,6 +30,7 @@ button.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 button.small{padding:5px 8px;min-height:28px;font-size:12px}
 button.danger{color:var(--red)}
 .filebtn input{display:none}
+a.filebtn{text-decoration:none}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
 .seg button{border:0;border-radius:0;min-width:52px;justify-content:center}
 .seg button[aria-pressed=true]{background:var(--acc);color:#fff}
@@ -123,6 +124,7 @@ table.ed input[type=color]{width:100%;height:26px;padding:0 2px}
     <label class="filebtn" title="Načíst projekt (.json) nebo JŘ dopravců (.pdf, .xlsx, .csv); lze vybrat více souborů najednou">Otevřít nebo importovat (PDF, XLSX, CSV)…<input id="fileIn" type="file" accept=".json,.csv,.xlsx,.xls,.txt,.pdf,application/pdf" multiple></label>
     <button id="btnSave">Uložit projekt</button>
     <button id="btnTpl">Šablona pro dopravce</button>
+    <a class="filebtn" id="lnkNavod" href="navod.html" target="_blank" rel="noopener" title="Stručný návod k ovládání aplikace (otevře se v nové záložce)">Návod</a>
     <button id="btnPrint" hidden>Tisk</button>
     <div class="seg" role="group" aria-label="Formát výstupu"><button data-format="A4" aria-pressed="true">A4</button><button data-format="A3" aria-pressed="false">A3</button></div>
     <button id="btnPdf" class="primary">Stáhnout PDF (A4)</button>
