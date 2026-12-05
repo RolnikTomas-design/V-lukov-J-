@@ -25,7 +25,13 @@ jobs:
           find d/x -type f | wc -l > out/count.txt
           du -sh d/x >> out/count.txt
           find d/x -type f | head -3 | while read f; do echo "== $f"; case "$f" in *.zip|*.ZIP) unzip -p "$f" | head -c 20000;; *) head -c 20000 "$f";; esac; done > out/samples.txt
-          if ls nastroje/vlaky*.py >/dev/null 2>&1; then python3 nastroje/vlaky_sonda.py d/x out || true; fi
+          for f in stanice trate dopravci; do curl -fsS https://portal.cisjr.cz/pub/seznamy/$f.csv | head -c 400000 > out/$f.csv || true; done
+          curl -fsSL -o d/JR2026.ZIP https://portal.cisjr.cz/pub/draha/celostatni/szdc/2026/JR2026.ZIP || echo "JR2026 neni" > out/jr2026.txt
+          ls -la d >> out/size.txt
+          mkdir -p d/zm && for m in 2026-12; do curl -fsS "https://portal.cisjr.cz/pub/draha/celostatni/szdc/2027/$m/" | grep -o 'HREF="[^"]*zip"' | sed 's/HREF="//;s/"$//' | while read u; do curl -fsS -o "d/zm/$(basename $u)" "https://portal.cisjr.cz$u"; done; done
+          ls d/zm | wc -l > out/zmeny-pocet.txt
+          (time python3 nastroje/vlaky.py out/vlaky-2027.json d/JR2027.ZIP d/zm) > out/stat-2027.txt 2>&1
+          ls -la out/vlaky-2027.json >> out/stat-2027.txt; gzip -k -9 out/vlaky-2027.json; ls -la out/vlaky-2027.json.gz >> out/stat-2027.txt; rm out/vlaky-2027.json.gz
       - name: Uložit výsledek sondy do větve
         run: |
           rm -rf sonda && mv out sonda
