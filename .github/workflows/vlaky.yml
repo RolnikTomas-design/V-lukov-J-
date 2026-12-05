@@ -1,0 +1,45 @@
+name: Aktualizace JŘ vlaků z CIS JŘ
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '41 3 * * *'   # každý den ráno
+  push:
+    branches: [main, 'claude/project-thread-s6h0lx']
+    paths: ['nastroje/vlaky.py', '.github/workflows/vlaky.yml']
+permissions:
+  contents: write
+concurrency: vlaky
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stáhnout JŘ vlaků (aktuální a příští rok) a změny
+        run: |
+          set -e
+          B=https://portal.cisjr.cz/pub/draha/celostatni/szdc
+          Y=$(date +%Y); D="$RUNNER_TEMP/jr"; mkdir -p "$D"
+          SRC=""
+          for y in $Y $((Y+1)); do
+            L=$(curl -fsS "$B/$y/" || true)
+            [ -z "$L" ] && continue
+            Z=$(echo "$L" | grep -oi 'HREF="[^"]*/JR[0-9]*\.zip"' | head -1 | sed 's/^HREF="//I;s/"$//')
+            [ -z "$Z" ] && continue
+            curl -fsSL --retry 3 -o "$D/JR$y.zip" "https://portal.cisjr.cz$Z"
+            SRC="$SRC $D/JR$y.zip"
+            mkdir -p "$D/zm$y"
+            for m in $(echo "$L" | grep -oi "HREF=\"[^\"]*/$y/[0-9-]*/\"" | sed 's/^HREF="//I;s/"$//'); do
+              curl -fsS "https://portal.cisjr.cz$m" | grep -oi 'HREF="[^"]*\.zip"' | sed 's/^HREF="//I;s/"$//' | sed 's|^|https://portal.cisjr.cz|' >> "$D/zm$y.txt" || true
+            done
+            [ -s "$D/zm$y.txt" ] && (cd "$D/zm$y" && xargs -P 16 -n 20 curl -fsS --retry 2 --remote-name-all < "$D/zm$y.txt" || true)
+            SRC="$SRC $D/zm$y"
+            echo "rok $y: $(ls "$D/zm$y" | wc -l) změnových souborů"
+          done
+          python3 nastroje/vlaky.py vlaky-jr.json $SRC
+          ls -la vlaky-jr.json
+      - name: Uložit změny
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add vlaky-jr.json
+          git diff --cached --quiet && echo "Beze změn" || (git commit -m "Aktualizace JŘ vlaků z CIS JŘ" && git pull --rebase && git push)

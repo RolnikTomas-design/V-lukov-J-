@@ -66,11 +66,12 @@ def parse(data, stanice, stat):
     root = ET.fromstring(data)
     tag = root.tag
     key = pa_key(root)
+    created = txt(root, "CZPTTCreation") or ""
     if tag != "CZPTTCISMessage":
         if tag == "CZCanceledPTTMessage":
             cal = root.find(".//PlannedCalendar")
             if cal is not None:
-                return ("cancel", key, txt(cal, "ValidityPeriod/StartDateTime")[:10], txt(cal, "BitmapDays"))
+                return ("cancel", key, txt(cal, "ValidityPeriod/StartDateTime")[:10], txt(cal, "BitmapDays"), created)
         return None
     cal = root.find(".//PlannedCalendar")
     if cal is None:
@@ -118,7 +119,38 @@ def parse(data, stanice, stat):
     stat["dopravci"][ru] = stat["dopravci"].get(ru, 0) + 1
     return ("pa", key, {"c": cislo, "d": druh, "r": ru, "o": start,
                         "b": format(int(bitmap[::-1], 2), "x") if "1" in bitmap else "0",
-                        "n": len(bitmap), "z": zast})
+                        "n": len(bitmap), "z": zast, "_t": created})
+
+# ---- názvy stanic: zkrácené názvy z XML převést na názvy z číselníku KJŘ (src/data.js) ----
+import unicodedata
+ABBR = {"n": ["nad"], "p": ["pod"], "v": ["ve"], "z": ["zastavka"], "zast": ["zastavka"], "nz": ["zastavka"]}
+def _norm(s): return re.sub(r"[^a-z0-9]+", " ", unicodedata.normalize("NFD", s).encode("ascii", "ignore").decode().lower()).strip()
+def _toks(s): return [_norm(t) for t in re.split(r"\s+", s.replace(".", ". ").replace("-", " - ")) if _norm(t)]
+def kjr_names():
+    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "data.js")
+    m = re.search(r"const KJR_STANICE=(\[.*?\]);", open(p, encoding="utf-8").read())
+    names = [o["n"] for o in json.loads(m.group(1))]
+    ex = {}
+    for n in names:
+        ex.setdefault(_norm(n), n)
+        ex.setdefault(_norm(re.sub(r"\s*\(.*?\)", "", n)), n)   # dvojjazyčné názvy „Bystřice (Bystrzyca)“
+    return {"exact": ex, "toks": {n: _toks(n) for n in names}}
+RUCNE = {"Český Těšín": "Český Těšín", "Březová n. Svit.": "Březová nad Svitavou", "N. Město na M.": "Nové Město na Moravě",
+         "Třemešná ve Sl.ú.r.": "Třemešná ve Slezsku", "Brno dolní nádraží": "Brno dolní n.",
+         "Březová nad Svitavou-Dlouhá": "Březová nad Svitavou-Dlouhá", "Hrušovany nad Jevišovkou-Šanov": "Hrušovany nad Jevišovkou-Šanov",
+         "Františkovy Lázně-Aquaforum": "Františkovy Lázně-Aquaforum", "Jindř.Hradec JHMD": "Jindřichův Hradec"}
+def match_name(x, names):
+    if x in RUCNE: return RUCNE[x]
+    nx = _norm(x)
+    if nx in names["exact"]: return names["exact"][nx]
+    xt = _toks(x); cands = []
+    for n, t in names["toks"].items():
+        if len(t) != len(xt): continue
+        if all(b.startswith(a) or any(b.startswith(e) for e in ABBR.get(a, [])) for a, b in zip(xt, t)): cands.append(n)
+    if len(cands) == 1: return cands[0]
+    if not cands and xt and xt[-1] in ("z", "nz") and len(xt) > 1:
+        return match_name(" ".join(re.split(r"\s+", x.strip())[:-1]), names)
+    return None
 
 def main():
     out, srcs = sys.argv[1], sys.argv[2:]
@@ -134,12 +166,14 @@ def main():
                 stat["chyby"] += 1
                 continue
             if not r: continue
-            if r[0] == "pa": vlaky[r[1]] = r[2]
+            if r[0] == "pa":
+                old = vlaky.get(r[1])
+                if not old or old["_t"] <= r[2]["_t"]: vlaky[r[1]] = r[2]
             else: cancels.append(r)
     # zrušení dnů (CZCanceledPTTMessage): smazat bity v bitmapě
-    for _, key, start, bm in cancels:
+    for _, key, start, bm, created in cancels:
         v = vlaky.get(key)
-        if not v or not bm: continue
+        if not v or not bm or v["_t"] > created: continue
         stat["zruseni"] += 1
         s0 = datetime.date.fromisoformat(v["o"]); c0 = datetime.date.fromisoformat(start)
         bits = int(v["b"], 16)
@@ -148,10 +182,26 @@ def main():
                 j = (c0 - s0).days + i
                 if 0 <= j < v["n"]: bits &= ~(1 << j)
         v["b"] = format(bits, "x")
-    res = {"vytvoreno": datetime.datetime.utcnow().isoformat(timespec="seconds") + "Z",
+    dnes = datetime.date.today()
+    def plati(v):
+        k = (dnes - datetime.date.fromisoformat(v["o"])).days
+        return v["b"] != "0" and int(v["b"], 16) >> max(k, 0) != 0
+    live = [v for v in vlaky.values() if plati(v)]
+    for v in live: del v["_t"]
+    used = sorted({z[0] for v in live for z in v["z"]})
+    remap = {old: i for i, old in enumerate(used)}
+    for v in live:
+        for z in v["z"]: z[0] = remap[z[0]]
+    byidx = {v[0]: v for v in stanice.values()}
+    names = kjr_names()
+    st = []
+    for old in used:
+        _, cc, code, name = byidx[old]
+        k = match_name(name, names)
+        st.append([cc + code, k or name] if k == name or not k else [cc + code, k, name])
+    res = {"vytvoreno": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds") + "Z",
            "zdroj": "CIS JŘ – portal.cisjr.cz/pub/draha/celostatni/szdc (Ministerstvo dopravy / SŽ)",
-           "stanice": [[v[1], v[2], v[3]] for v in sorted(stanice.values())],
-           "vlaky": [v for v in vlaky.values() if v["b"] != "0"]}
+           "stanice": st, "vlaky": live}
     with open(out, "w", encoding="utf-8") as f:
         json.dump(res, f, ensure_ascii=False, separators=(",", ":"))
     stat["vlaku"] = len(res["vlaky"]); stat["stanic"] = len(res["stanice"])
