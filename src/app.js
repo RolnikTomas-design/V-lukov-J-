@@ -108,6 +108,7 @@ function fmtDate(d) { if (!d) return null; const [y, m, dd] = d.split('-').map(N
 function dateRange(od, dd) {
   const a = fmtDate(od), b = fmtDate(dd);
   if (!a && !b) return 'Datum od – do';
+  if (a && b && od === dd) return `${a.s} ${a.y}`;  // jeden den
   if (a && b) return a.y === b.y ? `${a.s} – ${b.s} ${b.y}` : `${a.s} ${a.y} – ${b.s} ${b.y}`;
   return a ? `od ${a.s} ${a.y}` : `do ${b.s} ${b.y}`;
 }
@@ -861,7 +862,7 @@ function armed(btn, label, fn) {
   if (!btn.dataset.armed) { btn.dataset.armed = 1; const o = btn.textContent; btn.textContent = 'Opravdu? Neuložené změny se ztratí'; setTimeout(() => { delete btn.dataset.armed; btn.textContent = o; }, 4000); return; }
   delete btn.dataset.armed; btn.textContent = label; fn();
 }
-$('#btnNew').onclick = e => armed(e.currentTarget, 'Vynulovat formulář', () => { P = emptyProject2(); cur = 0; renderAll(); msg('Formulář je vynulovaný, můžete začít nový projekt.'); });
+$('#btnNew').onclick = e => armed(e.currentTarget, 'Vynulovat formulář', () => { P = emptyProject2(); cur = 0; jrReset(); renderAll(); msg('Formulář je vynulovaný, můžete začít nový projekt.'); });
 $('#btnDemo').onclick = e => armed(e.currentTarget, 'Ukázka', () => { P = demoProject2(); cur = 0; renderAll(); msg('Načtena ukázková data Hradec Králové – Jaroměř.'); });
 if (SAVED) $('#btnRestore').hidden = false;
 $('#btnRestore').onclick = () => { if (!SAVED) return; P = SAVED; SAVED = null; cur = 0; $('#btnRestore').hidden = true; renderAll(); msg('Obnoven naposledy rozpracovaný projekt.'); };
@@ -1784,6 +1785,12 @@ $('#btnJr').onclick = async () => {
   $('#jrStatus').textContent = `Data CIS JŘ (Ministerstvo dopravy, JŘ vlaků Správy železnic), stav ke dni ${JR.vytvoreno.slice(0, 10).split('-').reverse().map(Number).join('. ')}.`;
 };
 $('#jrCancel').onclick = () => { $('#jrDlg').close(); };
+/* Vynulování okna předvyplnění (při „Vynulovat formulář“) */
+function jrReset() {
+  for (const id of ['#jrOd', '#jrKam', '#jrPres', '#jrDen', '#jrCasOd', '#jrCasDo', '#jrVOd', '#jrVDo']) $(id).value = '';
+  $('#jrZpet').checked = true; $('#jrCast').checked = true;
+  JR_RES = null; jrRender(); $('#jrStatus').textContent = '';
+}
 $('#jrFind').onclick = () => {
   if (!JR) return;
   const a = $('#jrOd').value.trim(), b = $('#jrKam').value.trim(), den = $('#jrDen').value;
