@@ -14,10 +14,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: ~/zmeny-cache
+          key: zmeny-${{ github.run_id }}
+          restore-keys: zmeny-
       - name: Stáhnout JŘ vlaků (aktuální a příští rok) a změny
         run: |
           set -e
-          B=https://portal.cisjr.cz/pub/draha/celostatni/szdc
+          date
+          B=https://portal.cisjr.cz/pub/draha/celostatni/szdc; ZC="$HOME/zmeny-cache"
           Y=$(date +%Y); D="$RUNNER_TEMP/jr"; mkdir -p "$D"
           SRC=""
           for y in $Y $((Y+1)); do
@@ -28,14 +34,25 @@ jobs:
             curl -fsSL --retry 3 -o "$D/JR$y.zip" "https://portal.cisjr.cz$Z"
             SRC="$SRC $D/JR$y.zip"
             mkdir -p "$D/zm$y"
+            # končící JŘ (v prosinci) – stačí změny od minulého měsíce, starší se týkají projetých dnů
+            OD=0000; [ "$y" = "$Y" ] && [ "$(date +%m)" = "12" ] && OD=$(date -d "$(date +%Y-%m-01) -1 month" +%Y-%m)
             for m in $(echo "$L" | grep -oi "HREF=\"[^\"]*/$y/[0-9-]*/\"" | sed 's/^HREF="//I;s/"$//'); do
+              mm=$(basename "$m"); [ "$mm" \< "$OD" ] && continue
               curl -fsS "https://portal.cisjr.cz$m" | grep -oi 'HREF="[^"]*\.zip"' | sed 's/^HREF="//I;s/"$//' | sed 's|^|https://portal.cisjr.cz|' >> "$D/zm$y.txt" || true
             done
-            [ -s "$D/zm$y.txt" ] && (cd "$D/zm$y" && xargs -P 16 -n 20 curl -fsS --retry 2 --remote-name-all < "$D/zm$y.txt" || true)
+            echo "rok $y: $(wc -l < "$D/zm$y.txt" 2>/dev/null || echo 0) změnových souborů ke stažení"
+            # už stažené soubory (z mezipaměti) znovu nestahovat
+            mkdir -p "$ZC/$y"; touch "$D/zm$y.txt"
+            grep -v -F -f <(ls "$ZC/$y" | sed 's|^|/|') "$D/zm$y.txt" > "$D/nove$y.txt" || true
+            echo "rok $y: nových $(wc -l < "$D/nove$y.txt")"
+            [ -s "$D/nove$y.txt" ] && (cd "$ZC/$y" && xargs -P 32 -n 20 curl -fsS --retry 2 --remote-name-all < "$D/nove$y.txt" || true)
+            for f in $(sed 's|.*/||' "$D/zm$y.txt"); do [ -f "$ZC/$y/$f" ] && ln -sf "$ZC/$y/$f" "$D/zm$y/$f"; done
             SRC="$SRC $D/zm$y"
             echo "rok $y: $(ls "$D/zm$y" | wc -l) změnových souborů"
           done
+          date
           python3 nastroje/vlaky.py vlaky-jr.json $SRC
+          date
           ls -la vlaky-jr.json
       - name: Uložit změny
         run: |

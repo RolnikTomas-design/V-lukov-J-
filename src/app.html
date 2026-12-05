@@ -34,6 +34,14 @@ table.ed .nm{display:flex;align-items:center}
 table.ed .dirlab{padding:0 6px;font-weight:600}
 table.ed .zn{display:flex;min-width:96px}
 table.ed .zn button{border:0;border-left:1px solid var(--line);border-radius:0;min-height:26px;padding:0 6px}
+#jrDlg{width:min(900px,96vw);max-height:92vh;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);padding:16px}
+#jrDlg::backdrop{background:rgba(0,0,0,.45)}
+#jrDlg .dlghead{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
+#jrDlg h2{margin:0}
+#jrDlg .jrf{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0}
+#jrList table{border-collapse:collapse;width:100%;font-size:13px}
+#jrList td,#jrList th{border-bottom:1px solid var(--line);padding:3px 6px;text-align:left}
+#jrList td.t{font-variant-numeric:tabular-nums}
 #pdfDlg{width:min(1100px,96vw);max-height:92vh;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);padding:16px}
 #pdfDlg::backdrop{background:rgba(0,0,0,.45)}
 #pdfDlg .dlghead{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
@@ -145,6 +153,7 @@ table.ed input[type=color]{width:100%;height:26px;padding:0 2px}
       <h2>Tabulka</h2>
       <div class="tabs" id="dirTabs"></div>
       <div class="btns" style="margin-bottom:10px">
+        <button id="btnJr" class="small" title="Vyhledat vlaky v úseku odkud–kam v zadaný den (data CIS JŘ) a předvyplnit tabulku">Předvyplnit z JŘ vlaků…</button>
         <button id="btnAddCol" class="small">+ Spoj (sloupec)</button>
         <button id="btnAddBand" class="small">+ Pásmo</button>
         <button id="btnSort" class="small">Seřadit spoje podle času</button>
@@ -173,6 +182,22 @@ table.ed input[type=color]{width:100%;height:26px;padding:0 2px}
   <p class="note">Aplikace přečte z PDF stanice, čísla spojů a časy. U každé tabulky zvolte dopravce, směr (TAM / ZPĚT) a pásmo; spoje více dopravců se sloučí do jedné tabulky a seřadí podle času. Chybně přečtené údaje opravte přímo v náhledu, nepotřebné řádky a sloupce vynechte křížkem.</p>
   <p class="note" id="pdfStatus"></p>
   <div id="pdfList"></div>
+</dialog>
+<dialog id="jrDlg" aria-label="Předvyplnit z jízdního řádu vlaků">
+  <div class="dlghead"><h2>Předvyplnit z jízdního řádu vlaků</h2><div class="btns"><button id="jrCancel">Zrušit</button><button id="jrGo" class="primary" disabled>Vložit do projektu</button></div></div>
+  <p class="note">Zadejte úsek a den. Aplikace najde všechny přímé vlaky, které ten den jedou ze stanice Odkud do stanice Kam, a vyplní jejich čísla, druhy, dopravce, zastávky a časy. Úsek NAD pak označíte v tabulce (pásmo → náhradní autobusová doprava).</p>
+  <div class="jrf">
+    <div><label for="jrOd">Odkud</label><input id="jrOd" type="text" list="jrStanice" autocomplete="off" placeholder="stanice"></div>
+    <div><label for="jrKam">Kam</label><input id="jrKam" type="text" list="jrStanice" autocomplete="off" placeholder="stanice"></div>
+    <div><label for="jrDen">Datum (povinné)</label><input id="jrDen" type="date"></div>
+    <div><label for="jrCasOd">Odjezd od (nepovinné)</label><input id="jrCasOd" type="time"></div>
+    <div><label for="jrCasDo">Odjezd do (nepovinné)</label><input id="jrCasDo" type="time"></div>
+    <div><label>&nbsp;</label><button id="jrFind" class="primary">Najít vlaky</button></div>
+  </div>
+  <p class="note"><label style="display:inline"><input id="jrZpet" type="checkbox" checked> Vyplnit i směr ZPĚT (Kam → Odkud)</label></p>
+  <p class="note" id="jrStatus"></p>
+  <div id="jrList"></div>
+  <datalist id="jrStanice"></datalist>
 </dialog>
 <style id="pageSize"></style>
 <datalist id="kjrStanice"></datalist>
