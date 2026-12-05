@@ -13,6 +13,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Stáhnout a prozkoumat
         run: |
+          set +e +o pipefail
           mkdir -p out d
           for y in 2026 2027; do
             curl -fsS "https://portal.cisjr.cz/pub/draha/celostatni/szdc/$y/" > out/listing-$y.html || true
@@ -30,9 +31,10 @@ jobs:
           ls -la d >> out/size.txt
           mkdir -p d/zm && for m in 2026-12; do curl -fsS "https://portal.cisjr.cz/pub/draha/celostatni/szdc/2027/$m/" | grep -o 'HREF="[^"]*zip"' | sed 's/HREF="//;s/"$//' | while read u; do curl -fsS -o "d/zm/$(basename $u)" "https://portal.cisjr.cz$u"; done; done
           ls d/zm | wc -l > out/zmeny-pocet.txt
-          (time python3 nastroje/vlaky.py out/vlaky-2027.json d/JR2027.ZIP d/zm) > out/stat-2027.txt 2>&1
+          (time python3 nastroje/vlaky.py out/vlaky-2027.json d/JR2027.ZIP d/zm) > out/stat-2027.txt 2>&1; echo "exit $?" >> out/stat-2027.txt
           ls -la out/vlaky-2027.json >> out/stat-2027.txt; gzip -k -9 out/vlaky-2027.json; ls -la out/vlaky-2027.json.gz >> out/stat-2027.txt; rm out/vlaky-2027.json.gz
       - name: Uložit výsledek sondy do větve
+        if: always()
         run: |
           rm -rf sonda && mv out sonda
           git config user.name "github-actions[bot]"
