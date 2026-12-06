@@ -35,6 +35,8 @@ a.filebtn{text-decoration:none}
 .seg button{border:0;border-radius:0;min-width:52px;justify-content:center}
 .seg button[aria-pressed=true]{background:var(--acc);color:#fff}
 table.ed .nm{display:flex;align-items:center}
+table.ed td.nm{display:table-cell}
+table.ed td.nm>.nm{display:flex;align-items:center}
 table.ed .dirlab{padding:0 6px;font-weight:600}
 table.ed .zn{display:flex;min-width:96px}
 table.ed .zn button{border:0;border-left:1px solid var(--line);border-radius:0;min-height:26px;padding:0 6px}
@@ -91,9 +93,26 @@ textarea{min-height:60px;resize:vertical}
 .msg[hidden]{display:none}
 .tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;align-items:center}
 .tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--field)}
-table.ed{border-collapse:collapse;font-size:13px}
-table.ed td,table.ed th{border:1px solid var(--line);padding:0;white-space:nowrap}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--field);scroll-padding-left:var(--l3,0px)}
+.scrolltop{overflow-x:auto;overflow-y:hidden;margin-bottom:6px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.scrolltop>div{height:1px}
+.scrolltop[hidden]{display:none}
+table.ed{border-collapse:separate;border-spacing:0;font-size:13px}
+table.ed td,table.ed th{border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:0;white-space:nowrap}
+table.ed tr>:first-child{border-left:1px solid var(--line)}
+table.ed tr:first-child>*{border-top:1px solid var(--line)}
+/* ukotvená levá část (stanice): při vodorovném posunu stojí, posouvají se jen spoje */
+table.ed .stk{position:sticky;left:0;z-index:2}
+table.ed td.stk{background:var(--field)}
+table.ed td.stk.nm{left:var(--l1,0px)}
+table.ed td.stk.op3{left:var(--l2,0px)}
+table.ed .stkend{box-shadow:3px 0 0 var(--line)}
+table.ed tr.band .bandin{position:sticky;left:0;display:inline-block;padding:6px 8px}
+table.ed tr.band th.bandth{padding:0}
+/* úzké okno: užší názvy stanic, aby pro časy zbylo víc místa */
+table.ed.compact .nm input{width:175px}
+table.ed.compact .nm input.tr{width:64px}
+table.ed.compact th .nm{flex-wrap:wrap;white-space:normal}
 table.ed input,table.ed select{border:0;border-radius:0;padding:5px 6px;font-size:13px;width:100%;background:transparent;color:inherit}
 table.ed .t input{width:62px;text-align:right;font-variant-numeric:tabular-nums}
 table.ed .km input{width:40px;text-align:right}
@@ -165,7 +184,8 @@ table.ed input[type=color]{width:100%;height:26px;padding:0 2px}
         <button id="btnAddDir" class="small">+ Prázdný směr</button>
         <button id="btnDelDir" class="small danger">Smazat směr</button>
       </div>
-      <div class="scroll"><table class="ed" id="ed"></table></div>
+      <div class="scrolltop" id="edTop" hidden title="Posuvník spojů (stejný jako pod tabulkou)"><div></div></div>
+      <div class="scroll" id="edScroll"><table class="ed" id="ed"></table></div>
       <div style="margin-top:12px"><label for="fPozn">Poznámka pod tabulkou tohoto směru (tarif, kola, kočárky…)</label><textarea id="fPozn"></textarea>
       <p class="note" style="margin-top:2px"><label style="display:inline"><input id="fPoznVlastni" type="checkbox"> Rozvázat: vlastní poznámka jen pro tento směr</label> · <span id="poznInfo"></span></p></div>
       <p class="legend">Nadpis tabulky: číslo tratě a směr „odkud - kam“ v prvním řádku editoru; prázdné pole = první a poslední stanice. Časy: <code>8:05</code> · na znamení <code>x8:47</code> · projíždí <code>|</code> (u autobusu se mezi zastávkami doplní čára sama). Značky: klikněte do pole Značky a vyberte symboly; popis se sám doplní do vysvětlivek. Vlastní značku s popisem (např. „a – nejede 24. 12.“) přidáte ve stejném okně, psát lze i ručně, oddělené mezerou.</p>
@@ -1023,11 +1043,11 @@ function renderEditor() {
   const carOpts = sel => P.dopravci.map(c => `<option value="${esc(c.kod)}" ${c.kod === sel ? 'selected' : ''}>${esc(c.zkratka || c.kod)}</option>`).join('');
   renderNote();
   syncMirrors();
-  let h = `<tr><th colspan="3"><div class="nm"><span class="dirlab">Směr</span><input type="text" data-dirtrat value="${esc(d.trat || '')}" placeholder="č. tratě" title="Číslo tratě v nadpisu tabulky (nepovinné)" style="width:70px;border-right:1px dashed var(--line)"><input type="text" data-dirname value="${esc(d.nazev)}" placeholder="${esc(headingText(d) || 'odkud - kam')}" title="Směr = nadpis tabulky „odkud - kam“. Prázdné = první a poslední stanice."><input type="text" data-dirlinky value="${esc(d.linky || '')}" placeholder="linky (nepovinné)" title="Linky za směrem, tisknou se netučně v závorce, např. S5 Praha – Kladno, R45" style="width:150px;border-left:1px dashed var(--line)"></div></th>${d.sloupce.map((c, j) => `<th><div class="ops"><button class="small" data-mv="${j}:-1" title="Posunout vlevo">◀</button><button class="small" data-mv="${j}:1" title="Posunout vpravo">▶</button><button class="small" data-dup="${j}:0" title="Kopírovat spoj vlevo (vznikne kopie, kterou přepíšete)">⧉◀</button><button class="small" data-dup="${j}:1" title="Kopírovat spoj vpravo (vznikne kopie, kterou přepíšete)">▶⧉</button><button class="small danger" data-delcol="${j}" title="Smazat sloupec">✕</button></div></th>`).join('')}</tr>`;
-  h += `<tr class="chain"><th colspan="3">Ze stanice (výchozí stanice spoje)</th>${d.sloupce.map((c, j) => `<td><input type="text" data-chain="${j}:ze" value="${esc(c.ze)}"></td>`).join('')}</tr>`;
+  let h = `<tr><th colspan="3" class="stk stkend"><div class="nm"><span class="dirlab">Směr</span><input type="text" data-dirtrat value="${esc(d.trat || '')}" placeholder="č. tratě" title="Číslo tratě v nadpisu tabulky (nepovinné)" style="width:70px;border-right:1px dashed var(--line)"><input type="text" data-dirname value="${esc(d.nazev)}" placeholder="${esc(headingText(d) || 'odkud - kam')}" title="Směr = nadpis tabulky „odkud - kam“. Prázdné = první a poslední stanice."><input type="text" data-dirlinky value="${esc(d.linky || '')}" placeholder="linky (nepovinné)" title="Linky za směrem, tisknou se netučně v závorce, např. S5 Praha – Kladno, R45" style="width:150px;border-left:1px dashed var(--line)"></div></th>${d.sloupce.map((c, j) => `<th><div class="ops"><button class="small" data-mv="${j}:-1" title="Posunout vlevo">◀</button><button class="small" data-mv="${j}:1" title="Posunout vpravo">▶</button><button class="small" data-dup="${j}:0" title="Kopírovat spoj vlevo (vznikne kopie, kterou přepíšete)">⧉◀</button><button class="small" data-dup="${j}:1" title="Kopírovat spoj vpravo (vznikne kopie, kterou přepíšete)">▶⧉</button><button class="small danger" data-delcol="${j}" title="Smazat sloupec">✕</button></div></th>`).join('')}</tr>`;
+  h += `<tr class="chain"><th colspan="3" class="stk stkend">Ze stanice (výchozí stanice spoje)</th>${d.sloupce.map((c, j) => `<td><input type="text" data-chain="${j}:ze" value="${esc(c.ze)}"></td>`).join('')}</tr>`;
   d.pasma.forEach((b, bi) => {
-    h += `<tr class="band ${b.typ}"><th colspan="${3 + n}">Pásmo ${bi + 1}: <select data-btyp="${bi}" style="width:auto;display:inline-block;padding:2px 4px"><option value="vlak" ${b.typ === 'vlak' ? 'selected' : ''}>vlak</option><option value="bus" ${b.typ === 'bus' ? 'selected' : ''}>náhradní autobusová doprava</option></select> <label style="display:inline;color:inherit">trať č. <input type="text" data-btrat="${bi}" value="${esc(b.trat || '')}" style="width:70px;display:inline-block;padding:2px 4px"></label> <button class="small" data-addst="${bi}">+ zastávka</button> <button class="small danger" data-delband="${bi}">smazat pásmo</button></th></tr>`;
-    const attr = (label, f, cell) => `<tr class="attr"><th colspan="3">${label}</th>${d.sloupce.map((c, j) => { const s = c.spoje[bi]; return `<td>${cell(s, j)}</td>`; }).join('')}</tr>`;
+    h += `<tr class="band ${b.typ}"><th colspan="${3 + n}" class="bandth"><div class="bandin">Pásmo ${bi + 1}: <select data-btyp="${bi}" style="width:auto;display:inline-block;padding:2px 4px"><option value="vlak" ${b.typ === 'vlak' ? 'selected' : ''}>vlak</option><option value="bus" ${b.typ === 'bus' ? 'selected' : ''}>náhradní autobusová doprava</option></select> <label style="display:inline;color:inherit">trať č. <input type="text" data-btrat="${bi}" value="${esc(b.trat || '')}" style="width:70px;display:inline-block;padding:2px 4px"></label> <button class="small" data-addst="${bi}">+ zastávka</button> <button class="small danger" data-delband="${bi}">smazat pásmo</button></div></th></tr>`;
+    const attr = (label, f, cell) => `<tr class="attr"><th colspan="3" class="stk stkend">${label}</th>${d.sloupce.map((c, j) => { const s = c.spoje[bi]; return `<td>${cell(s, j)}</td>`; }).join('')}</tr>`;
     h += attr('Dopravce', 'dopravce', (s, j) => `<select data-sp="${j}:${bi}:dopravce"><option value="">—</option>${carOpts(s?.dopravce)}</select>`);
     h += attr('Vlak / bus', 'typ', (s, j) => `<select data-sp="${j}:${bi}:typ"><option value="">—</option><option ${s?.typ === 'vlak' ? 'selected' : ''} value="vlak">vlak</option><option ${s?.typ === 'bus' ? 'selected' : ''} value="bus">bus</option></select>`);
     const druhLabel = b.typ === 'bus' ? 'Označení spoje (volí dopravce)' : 'Druh (Os, Sp, R, …)';
@@ -1037,11 +1057,30 @@ function renderEditor() {
     h += attr('Barva čísla a časů', 'barva', (s, j) => `<input type="color" data-sp="${j}:${bi}:barva" value="${s ? (s.barva || spColor(s)) : '#000000'}">`);
     h += attr('Barva čáry linky (NAD)', 'cara', (s, j) => s && s.typ === 'bus' ? `<input type="color" data-sp="${j}:${bi}:cara" value="${lineColor(s)}">` : '');
     b.zastavky.forEach((z, zi) => {
-      h += `<tr class="${b.typ === 'bus' ? 'busstop' : ''}"><td class="km"><input type="text" data-st="${bi}:${zi}:km" value="${esc(z.km)}" aria-label="km"></td><td class="nm"><input type="text" ${b.typ === 'bus' ? 'data-bus autocomplete="off"' : 'list="kjrStanice"'} data-st="${bi}:${zi}:nazev" value="${esc(z.nazev)}" placeholder="${b.typ === 'bus' ? 'zastávka NAD (nabídka z CIS JŘ)' : 'název stanice'}" aria-label="zastávka"><input type="text" class="tr" data-st="${bi}:${zi}:trate" value="${esc(z.trate || '')}" placeholder="tratě" aria-label="přestupní tratě"></td><td><div class="ops"><label title="tučně (hlavní stanice)"><input type="checkbox" data-st="${bi}:${zi}:tucne" ${z.tucne ? 'checked' : ''}>B</label><label title="zastávka NAD (červeně)"><input type="checkbox" data-st="${bi}:${zi}:nad" ${z.nad ? 'checked' : ''}>N</label><button class="small danger" data-delst="${bi}:${zi}" title="Smazat zastávku">✕</button></div></td>${d.sloupce.map((c, j) => `<td class="t"><input type="text" data-t="${j}:${bi}:${zi}" value="${esc(c.spoje[bi]?.casy[z.id] || '')}"></td>`).join('')}</tr>`;
+      h += `<tr class="${b.typ === 'bus' ? 'busstop' : ''}"><td class="km stk"><input type="text" data-st="${bi}:${zi}:km" value="${esc(z.km)}" aria-label="km"></td><td class="nm stk"><div class="nm"><input type="text" ${b.typ === 'bus' ? 'data-bus autocomplete="off"' : 'list="kjrStanice"'} data-st="${bi}:${zi}:nazev" value="${esc(z.nazev)}" placeholder="${b.typ === 'bus' ? 'zastávka NAD (nabídka z CIS JŘ)' : 'název stanice'}" aria-label="zastávka"><input type="text" class="tr" data-st="${bi}:${zi}:trate" value="${esc(z.trate || '')}" placeholder="tratě" aria-label="přestupní tratě"></div></td><td class="op3 stk stkend"><div class="ops"><label title="tučně (hlavní stanice)"><input type="checkbox" data-st="${bi}:${zi}:tucne" ${z.tucne ? 'checked' : ''}>B</label><label title="zastávka NAD (červeně)"><input type="checkbox" data-st="${bi}:${zi}:nad" ${z.nad ? 'checked' : ''}>N</label><button class="small danger" data-delst="${bi}:${zi}" title="Smazat zastávku">✕</button></div></td>${d.sloupce.map((c, j) => `<td class="t"><input type="text" data-t="${j}:${bi}:${zi}" value="${esc(c.spoje[bi]?.casy[z.id] || '')}"></td>`).join('')}</tr>`;
     });
   });
-  h += `<tr class="chain"><th colspan="3">Do stanice (cílová stanice spoje)</th>${d.sloupce.map((c, j) => `<td><input type="text" data-chain="${j}:do" value="${esc(c.do)}"></td>`).join('')}</tr>`;
+  h += `<tr class="chain"><th colspan="3" class="stk stkend">Do stanice (cílová stanice spoje)</th>${d.sloupce.map((c, j) => `<td><input type="text" data-chain="${j}:do" value="${esc(c.do)}"></td>`).join('')}</tr>`;
   $('#ed').innerHTML = h;
+  edLayout();
+}
+// Ukotvení stanic: odsazení 2. a 3. sloupce podle skutečné šířky; horní posuvník kopíruje spodní
+function edLayout() {
+  const ed = $('#ed'), sc = $('#edScroll'), top = $('#edTop');
+  ed.classList.toggle('compact', sc.clientWidth < 900);
+  const km = ed.querySelector('td.km'), nm = ed.querySelector('td.nm'), op = ed.querySelector('td.op3');
+  if (km && nm) { const l1 = km.offsetWidth, l2 = l1 + nm.offsetWidth; ed.style.setProperty('--l1', l1 + 'px'); ed.style.setProperty('--l2', l2 + 'px'); sc.style.setProperty('--l3', (l2 + (op ? op.offsetWidth : 0)) + 'px'); }
+  else { const th = ed.querySelector('th.stk'); sc.style.setProperty('--l3', (th ? th.offsetWidth : 0) + 'px'); }
+  top.firstElementChild.style.width = sc.scrollWidth + 'px';
+  top.hidden = sc.scrollWidth <= sc.clientWidth + 1;
+  if (!top.hidden) top.scrollLeft = sc.scrollLeft;
+}
+{
+  let lock = false;
+  const sc = $('#edScroll'), top = $('#edTop');
+  const sync = (a, b) => () => { if (lock) { lock = false; return; } if (b.scrollLeft !== a.scrollLeft) { lock = true; b.scrollLeft = a.scrollLeft; } };
+  sc.addEventListener('scroll', sync(sc, top)); top.addEventListener('scroll', sync(top, sc));
+  if (window.ResizeObserver) { const ro = new ResizeObserver(() => edLayout()); ro.observe(sc); ro.observe($('#ed')); } else addEventListener('resize', edLayout);
 }
 function detach(d) { if (!d.zrcadlo) return; delete d.zrcadlo; d.pasma.forEach(b => { delete b.src; b.zastavky.forEach(z => delete z.src); }); renderTabs(); msg('Směr ZPĚT je teď samostatný: zastávky se už nepřebírají ze směru TAM.'); }
 function ensureSp(c, bi) { const d = dir(); return c.spoje[bi] ||= { typ: d.pasma[bi].typ, druh: '', cislo: '', dopravce: P.dopravci[0]?.kod || '', znacky: d.pasma[bi].typ === 'bus' ? 'bus' : '', barva: '', casy: {} }; }
