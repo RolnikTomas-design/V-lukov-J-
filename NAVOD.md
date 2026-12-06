@@ -48,6 +48,8 @@ Když podklad od dopravce nemáte, aplikace umí tabulku předvyplnit z celostá
 
 Každý sloupec je jeden spoj, každý řádek zastávka. Tabulka je rozdělená do pásem: modré pásmo je vlak, červené náhradní autobusová doprava. Náhled vpravo se překresluje hned po každé změně.
 
+Levá část se stanicemi zůstává při vodorovném posunu na místě, posouvají se jen sloupce spojů. Posuvník je pod tabulkou i nahoře pod tlačítkem **Smazat směr**; oba se pohybují spolu.
+
 ![Editor tabulky s nástroji](docs/navod/04-tabulka.png)
 
 1. **Směr TAM / ZPĚT**: záložky směrů. Směr ZPĚT přebírá zastávky v obráceném pořadí.

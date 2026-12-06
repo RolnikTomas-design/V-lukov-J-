@@ -32,6 +32,8 @@ a.filebtn{text-decoration:none}
 .seg button{border:0;border-radius:0;min-width:52px;justify-content:center}
 .seg button[aria-pressed=true]{background:var(--acc);color:#fff}
 table.ed .nm{display:flex;align-items:center}
+table.ed td.nm{display:table-cell}
+table.ed td.nm>.nm{display:flex;align-items:center}
 table.ed .dirlab{padding:0 6px;font-weight:600}
 table.ed .zn{display:flex;min-width:96px}
 table.ed .zn button{border:0;border-left:1px solid var(--line);border-radius:0;min-height:26px;padding:0 6px}
@@ -88,9 +90,26 @@ textarea{min-height:60px;resize:vertical}
 .msg[hidden]{display:none}
 .tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;align-items:center}
 .tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--field)}
-table.ed{border-collapse:collapse;font-size:13px}
-table.ed td,table.ed th{border:1px solid var(--line);padding:0;white-space:nowrap}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--field);scroll-padding-left:var(--l3,0px)}
+.scrolltop{overflow-x:auto;overflow-y:hidden;margin-bottom:6px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.scrolltop>div{height:1px}
+.scrolltop[hidden]{display:none}
+table.ed{border-collapse:separate;border-spacing:0;font-size:13px}
+table.ed td,table.ed th{border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:0;white-space:nowrap}
+table.ed tr>:first-child{border-left:1px solid var(--line)}
+table.ed tr:first-child>*{border-top:1px solid var(--line)}
+/* ukotvená levá část (stanice): při vodorovném posunu stojí, posouvají se jen spoje */
+table.ed .stk{position:sticky;left:0;z-index:2}
+table.ed td.stk{background:var(--field)}
+table.ed td.stk.nm{left:var(--l1,0px)}
+table.ed td.stk.op3{left:var(--l2,0px)}
+table.ed .stkend{box-shadow:3px 0 0 var(--line)}
+table.ed tr.band .bandin{position:sticky;left:0;display:inline-block;padding:6px 8px}
+table.ed tr.band th.bandth{padding:0}
+/* úzké okno: užší názvy stanic, aby pro časy zbylo víc místa */
+table.ed.compact .nm input{width:175px}
+table.ed.compact .nm input.tr{width:64px}
+table.ed.compact th .nm{flex-wrap:wrap;white-space:normal}
 table.ed input,table.ed select{border:0;border-radius:0;padding:5px 6px;font-size:13px;width:100%;background:transparent;color:inherit}
 table.ed .t input{width:62px;text-align:right;font-variant-numeric:tabular-nums}
 table.ed .km input{width:40px;text-align:right}
@@ -162,7 +181,8 @@ table.ed input[type=color]{width:100%;height:26px;padding:0 2px}
         <button id="btnAddDir" class="small">+ Prázdný směr</button>
         <button id="btnDelDir" class="small danger">Smazat směr</button>
       </div>
-      <div class="scroll"><table class="ed" id="ed"></table></div>
+      <div class="scrolltop" id="edTop" hidden title="Posuvník spojů (stejný jako pod tabulkou)"><div></div></div>
+      <div class="scroll" id="edScroll"><table class="ed" id="ed"></table></div>
       <div style="margin-top:12px"><label for="fPozn">Poznámka pod tabulkou tohoto směru (tarif, kola, kočárky…)</label><textarea id="fPozn"></textarea>
       <p class="note" style="margin-top:2px"><label style="display:inline"><input id="fPoznVlastni" type="checkbox"> Rozvázat: vlastní poznámka jen pro tento směr</label> · <span id="poznInfo"></span></p></div>
       <p class="legend">Nadpis tabulky: číslo tratě a směr „odkud - kam“ v prvním řádku editoru; prázdné pole = první a poslední stanice. Časy: <code>8:05</code> · na znamení <code>x8:47</code> · projíždí <code>|</code> (u autobusu se mezi zastávkami doplní čára sama). Značky: klikněte do pole Značky a vyberte symboly; popis se sám doplní do vysvětlivek. Vlastní značku s popisem (např. „a – nejede 24. 12.“) přidáte ve stejném okně, psát lze i ručně, oddělené mezerou.</p>
