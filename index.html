@@ -715,6 +715,29 @@ function layoutDirection(d) {
   // u jednoho dopravce se zkratka tiskne jen u spojů „Vypsat na tabuli“ (kolečko pak stojí u dopravce, ne mezi značkami)
   return blocks.map(cols => buildBlock(d, cols, multi || (cols.some(c => c.spoje.some(s => s && isTabule(s))) ? 'tabule' : false)));
 }
+/* Ze / Do stanice ve výstupu: text se zalomí do více řádků místo zmenšování.
+   Písmo je o 1 tištěný bod menší než časy, o 2 body jen když se do sloupce nevejde ani jedno slovo; delší slovo se rozdělí. */
+function stLines(v) {
+  const pt = FORMATS[fmt()].w / FORMATS.A3.w, w = L.colW - 3; // pt = tištěný bod v jednotkách šablony
+  const words = String(v).trim().split(/\s+/).filter(Boolean);
+  let sz = L.fs - 1 / pt;
+  if (words.some(x => tw(x, sz) > w)) sz = L.fs - 2 / pt;
+  const toks = [];
+  for (const wd of words) {
+    if (tw(wd, sz) <= w) { toks.push({ t: wd, sp: true }); continue; }
+    wd.split(/(?<=[.\-–\/,])(?=\S)/).forEach((p, i) => {
+      if (tw(p, sz) <= w) { toks.push({ t: p, sp: i === 0 }); return; }
+      let cur = '', first = i === 0;
+      for (const ch of p) { if (cur && tw(cur + ch + '-', sz) > w) { toks.push({ t: cur + '-', sp: first }); first = false; cur = ch; } else cur += ch; }
+      if (cur) toks.push({ t: cur, sp: first });
+    });
+  }
+  const lines = []; let line = '';
+  for (const k of toks) { const n = line ? line + (k.sp ? ' ' : '') + k.t : k.t; if (line && tw(n, sz) > w) { lines.push(line); line = k.t; } else line = n; }
+  if (line) lines.push(line);
+  return { sz: +sz.toFixed(2), lines, lh: +(sz * 1.12).toFixed(2) };
+}
+function stRowH(cols, k) { const n = Math.max(1, ...cols.map(c => String(c[k] || '').trim() ? stLines(c[k]).lines.length : 1)); return n === 1 ? L.rowH : L.rowH + (n - 1) * stLines('x').lh; }
 function buildBlock(d, cols, multi) {
   // vrací {h, draw(y)}
   const rows = [];
@@ -724,9 +747,9 @@ function buildBlock(d, cols, multi) {
     let nl = 1;
     cols.forEach((c, j) => { const s = c.spoje[bi]; if (s && showHeader(c, bi)) nl = Math.max(nl, 1 + headerLines(s).length); });
     rows.push({ k: 'hdr', bi, h: L.fs * 0.55 + nl * L.hdrLine + (multi ? L.fs * 0.6 : 0) });
-    if (vi === 0 && cols.some(c => String(c.ze || '').trim())) rows.push({ k: 'ze', h: L.rowH });
+    if (vi === 0 && cols.some(c => String(c.ze || '').trim())) rows.push({ k: 'ze', h: stRowH(cols, 'ze') });
     b.zastavky.forEach((z, zi) => rows.push({ k: 'st', bi, z, zi, h: L.rowH }));
-    if (vi === vis.length - 1 && cols.some(c => String(c.do || '').trim())) rows.push({ k: 'do', h: L.rowH });
+    if (vi === vis.length - 1 && cols.some(c => String(c.do || '').trim())) rows.push({ k: 'do', h: stRowH(cols, 'do') });
   });
   const h = rows.reduce((a, r) => a + r.h, 0), hh = headingText(d) ? headH() : 0;
   return { h: h + hh, cols, draw: y0 => headingSVG(d, y0) + drawBlock(d, cols, rows, y0 + hh, h, multi) };
@@ -766,8 +789,8 @@ function drawBlock(d, cols, rows, y0, H, multi) {
       o += `<line x1="${x0}" x2="${xR}" y1="${y}" y2="${y}" stroke="#000" stroke-width="0.6"/>`;
     } else if (r.k === 'ze' || r.k === 'do') {
       o += `<rect x="${x0}" y="${y}" width="${L.w}" height="${r.h}" fill="${GRAY}"/>`;
-      o += `<text x="${xL - 3}" y="${(y + r.h * 0.76).toFixed(2)}" text-anchor="end">${r.k === 'ze' ? 'Ze stanice' : 'Do stanice'}</text>`;
-      cols.forEach((c, j) => { const v = c[r.k]; if (v) o += `<text x="${cx(j) + 1.5}" y="${(y + r.h * 0.74).toFixed(2)}" font-size="${fitSize(v, L.colW - 3, L.fs * 0.75)}">${esc(v)}</text>`; });
+      o += `<text x="${xL - 3}" y="${(y + L.rowH * 0.76).toFixed(2)}" text-anchor="end">${r.k === 'ze' ? 'Ze stanice' : 'Do stanice'}</text>`;
+      cols.forEach((c, j) => { const v = String(c[r.k] || '').trim(); if (!v) return; const s = stLines(v); s.lines.forEach((ln, i) => { o += `<text x="${(cx(j) + 1.5).toFixed(2)}" y="${(y + L.rowH * 0.74 + i * s.lh).toFixed(2)}" font-size="${s.sz}">${esc(ln)}</text>`; }); });
       y += r.h;
       o += `<line x1="${x0}" x2="${xR}" y1="${y}" y2="${y}" stroke="#000" stroke-width="0.6"/>`;
     } else {
