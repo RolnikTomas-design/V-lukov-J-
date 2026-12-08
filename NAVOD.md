@@ -42,11 +42,13 @@ Když podklad od dopravce nemáte, aplikace umí tabulku předvyplnit z celostá
 1. **Odkud**: první stanice úseku.
 2. **Kam**: poslední stanice úseku.
 3. **Přes** (nepovinné): když mezi stanicemi vede víc tratí.
-4. **Datum** (povinné): den, podle kterého se vlaky hledají.
-5. **Odjezd od / do** (nepovinné): omezí vlaky na část dne.
-6. **Výluka v úseku od / do**: tabulka se sama rozdělí na pásma vlak – náhradní autobusová doprava – vlak.
-7. **Najít vlaky** ukáže seznam. Vlaky, které nechcete, odškrtněte.
-8. **Vložit do projektu** vyplní tabulku, při zaškrtnutí „Vyplnit i směr ZPĚT“ i opačný směr. Časy autobusů NAD pak doplníte ručně.
+4. **Datum od / Datum do**: den, nebo rozpětí dnů (nejvýše 62). Vlak, který v rozpětí nejede každý den, dostane značku dnů provozu (⚒, †, 1–7); nepravidelné dny dostanou vlastní značku 90, 91 … s výčtem dnů ve vysvětlivkách.
+5. **Stav jízdního řádu**: **roční JŘ** (výchozí) = jízdní řád od změny JŘ bez pozdějších změn; **aktuální stav** = se všemi zveřejněnými změnami, tedy bez vlaků odřeknutých kvůli jiným výlukám. V ročním JŘ je takový vlak v seznamu označený.
+6. **Odjezd od / do** (nepovinné): omezí vlaky na část dne.
+7. **Výluka v úseku od / do**: tabulka se sama rozdělí na pásma vlak – náhradní autobusová doprava – vlak.
+8. **Najít vlaky**: ukáže seznam. Zaškrtávátko „i vlaky, které na trasu přijíždějí nebo z ní odbočují“ přidá vlaky jiných tratí, které po trase jedou aspoň mezi dvěma zastávkami (v seznamu jsou označené). Vlaky, které nechcete, odškrtněte.
+9. **Vložit jako**: u každého vlaku: **vlak, ve výluce NAD** (běžně), **NAD celá trasa** (autobus ve všech pásmech) nebo **jen vlak** (v pásmu NAD bez spoje).
+10. **Vložit do projektu**: vyplní tabulku včetně linky (R10, V4 …) a značek vlaku (1.2., vozík, kolo …) ve všech pásmech, při zaškrtnutí „Vyplnit i směr ZPĚT“ i opačný směr. Časy autobusů NAD pak doplníte ručně.
 
 ## 4. Úpravy tabulky
 
@@ -74,6 +76,19 @@ Levá část se stanicemi zůstává při vodorovném posunu na místě, posouva
 4. **smazat časy** smaže všechny časy spoje jen v tomto pásmu, číslo, druh a značky zůstanou. Klikněte dvakrát (první klik se zeptá „Opravdu smazat?“).
 
 > Zápis časů: `8:05` běžný čas · `x8:47` zastavuje na znamení · `|` projíždí. Značky spoje (kolo, vozík, bus…) vyberete klepnutím do řádku **Značky**.
+
+### Linka, značky a náhradní zastávky
+
+![Řádky Linka a Značky u vlaku](docs/navod/10-linka-znacky.png)
+
+1. **Linka**: linka spoje podle platného JŘ (R10, V41 …). Tiskne se v hlavičce spoje nad značkami.
+2. **Značky**: když upravíte číslo, druh, linku, značky, dopravce nebo „Vypsat na tabuli“ u vlaku v jednom pásmu, změna se přenese i do ostatních pásem téhož vlaku (tam, kde byla stejná hodnota).
+
+![Pole „za stanici“ u zastávky NAD](docs/navod/11-za-stanici.png)
+
+3. **za stanici**: u zastávky NAD napište, kterou stanici vlaku nahrazuje (po předvyplnění z JŘ vlaků je vyplněná sama). Pod poslední tabulkou se pak vytiskne seznam náhradních zastávek; stanice bez náhradní zastávky má „není obsluhována náhradní dopravou“. Seznam lze vypnout zaškrtávátkem pod poznámkou.
+
+![Seznam náhradních zastávek ve výstupu](docs/navod/12-nahradni-vystup.png)
 
 ## 5. Zastávky náhradní dopravy
 

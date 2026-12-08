@@ -5,7 +5,7 @@ on:
     - cron: '41 3 * * *'   # každý den ráno
   push:
     branches: [main]
-    paths: ['nastroje/vlaky.py', '.github/workflows/vlaky.yml']
+    paths: ['nastroje/vlaky.py', 'nastroje/linky.py', '.github/workflows/vlaky.yml']
 permissions:
   contents: write
 concurrency: vlaky
@@ -51,6 +51,13 @@ jobs:
             echo "rok $y: $(ls "$D/zm$y" | wc -l) změnových souborů"
           done
           date
+          # značky linek (R10, V41 …) z číselníku SŽ/KADR
+          sudo apt-get install -y -qq poppler-utils >/dev/null || true
+          P=$(curl -fsS "$B/" | grep -oi 'HREF="[^"]*KADR[^"]*seln[^"]*\.pdf"' | sed 's/^HREF="//I;s/"$//' | sort | tail -1)
+          echo "číselník: $P"
+          if [ -n "$P" ] && curl -fsSL -o "$D/cis.pdf" "https://portal.cisjr.cz$P" && pdftotext -layout "$D/cis.pdf" "$D/cis.txt"; then
+            python3 nastroje/linky.py "$D/cis.txt" "$D/linky.json" && export LINKY="$D/linky.json"
+          fi
           python3 nastroje/vlaky.py vlaky-jr.json $SRC
           date
           ls -la vlaky-jr.json

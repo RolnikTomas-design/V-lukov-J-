@@ -1,0 +1,83 @@
+/* T-CIS: pevné dotazy předvyplnění z JŘ vlaků nad zmrazenou kopií dat CIS JŘ (Playwright).
+   Spuštění: node testy/t-cis.js [cesta k vlaky-jr.json] [složka pro snímky]
+   Zmrazená data: Test_VJR/kolo4/vlaky-jr-zmrazeno-2026-12-08.json (bez nich se použije vlaky-jr.json z repa – výsledky se pak mohou lišit).
+   Výsledek je výpis počtů; při změně kódu se porovná s předchozím během (soubor t-cis-vysledek.txt). */
+const { chromium } = require('playwright');
+const http = require('http'), path = require('path'), fs = require('fs');
+const NM = process.env.VJR_NM || '/home/user/tools/node_modules/';
+const MAP = { 'jspdf/2.5.1/jspdf.umd.min.js': NM + 'jspdf/dist/jspdf.umd.min.js', 'xlsx/0.18.5/xlsx.full.min.js': NM + 'xlsx/dist/xlsx.full.min.js' };
+const root = path.join(__dirname, '..'), data = path.resolve(process.argv[2] || path.join(root, 'vlaky-jr.json'));
+const shots = process.argv[3]; if (shots) fs.mkdirSync(shots, { recursive: true });
+const res = []; const ok = (name, cond, info = '') => { res.push([cond ? 'OK ' : 'CHYBA', name, info]); };
+const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]); const f = u.endsWith('/vlaky-jr.json') ? data : path.join(root, u === '/' ? 'index.html' : u); fs.readFile(f, (e, b) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': f.endsWith('.html') ? 'text/html; charset=utf-8' : f.endsWith('.json') ? 'application/json' : 'application/octet-stream' }); r.end(b); }); });
+(async () => {
+  await new Promise(r => srv.listen(0, r)); const port = srv.address().port;
+  const br = await chromium.launch(); const page = await br.newPage({ viewport: { width: 1400, height: 950 }, locale: 'cs-CZ' }); const errs = [];
+  page.on('pageerror', e => errs.push(String(e)));
+  await page.route(/cdnjs\.cloudflare\.com|fonts\.(googleapis|gstatic)/, r => { const k = Object.keys(MAP).find(k => r.request().url().includes(k)); return k ? r.fulfill({ path: MAP[k], contentType: 'application/javascript' }) : r.abort(); });
+  await page.goto(`http://localhost:${port}/index.html`); await page.waitForTimeout(300);
+  await page.click('#btnJr'); await page.waitForFunction(() => /Data CIS/.test(document.querySelector('#jrStatus').textContent), null, { timeout: 60000 });
+  const find = (q) => page.evaluate(async q => {
+    for (const [k, v] of Object.entries(q)) { const el = document.querySelector(k); if (el.type === 'checkbox') el.checked = v; else el.value = v; }
+    document.querySelector('#jrFind').click();
+    const r = window.__jrRes(); if (!r) return { err: document.querySelector('#jrStatus').textContent };
+    const s = l => ({ n: l.length, prime: l.filter(x => !x.cast).length, cast: l.filter(x => x.cast && !x.odb).length, odb: l.filter(x => x.odb).length, zm: l.filter(x => x.zm).length, odr: l.filter(x => x.zm === 'odr').length, nekazdy: l.filter(x => !x.jede.every(Boolean)).length });
+    return { tam: s(r.tam), zpet: r.zpet && s(r.zpet) };
+  }, q);
+  const base = { '#jrOd': 'Hradec Králové hl. n.', '#jrKam': 'Trutnov hl. n.', '#jrPres': '', '#jrDen': '2027-01-12', '#jrDenDo': '', '#jrCasOd': '', '#jrCasDo': '', '#jrVOd': '', '#jrVDo': '', '#jrZpet': true, '#jrCast': true, '#jrOdboc': true, '#jrStav': 'rocni' };
+  const out = [];
+  const Q = async (name, q) => { const r = await find({ ...base, ...q }); out.push(`${name}: ${JSON.stringify(r)}`); return r; };
+  let r = await Q('HK–Trutnov 12. 1. 2027 roční JŘ', {});
+  ok('HK–Trutnov: přímé vlaky', r.tam.prime >= 10, JSON.stringify(r.tam));
+  ok('HK–Trutnov: odbočující vlaky (Pardubice–Liberec, HK–Meziměstí)', r.tam.odb >= 5, `${r.tam.odb} odbočujících`);
+  const r0 = await Q('HK–Trutnov bez odbočujících', { '#jrOdboc': false });
+  ok('bez volby odbočujících jako dřív', r0.tam.odb === 0 && r0.tam.n === r.tam.n - r.tam.odb);
+  const ra = await Q('HK–Trutnov aktuální stav', { '#jrStav': 'aktualni' });
+  ok('aktuální stav najde vlaky', ra.tam.n > 0, JSON.stringify(ra.tam));
+  const rr = await Q('HK–Trutnov 11.–17. 1. 2027 (rozpětí)', { '#jrDenDo': '2027-01-17' });
+  ok('rozpětí dnů: víc vlaků než jeden den', rr.tam.n >= r.tam.n, `${rr.tam.n} vlaků, ${rr.tam.nekazdy} nejede každý den`);
+  ok('rozpětí dnů: vlaky jen v některé dny', rr.tam.nekazdy > 0);
+  await Q('Pardubice–HK 12. 1. 2027', { '#jrOd': 'Pardubice hl. n.', '#jrKam': 'Hradec Králové hl. n.', '#jrOdboc': false });
+  await Q('Praha hl. n.–Kolín 13. 12. 2026 roční vs. aktuální', { '#jrOd': 'Praha hl. n.', '#jrKam': 'Kolín', '#jrDen': '2026-12-13', '#jrOdboc': false });
+  await Q('Praha hl. n.–Kolín 13. 12. 2026 aktuální', { '#jrOd': 'Praha hl. n.', '#jrKam': 'Kolín', '#jrDen': '2026-12-13', '#jrOdboc': false, '#jrStav': 'aktualni' });
+  // vložení s výlukou Jaroměř – Česká Skalice, rozpětí týdne, jeden vlak jako NAD celá trasa
+  await find({ ...base, '#jrDenDo': '2027-01-17', '#jrVOd': 'Jaroměř', '#jrVDo': 'Česká Skalice', '#jrZpet': false, '#jrOdboc': false });
+  await page.selectOption('[data-jrm="tam:0"]', 'cela');
+  if (shots) await page.screenshot({ path: path.join(shots, 'predvyplneni-seznam.png') });
+  await page.click('#jrGo'); await page.waitForTimeout(400);
+  const P = await page.evaluate(() => JSON.parse(JSON.stringify(__vjr.P)));
+  const D = P.smery.length - 1, d = P.smery[D], bus = d.pasma.findIndex(b => b.typ === 'bus');
+  ok('pásma vlak – NAD – vlak', d.pasma.map(b => b.typ).join('-') === 'vlak-bus-vlak', d.pasma.map(b => b.typ).join('-'));
+  ok('NAD celá trasa: první vlak autobusem ve všech pásmech', d.sloupce[0].spoje.filter(Boolean).every(s => s.typ === 'bus'), d.sloupce[0].spoje.map(s => s?.typ).join(','));
+  const vl = d.sloupce.flatMap(c => c.spoje.filter(s => s?.typ === 'vlak'));
+  ok('linka vlaku z CIS JŘ', vl.some(s => s.linka), [...new Set(vl.map(s => s.linka))].join(' '));
+  ok('značky vlaku z CIS JŘ', vl.filter(s => s.znacky).length >= vl.length / 2, [...new Set(vl.map(s => s.znacky))].slice(0, 4).join(' | '));
+  ok('za stanici u zastávek NAD', d.pasma[bus].zastavky.every(z => z.za) && d.pasma[bus].stanice?.length === d.pasma[bus].zastavky.length);
+  out.push('značky dnů: ' + [...new Set(d.sloupce.flatMap(c => c.spoje.map(s => (s?.znacky || '').split(' ').filter(k => /^(prac|†|\d+)$/.test(k)).join(' '))))].join(' | ') + ' · vlastní: ' + JSON.stringify(P.meta.znacky || {}));
+  // náhradní zastávky: přejmenovat zastávku NAD → seznam pod tabulkou
+  await page.evaluate(bi => { const b = __vjr.P.smery[__vjr.P.smery.length - 1].pasma[bi]; b.zastavky[0].nazev = b.zastavky[0].za + ', žel. st.'; b.zastavky.splice(1, 1); }, bus);
+  const svg = await page.evaluate(() => __vjr.buildPages().join(''));
+  ok('seznam náhradních zastávek ve výstupu', svg.includes('Náhradní zastávky:') && svg.includes('není obsluhována'));
+  if (shots) {
+    const pages = await page.evaluate(() => __vjr.buildPages()), last = pages[pages.length - 1];
+    const pg = await br.newPage({ viewport: { width: 1240, height: 1754 } }); await pg.setContent(`<body style="margin:0">${last.replace(/width="[^"]*mm" height="[^"]*mm"/, 'width="1240" height="1754"')}</body>`);
+    await pg.screenshot({ path: path.join(shots, 'nahradni-zastavky.png') }); await pg.close();
+  }
+  // přenos značek a čísla do dalších pásem vlaku
+  await page.evaluate(() => { const c = __vjr.P.smery[__vjr.P.smery.length - 1].sloupce.find(c => c.spoje.filter(s => s?.typ === 'vlak').length === 2); window.__col = __vjr.P.smery[__vjr.P.smery.length - 1].sloupce.indexOf(c); });
+  const col = await page.evaluate(() => window.__col);
+  if (col >= 0) {
+    await page.evaluate(() => { document.querySelector('#jrDlg').close(); }); await page.evaluate(() => { __vjr.renderEditor?.(); });
+    const inp = page.locator(`[data-sp="${col}:0:linka"]`); await inp.fill('R99');
+    const P2 = await page.evaluate(() => JSON.parse(JSON.stringify(__vjr.P)));
+    ok('linka se přenese do dalšího pásma vlaku', P2.smery[P2.smery.length - 1].sloupce[col].spoje[2]?.linka === 'R99', P2.smery[P2.smery.length - 1].sloupce[col].spoje.map(s => s?.linka).join(','));
+    if (shots) { await page.locator(`[data-sp="${col}:0:linka"]`).scrollIntoViewIfNeeded(); await page.screenshot({ path: path.join(shots, 'linka-znacky.png') }); }
+  } else ok('linka se přenese do dalšího pásma vlaku', false, 'žádný vlak ve dvou pásmech');
+  ok('bez chyb v konzoli', !errs.length, errs.join(' | '));
+  await br.close(); srv.close();
+  for (const l of out) console.log(l);
+  console.log('');
+  for (const [s, n, i] of res) console.log(s, n, i);
+  console.log(`\nT-CIS: ${res.filter(r => r[0] === 'OK ').length} z ${res.length} OK`);
+  process.exit(res.every(r => r[0] === 'OK ') ? 0 : 1);
+})();
