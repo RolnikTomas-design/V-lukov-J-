@@ -13,10 +13,11 @@ Denní aktualizace dat (JŘ vlaků, zastávky) se sem nepíšou, jsou v historii
 ### Změněno
 - Editor: **záhlaví spoje** v pásmu je ve výchozím stavu sbalené – vidět je jen řádek *Číslo spoje*. Ostatní řádky (dopravce, vlak / bus, druh, linka, značky, tabule, smazat časy, barvy) se zobrazí tlačítkem **▸ celé záhlaví spoje** v záhlaví pásma; volba se pamatuje v prohlížeči (jako připnutí pásu karet).
 - Předvyplnění z JŘ vlaků: volba **„i vlaky, které na trasu přijíždějí nebo z ní odbočují“** je ve výchozím stavu vypnutá, uživatel ji zapíná vědomě.
+- Předvyplnění z JŘ vlaků: pole **Odkud, Kam, Přes a Výluka v úseku od / do** jsou širší (půl okna), aby byly čitelné i dlouhé názvy stanic (např. „Mosty u Jablunkova (Mosty koło Jabłonkowa)“); celý název se ukáže i v bublině nad polem. Okno je o něco širší a pole jsou přeskládaná.
 - Editor: volba typu pásma zkrácena na „vlak + NAD (smíšené)“ (dlouhý text roztahoval výběr v záhlaví pásma).
 
 ### Dotčené moduly
-- M4 Editor (`40-editor.js`, `src/app.html` – styl), M6 CIS JŘ (`80-cisjr.js`, `src/app.html` – výchozí stav zaškrtávátka)
+- M4 Editor (`40-editor.js`, `src/app.html` – styl), M6 CIS JŘ (`80-cisjr.js`, `src/app.html` – výchozí stav zaškrtávátka, rozložení polí okna předvyplnění)
 
 ### Testy (před = verze 1.3.0, po = 1.4.0)
 - Import 105 PDF: 105 z 105 beze změny; T-Výstup: 184 ze 184 stran beze změny.
