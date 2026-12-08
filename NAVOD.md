@@ -18,6 +18,10 @@ Po otevření je formulář vždy prázdný. Všechny hlavní akce jsou v lišt�
 8. **A4 / A3** přepíná formát výstupu.
 9. **Stáhnout PDF** vytvoří hotový výlukový jízdní řád k tisku a zveřejnění. Tlačítko **Tisk** vedle něj tiskne přímo z prohlížeče.
 
+Vedle formátu A4 / A3 je přepínač vzhledu **Auto / ☀ / ☾**: Auto se řídí nastavením počítače, ☀ je světlý a ☾ tmavý (noční) režim. Prohlížeč si volbu pamatuje. Náhled a PDF zůstávají vždy bílé, jak se tisknou. Pod nadpisem aplikace je číslo verze; když něco nefunguje, uveďte ho při nahlášení chyby (změny mezi verzemi jsou v [deníku změn](https://github.com/RolnikTomas-design/V-lukov-J-/blob/main/CHANGELOG.md)).
+
+![Lišta s přepínačem vzhledu a číslem verze](docs/navod/09-vzhled.png)
+
 ## 2. Import jízdního řádu dopravce
 
 Po výběru PDF se otevře okno, kde aplikace ukáže, co z PDF přečetla. Než data převezmete, zkontrolujte je.
@@ -48,7 +52,7 @@ Když podklad od dopravce nemáte, aplikace umí tabulku předvyplnit z celostá
 
 Každý sloupec je jeden spoj, každý řádek zastávka. Tabulka je rozdělená do pásem: modré pásmo je vlak, červené náhradní autobusová doprava. Náhled vpravo se překresluje hned po každé změně.
 
-Levá část se stanicemi zůstává při vodorovném posunu na místě, posouvají se jen sloupce spojů. Posuvník je pod tabulkou i nahoře pod tlačítkem **Smazat směr**; oba se pohybují spolu.
+Levá část se stanicemi zůstává při vodorovném posunu na místě, posouvají se jen sloupce spojů. Posuvník je pod tabulkou, nahoře pod tlačítkem **Smazat směr** a v záhlaví každého pásma. Dokud není spodní posuvník vidět, drží se další posuvník u spodního okraje okna. Všechny se pohybují spolu, takže při práci v pásmu ho nemusíte opouštět.
 
 ![Editor tabulky s nástroji](docs/navod/04-tabulka.png)
 
@@ -60,6 +64,15 @@ Levá část se stanicemi zůstává při vodorovném posunu na místě, posouva
 6. **▶⧉** zkopíruje spoj doprava. Kopii pak jen přepíšete (číslo, časy). Šipky ◀ ▶ spoj posunou, ✕ ho smaže.
 7. **Pásmo**: v rozbalovacím seznamu zvolíte vlak nebo náhradní autobusovou dopravu, tlačítkem **+ zastávka** přidáte řádek.
 8. **Vypsat na tabuli**: ANO znamená, že se spoj ukazuje na informační tabuli ve stanici. Ve výstupu se u něj vytiskne šedé kolečko.
+### Zastávky a časy v pásmu
+
+![Pásmo s posuvníkem, posunem zastávek a mazáním časů](docs/navod/08-pasma-zastavky.png)
+
+1. **Posuvník pásma** posouvá sloupce spojů stejně jako posuvník pod tabulkou.
+2. **▲ ▼** posune zastávku o řádek nahoru nebo dolů. Časy spojů se posunou se zastávkou.
+3. **+** vloží novou prázdnou zastávku hned pod tuto (tlačítko **+ zastávka** v záhlaví pásma ji přidá na konec). **✕** zastávku smaže.
+4. **smazat časy** smaže všechny časy spoje jen v tomto pásmu, číslo, druh a značky zůstanou. Klikněte dvakrát (první klik se zeptá „Opravdu smazat?“).
+
 > Zápis časů: `8:05` běžný čas · `x8:47` zastavuje na znamení · `|` projíždí. Značky spoje (kolo, vozík, bus…) vyberete klepnutím do řádku **Značky**.
 
 ## 5. Zastávky náhradní dopravy

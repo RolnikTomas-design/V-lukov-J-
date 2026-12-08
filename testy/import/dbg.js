@@ -1,0 +1,10 @@
+const { chromium } = require('playwright'); const fs=require('fs');
+const NM='/home/user/tools/node_modules/';
+const MAP={'pdf.js/3.11.174/pdf.min.js':NM+'pdfjs-dist/build/pdf.min.js','pdf.js/3.11.174/pdf.worker.min.js':NM+'pdfjs-dist/build/pdf.worker.min.js'};
+const [,,file,expr]=process.argv;
+(async()=>{const br=await chromium.launch();const page=await br.newPage();
+await page.route(/cdnjs|fonts\./,r=>{const k=Object.keys(MAP).find(k=>r.request().url().includes(k));return k?r.fulfill({path:MAP[k],contentType:'application/javascript'}):r.abort();});
+await page.goto('file:///home/user/work/app-test.html');
+const b64=fs.readFileSync(file).toString('base64');
+const out=await page.evaluate(async([b,expr])=>{const u=Uint8Array.from(atob(b),c=>c.charCodeAt(0));const pages=await __T.pdfPages(u.buffer);return eval(expr);},[b64,expr]);
+console.log(typeof out==='string'?out:JSON.stringify(out,null,0));await br.close();})();

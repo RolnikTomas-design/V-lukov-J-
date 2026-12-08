@@ -16,7 +16,7 @@ const median = a => { if (!a.length) return 0; const b = [...a].sort((x, y) => x
 const TIME_RE = /^[x×]?(?:[01]?\d|2[0-4])[:.][0-5]\d$/i; // jen platné časy 0:00–24:59 (ne „88:00“)
 const isTimeTok = s => TIME_RE.test(s) || s === '|';
 const NUM_RE = /^(\d{3,6})[¹²³⁴⁵⁶⁷⁸⁹⁰]*$/; // číslo spoje, případně s odkazem na poznámku („17552¹“)
-const COLLAB_RE = /^(tarifní|pásmo|zóna|km|vlak|spoj|číslo)$/i; // popisky sloupců vlevo v řádku s čísly spojů
+const COLLAB_RE = /^(tarifní|pásmo|zóna|km|vlak|vlaku|spoj|spoje|číslo)$/i; // popisky sloupců vlevo v řádku s čísly spojů
 const DRUH_RE = /^(Os|Sp|R|Rx|Ex|EC|IC|EN|NJ|RJ|rj|LE|AEx|SC|Bus|NAD|P|J|Z|L|S\d{1,2}|R\d{1,2}|U\d{1,2})$/;
 /* Symbolová písma v PDF dopravců: soukromé kódy znaků → kódy značek aplikace.
    Timetable = písmo ČD, SenaKJR = písmo KJŘ (kódy podle podkladu „Obecné poznámky KJŘ“). */
@@ -97,19 +97,21 @@ function pdfLines(toks) {
     l.toks.sort((a, b) => a.x - b.x);
     // slepí kousky slov rozdělené písmem („Neratovic e“, „Ž EL.ST.“) a časy psané s mezerou („9 06“)
     const out = [];
-    for (const t of l.toks) {
+    l.toks.forEach((t, ti) => {
       const p = out[out.length - 1], gap = p ? t.x - p.r : 99;
+      // dvě čísla na začátku řádku, za nimi název stanice a dál časy: jsou to dva sloupce km (KODIS „18 13 Polanka … 9:04“), ne čas
+      const word = out.length === 1 && /\p{L}{2,}/u.test(l.toks[ti + 1]?.s || '') && l.toks.slice(ti + 2).filter(x => TIME_RE.test(x.s) || x.s.startsWith("§")).length >= 2;
       if (p && !isSym(p) && !isSym(t) && gap < t.h * 0.12 && !TIME_RE.test(p.s) && !TIME_RE.test(t.s)) {
         p.s += t.s; p.r = t.r; p.c = (p.x + p.r) / 2;
         // „7“ „0“„3“ → po slepení „03“ zkusit ještě čas s předchozí hodinou
         const q = out[out.length - 2];
         if (q && /^\d{1,2}$/.test(q.s) && /^\d{2}$/.test(p.s) && p.x - q.r < p.h * 1.1 && TIME_RE.test(q.s + ':' + p.s)) { q.s += ':' + p.s; q.r = p.r; q.c = (q.x + q.r) / 2; out.pop(); }
-        continue;
+        return;
       }
-      if (p && /^\d$/.test(p.s) && /^\d[:.]\d{2}$/.test(t.s) && gap < t.h * 0.3 && TIME_RE.test(p.s + t.s)) { p.s += t.s; p.r = t.r; p.c = (p.x + p.r) / 2; continue; }
-      if (p && /^\d{1,2}$/.test(p.s) && /^\d{2}$/.test(t.s) && gap < t.h * 1.1 && TIME_RE.test(p.s + ':' + t.s)) { p.s += ':' + t.s; p.r = t.r; p.c = (p.x + p.r) / 2; continue; }
+      if (p && /^\d$/.test(p.s) && /^\d[:.]\d{2}$/.test(t.s) && gap < t.h * 0.3 && TIME_RE.test(p.s + t.s)) { p.s += t.s; p.r = t.r; p.c = (p.x + p.r) / 2; return; }
+      if (p && /^\d{1,2}$/.test(p.s) && /^\d{2}$/.test(t.s) && gap < t.h * 1.1 && !word && TIME_RE.test(p.s + ':' + t.s)) { p.s += ':' + t.s; p.r = t.r; p.c = (p.x + p.r) / 2; return; }
       out.push({ ...t });
-    }
+    });
     l.toks = out;
   }
   return { lines, hMed };
@@ -126,6 +128,10 @@ function pdfCleanName(s) {
     nm = nm.replace(/\s+[x×]$/u, () => { x = true; return ''; });        // … i za názvem
     nm = nm.replace(/^\d{3}(?:\s*,\s*\d{3})*(?:\s*\(\d{3}(?:\s*,\s*\d{3})*\))?\s+(?=\p{L})/u, ''); // tarifní zóna před názvem („052, 054 Žichovice“, „054 (069) Mokrosuky“)
     nm = nm.replace(/\s+Z[0-9PB]$/u, '');                                // zóna PID za názvem („Praha-Kbely ZB“)
+    nm = nm.replace(/^[x×]?[SRUVL]\d{1,3}\s+(?=\p{Lu})/u, '');        // linka před názvem („S41 Brno“, „xS41 Ivančice“ = expresní linka, „U13 Most“)
+    nm = nm.replace(/(\d)\s+[a-zA-Z]$/u, '$1');                          // písmeno za čísly linek („Benešov nad Ploučnicí 331, 4062 o“)
+    nm = nm.replace(/(\p{L})\d{3}(?:,\s*\d{3})*(?=\p{Lu})/u, '$1 ');       // čísla linek vlepená do názvu („Město127, 129, 134Albrechtice“)
+    nm = nm.replace(/(\p{L}\.)\d{3}$/u, '$1');                           // … nebo za ním („Krnov, žel. st.310“)
     if (nm === o) break;
   }
   const m = nm.match(/^(.*?\p{L}[^\d]*?)((?:\s+\(?\d[\d\s,()/]*)+)$/u);
@@ -215,8 +221,9 @@ function pdfTables(page) {
     { const lab = lines.filter(ln => ln.y < top && ln.y > prevBottom && ln.y > top - hMed * 14 && /^(km|vlak|autobus|bus|spoj|linka|č\.?)$/i.test(ln.toks.find(t => !isSym(t))?.s || '') || ln.y < top && ln.y > prevBottom && ln.y > top - hMed * 14 && /\b(vlak|autobus)\b/i.test(ln.toks.filter(t => t.r <= leftEdge).map(t => t.s).join(' '))); if (lab.length) {
         // čísla spojů bývají i nad popiskem („6904  6944“ nad řádkem „stanice / zastávka – vlak“)
         let y0 = lab[0].y; const pb0 = prevBottom;
-        for (const ln of lines.filter(l => l.y < lab[0].y && l.y > pb0 + hMed * 0.5 && l.y > lab[0].y - hMed * 4).reverse()) {
-          const right = ln.toks.filter(t => t.r > leftEdge && !isSym(t));
+        for (const ln of lines.filter(l => l.y < lab[0].y && l.y > pb0 + hMed * 0.5 && l.y > lab[0].y - hMed * 5).reverse()) {
+          const right = ln.toks.filter(t => t.r > leftEdge && !isSym(t)).map(t => ({ ...t, s: t.s.replace(/^\//, '') })); // „/Sp 3054“ = číslo vlaku v protisměru
+          if (!right.length && ln.toks.some(t => isSym(t) && t.r > leftEdge)) continue; // řádek jen se značkami (♿) mezi čísly spojů a popiskem
           if (right.length && right.every(t => NUM_RE.test(t.s) || DRUH_RE.test(t.s)) && right.some(t => NUM_RE.test(t.s)) && !ln.toks.some(t => t.r <= leftEdge && /\p{L}{3,}/u.test(t.s) && !COLLAB_RE.test(t.s))) y0 = ln.y; else break;
         }
         prevBottom = y0 - hMed * 0.3 - hMed * 1.5; // popisek leží až za předchozí tabulkou, záhlaví tedy začíná u něj
@@ -238,12 +245,17 @@ function pdfTables(page) {
     const symCols = ln => new Set(ln.toks.filter(t => isSym(t) && t.r > leftEdge).map(colOf).filter(j => j >= 0)).size;
     for (const ln of lines) {
       for (const t of ln.toks) {
-        if (t.r <= leftEdge) continue;
+        if (t.r <= leftEdge) { // druh vlaku těsně vlevo od prvního sloupce („Sp 3361“, KODIS)
+          const nx = ln.toks[ln.toks.indexOf(t) + 1];
+          if (DRUH_RE.test(t.s) && nx && nx.r > leftEdge && NUM_RE.test(nx.s) && nx.x - t.r < t.h * 1.5 && ln.y < top - 0.1 && ln.y >= Math.max(prevBottom + hMed * 1.5, top - hMed * 14)) { const jn = colOf(nx); if (jn >= 0) head[jn].druh ||= t.s; }
+          continue;
+        }
         if (zeYs.includes(ln.y) || doYs.includes(ln.y)) { // text zarovnaný vlevo v buňce: sloupec podle začátku slova
           const j = colOf({ c: t.x + colW * 0.45 }); if (j < 0 || isSym(t)) continue;
           txtAdd(head[j], zeYs.includes(ln.y) ? 'ze' : 'do', t.s); continue;
         }
         const j = colOf(t); if (j < 0) continue; const hd = head[j]; let m2;
+        { const k = ln.toks.indexOf(t), pv = ln.toks[k - 1]; if (/^\//.test(t.s) || (pv && /^\/\p{L}+$/u.test(pv.s) && NUM_RE.test(t.s))) continue; } // „/Sp 3054“: druhé číslo vlaku se nepřebírá
         if (ln.y >= top - 0.1 || ln.y < Math.max(prevBottom + hMed * 1.5, top - hMed * 14)) continue;
         if (isSym(t) && symCols(ln) < 2) continue; // osamocený symbol (např. tarif v nadpisu) není značka spoje
         if (isSym(t)) { const k = t.s.slice(1); if (k === 'bus') hd.typ = 'bus'; else if (k === 'vlak') hd.typ ||= 'vlak'; if ((KJR_GLYFY[k] || ZN_POPIS[k]) && !hd.zn.includes(k)) hd.zn.push(k); }
@@ -353,6 +365,11 @@ function pdfMeta(pages) {
     const cands = [...all.matchAll(/plat(?:n[ýáé]|í|nost)(?!\p{L})|(?<!\p{L})Od\s*:|(?<!\p{L})ve\s+dnech(?!\p{L})|potrvá\s+(?:až\s+)?do(?!\p{L})|(?<!\p{L})od\s+\d{1,2}\s*\.\s*(?:\d{1,2}\s*\.|[IVX]{1,4}\s*\.|\p{L}{4,})/giu)].map(x => x.index);
     const seg = p => cut(all.slice(p, p + 220).replace(/(?<!\p{L})(?:pond\s*ě\s*lí|úterý|střed[ay]|č\s*tvrt(?:ek|ka)|pát(?:ek|ku)|sobot[ay]|neděl[ei])(?!\p{L}),?/giu, ' '));
     for (const pass of [1, 2]) { for (const p of cands) { const t = seg(p); if ((pass === 1) !== /\b20\d{2}\b/.test(t)) continue; const w = romanMonths(t); v = pdfValidity(w, 60); if (v && /^\S*(?:\s+až)?\s+do\s+\d/i.test(w) && !/(?<!\p{L})od(?!\p{L})/iu.test(w)) v = { od: '', do: v.do }; if (v) { i = p; break; } } if (v) break; }
+  }
+  // JŘ po dnech: každá strana má v nadpisu jiné datum („Výlukový jízdní řád 01.12.2026“, „… 03. – 04.12. + 07. – 11.12.2026“) → platnost od prvního do posledního dne
+  if (v && heads.length > 1) {
+    const ds = heads.map(h => { const s = all.slice(h, h + 70).replace(/^výlukov[ýé]\s+jízdní\s+řád\s*/i, ''); return /^\d/.test(s) ? pdfValidity(cut(s.slice(0, 50))) : null; }).filter(Boolean);
+    if (new Set(ds.map(x => x.od + x.do)).size > 1 && ds.some(x => x.od === v.od)) v = { od: ds.map(x => x.od).sort()[0], do: ds.map(x => x.do).sort().pop() };
   }
   if (i < 0) i = plats.find(p => heads.some(h => p > h && p - h < 120)) ?? plats[0] ?? -1;
   // čas výluky: „od 8:00 do 16:00“, „v době 17:15 – 05:15“, „16.00 hod“

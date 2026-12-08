@@ -10,7 +10,7 @@ async function saveFile(filename, data, mime) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); return true;
 }
 const slug = s => norm(s).replace(/ /g, '-') || 'vyluka';
-$('#btnSave').onclick = () => saveFile(`vyluka-${slug(P.meta.trasa)}.json`, JSON.stringify(P, null, 1), 'application/json');
+$('#btnSave').onclick = () => { P.meta.verzeAplikace = VERZE; saveFile(`vyluka-${slug(P.meta.trasa)}.json`, JSON.stringify(P, null, 1), 'application/json'); };
 $('#btnTpl').onclick = () => {
   const d = dir();
   const tpl = { ...d, sloupce: [{ id: 'x', ze: '', do: '', spoje: d.pasma.map(b => ({ typ: b.typ, druh: '', cislo: '', dopravce: '', znacky: b.typ === 'bus' ? 'bus' : '', barva: '', casy: {} })) }] };
