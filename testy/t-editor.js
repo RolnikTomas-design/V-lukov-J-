@@ -22,6 +22,13 @@ const res = []; const ok = (name, cond, info = '') => { res.push([cond ? 'OK ' :
   await page.click('#btnDemo'); await page.click('#btnDemo'); await page.waitForTimeout(200);
   let p = await P(); const d0 = p.smery[0];
   ok('ukázka načtena', d0.sloupce.length > 3 && d0.pasma.length >= 2, `${d0.sloupce.length} spojů, ${d0.pasma.length} pásem`);
+  // 2b záhlaví spoje: ve výchozím stavu jen řádek s číslem spoje, rozbalení se pamatuje
+  const viditelnych = () => page.evaluate(() => [...document.querySelectorAll('#ed tr.attr')].filter(r => r.offsetParent).length);
+  const v0 = await viditelnych();
+  ok('záhlaví spoje sbalené: jen číslo spoje', v0 === d0.pasma.length, `${v0} viditelných řádků záhlaví, pásem ${d0.pasma.length}`);
+  await page.click('[data-zahl] >> nth=0'); const v1 = await viditelnych();
+  ok('záhlaví spoje rozbalené', v1 > v0 * 5, `${v1} řádků`);
+  ok('rozbalení se pamatuje', await page.evaluate(() => localStorage.getItem('vjr-zahlavi') === '1'));
   // 3 posun zastávky dolů a zpět, časy jdou se zastávkou
   const z0 = d0.pasma[0].zastavky[0], z1 = d0.pasma[0].zastavky[1];
   await page.click('[data-mvst="0:0:1"]'); p = await P();

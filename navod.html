@@ -83,7 +83,7 @@ footer{padding:26px 0 40px;color:var(--muted);font-size:14px}
 <section id="predvyplnit">
   <h2>3. Předvyplnit z jízdního řádu vlaků</h2>
   <p>Když podklad od dopravce nemáte, aplikace umí tabulku předvyplnit z celostátních dat vlaků (CIS JŘ). Otevřete ji tlačítkem <b>Předvyplnit z JŘ vlaků…</b> v sekci Tabulka.</p>
-  <figure><img src="docs/navod/03-predvyplnit.png" alt="Okno Předvyplnit z jízdního řádu vlaků" width="1802" height="1576"></figure>
+  <figure><img src="docs/navod/03-predvyplnit.png" alt="Okno Předvyplnit z jízdního řádu vlaků" width="2080" height="1600"></figure>
   <ol class="k">
     <li><b class="n">1</b><span><b>Odkud</b>: první stanice úseku.</span></li>
     <li><b class="n">2</b><span><b>Kam</b>: poslední stanice úseku.</span></li>
@@ -92,7 +92,7 @@ footer{padding:26px 0 40px;color:var(--muted);font-size:14px}
     <li><b class="n">5</b><span><b>Stav jízdního řádu</b>: <b>roční JŘ</b> (výchozí) = jízdní řád od změny JŘ bez pozdějších změn; <b>aktuální stav</b> = se všemi zveřejněnými změnami, tedy bez vlaků odřeknutých kvůli jiným výlukám. V ročním JŘ je takový vlak v seznamu označený.</span></li>
     <li><b class="n">6</b><span><b>Odjezd od / do</b> (nepovinné): omezí vlaky na část dne.</span></li>
     <li><b class="n">7</b><span><b>Výluka v úseku od / do</b>: tabulka se sama rozdělí na pásma vlak – náhradní autobusová doprava – vlak.</span></li>
-    <li><b class="n">8</b><span><b>Najít vlaky</b>: ukáže seznam. Zaškrtávátko „i vlaky, které na trasu přijíždějí nebo z ní odbočují“ přidá vlaky jiných tratí, které po trase jedou aspoň mezi dvěma zastávkami (v seznamu jsou označené). Vlaky, které nechcete, odškrtněte.</span></li>
+    <li><b class="n">8</b><span><b>Najít vlaky</b>: ukáže seznam. Zaškrtávátko „i vlaky, které na trasu přijíždějí nebo z ní odbočují“ přidá vlaky jiných tratí, které po trase jedou aspoň mezi dvěma zastávkami (v seznamu jsou označené). Ve výchozím stavu je vypnuté, zapněte ho, jen když takové vlaky opravdu chcete. Vlaky, které nechcete, odškrtněte.</span></li>
     <li><b class="n">9</b><span><b>Vložit jako</b>: u každého vlaku: <b>vlak, ve výluce NAD</b> (běžně), <b>NAD celá trasa</b> (autobus ve všech pásmech) nebo <b>jen vlak</b> (v pásmu NAD bez spoje).</span></li>
     <li><b class="n">10</b><span><b>Vložit do projektu</b>: vyplní tabulku včetně linky (R10, V4 …) a značek vlaku (1.2., vozík, kolo …) ve všech pásmech, při zaškrtnutí „Vyplnit i směr ZPĚT“ i opačný směr. Časy autobusů NAD pak doplníte ručně.</span></li>
     <li><b class="n">11</b><span><b>Poznámky k vlakům z CIS JŘ</b> (zaškrtávátko vedle „Vyplnit i směr ZPĚT“, zapnuté): omezení a podmínky jízdy z jízdního řádu (např. „nástup a výstup pouze u prvního vozu“, „v úseku Kadaň – Poláky … autobusová linka 415“, „neplatí tarif PID“) se vloží jako značka 90, 91 … s textem ve vysvětlivkách, jen v úseku, kde platí. Poznámka s vlastním kalendářem se vloží, jen když platí v zadané dny. Počet poznámek je u vlaku v seznamu, text se ukáže po najetí myší.</span></li>
@@ -104,6 +104,8 @@ footer{padding:26px 0 40px;color:var(--muted);font-size:14px}
   <p>Každý sloupec je jeden spoj, každý řádek zastávka. Tabulka je rozdělená do pásem: modré pásmo je vlak, červené náhradní autobusová doprava. Náhled vpravo se překresluje hned po každé změně.</p>
   <p>Levá část se stanicemi zůstává při vodorovném posunu na místě, posouvají se jen sloupce spojů. Posuvník je pod tabulkou, nahoře pod tlačítkem <b>Smazat směr</b> a v záhlaví každého pásma. Dokud není spodní posuvník vidět, drží se další posuvník u spodního okraje okna. Všechny se pohybují spolu, takže při práci v pásmu ho nemusíte opouštět.</p>
   <figure><img src="docs/navod/04-tabulka.png" alt="Editor tabulky s nástroji" width="1651" height="1826"></figure>
+  <p><b>Záhlaví spoje</b>: v každém pásmu je ve výchozím stavu vidět jen řádek <b>Číslo spoje</b>. Ostatní řádky záhlaví (dopravce, vlak / bus, druh, linka, značky, tabule, smazat časy, barvy) zobrazíte tlačítkem <b>▸ celé záhlaví spoje</b> v záhlaví pásma a skryjete tlačítkem <b>▾ skrýt záhlaví spoje</b>. Aplikace si volbu pamatuje i po zavření (podobně jako připnutí pásu karet).</p>
+  <figure><img src="docs/navod/14-zahlavi-spoje.png" alt="Tlačítko celé záhlaví spoje" width="1358" height="660"></figure>
   <ol class="k">
     <li><b class="n">1</b><span><b>Směr TAM / ZPĚT</b>: záložky směrů. Směr ZPĚT přebírá zastávky v obráceném pořadí.</span></li>
     <li><b class="n">2</b><span><b>Předvyplnit z JŘ vlaků…</b> (viz bod 3 návodu).</span></li>
@@ -135,7 +137,7 @@ footer{padding:26px 0 40px;color:var(--muted);font-size:14px}
   </ol>
   <figure><img src="docs/navod/12-nahradni-vystup.png" alt="Seznam náhradních zastávek ve výstupu" width="1145" height="110"></figure>
   <h3>Smíšené pásmo: vlak i NAD v jednom řádku</h3>
-  <p>Když část vlaků jede a část je nahrazena autobusy po stejné trase, nemusíte zakládat zvláštní pásmo NAD. V záhlaví pásma zvolte typ <b>vlak i NAD v jednom řádku (smíšené)</b> a u autobusových spojů nastavte v řádku <b>Vlak / bus</b> hodnotu <i>bus</i>. Časy vlaků se tisknou černě, časy NAD červeně a u stanice, kde v řádku zastavuje i NAD, se vytiskne malý červený autobus.</p>
+  <p>Když část vlaků jede a část je nahrazena autobusy po stejné trase, nemusíte zakládat zvláštní pásmo NAD. V záhlaví pásma zvolte typ <b>vlak + NAD (smíšené)</b> a u autobusových spojů nastavte v řádku <b>Vlak / bus</b> hodnotu <i>bus</i>. Časy vlaků se tisknou černě, časy NAD červeně a u stanice, kde v řádku zastavuje i NAD, se vytiskne malý červený autobus.</p>
   <figure><img src="docs/navod/13-smisene-pasmo.png" alt="Smíšené pásmo ve výstupu" width="1200" height="380"></figure>
 </section>
 

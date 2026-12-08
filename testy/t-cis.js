@@ -25,6 +25,7 @@ const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.spl
     return { tam: s(r.tam), zpet: r.zpet && s(r.zpet) };
   }, q);
   const base = { '#jrOd': 'Hradec Králové hl. n.', '#jrKam': 'Trutnov hl. n.', '#jrPres': '', '#jrDen': '2027-01-12', '#jrDenDo': '', '#jrCasOd': '', '#jrCasDo': '', '#jrVOd': '', '#jrVDo': '', '#jrZpet': true, '#jrCast': true, '#jrOdboc': true, '#jrStav': 'rocni' };
+  ok('odbočující vlaky ve výchozím stavu vypnuté', await page.evaluate(() => !document.querySelector('#jrOdboc').checked));
   const out = [];
   const Q = async (name, q) => { const r = await find({ ...base, ...q }); out.push(`${name}: ${JSON.stringify(r)}`); return r; };
   let r = await Q('HK–Trutnov 12. 1. 2027 roční JŘ', {});
@@ -68,6 +69,7 @@ const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.spl
   const col = await page.evaluate(() => window.__col);
   if (col >= 0) {
     await page.evaluate(() => { document.querySelector('#jrDlg').close(); }); await page.evaluate(() => { __vjr.renderEditor?.(); });
+    if (!(await page.evaluate(() => document.querySelector('#ed').classList.contains('zahl')))) await page.click('[data-zahl] >> nth=0'); // rozbalit záhlaví spoje
     const inp = page.locator(`[data-sp="${col}:0:linka"]`); await inp.fill('R99');
     const P2 = await page.evaluate(() => JSON.parse(JSON.stringify(__vjr.P)));
     ok('linka se přenese do dalšího pásma vlaku', P2.smery[P2.smery.length - 1].sloupce[col].spoje[2]?.linka === 'R99', P2.smery[P2.smery.length - 1].sloupce[col].spoje.map(s => s?.linka).join(','));

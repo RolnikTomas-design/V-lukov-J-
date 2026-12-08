@@ -1,3 +1,5 @@
+/* Záhlaví spoje v pásmu: ve výchozím stavu jen řádek s číslem spoje, ostatní řádky po rozbalení (pamatuje se jako připnutí pásu karet) */
+let ED_ZAHL = false; try { ED_ZAHL = localStorage.getItem('vjr-zahlavi') === '1'; } catch (e) { }
 /* ============ Editor tabulky ============ */
 function dirLabel(d, i) { if (i === 0) return 'Směr TAM'; if (d.zrcadlo || (i === 1 && P.smery.length === 2)) return 'Směr ZPĚT'; return 'Směr ' + (i + 1); }
 function renderTabs() {
@@ -26,8 +28,8 @@ function renderEditor() {
   let h = `<tr><th colspan="3" class="stk stkend"><div class="nm"><span class="dirlab">Směr</span><input type="text" data-dirtrat value="${esc(d.trat || '')}" placeholder="č. tratě" title="Číslo tratě v nadpisu tabulky (nepovinné)" style="width:70px;border-right:1px dashed var(--line)"><input type="text" data-dirname value="${esc(d.nazev)}" placeholder="${esc(headingText(d) || 'odkud - kam')}" title="Směr = nadpis tabulky „odkud - kam“. Prázdné = první a poslední stanice."><input type="text" data-dirlinky value="${esc(d.linky || '')}" placeholder="linky (nepovinné)" title="Linky za směrem, tisknou se netučně v závorce, např. S5 Praha – Kladno, R45" style="width:150px;border-left:1px dashed var(--line)"></div></th>${d.sloupce.map((c, j) => `<th><div class="ops"><button class="small" data-mv="${j}:-1" title="Posunout vlevo">◀</button><button class="small" data-mv="${j}:1" title="Posunout vpravo">▶</button><button class="small" data-dup="${j}:0" title="Kopírovat spoj vlevo (vznikne kopie, kterou přepíšete)">⧉◀</button><button class="small" data-dup="${j}:1" title="Kopírovat spoj vpravo (vznikne kopie, kterou přepíšete)">▶⧉</button><button class="small danger" data-delcol="${j}" title="Smazat sloupec">✕</button></div></th>`).join('')}</tr>`;
   h += `<tr class="chain"><th colspan="3" class="stk stkend">Ze stanice (výchozí stanice spoje)</th>${d.sloupce.map((c, j) => `<td><input type="text" data-chain="${j}:ze" value="${esc(c.ze)}"></td>`).join('')}</tr>`;
   d.pasma.forEach((b, bi) => {
-    h += `<tr class="band ${b.typ}"><th colspan="${3 + n}" class="bandth"><div class="bandin">Pásmo ${bi + 1}: <select data-btyp="${bi}" style="width:auto;display:inline-block;padding:2px 4px"><option value="vlak" ${b.typ === 'vlak' && !b.smis ? 'selected' : ''}>vlak</option><option value="bus" ${b.typ === 'bus' ? 'selected' : ''}>náhradní autobusová doprava</option><option value="smis" ${b.typ === 'vlak' && b.smis ? 'selected' : ''}>vlak i NAD v jednom řádku (smíšené)</option></select> <label style="display:inline;color:inherit">trať č. <input type="text" data-btrat="${bi}" value="${esc(b.trat || '')}" style="width:70px;display:inline-block;padding:2px 4px"></label> <button class="small" data-addst="${bi}">+ zastávka</button> <button class="small danger" data-delband="${bi}">smazat pásmo</button></div>${n ? '<div class="hbar" title="Posuvník spojů (posouvá celou tabulkou)"><div></div></div>' : ''}</th></tr>`;
-    const attr = (label, f, cell) => `<tr class="attr"><th colspan="3" class="stk stkend">${label}</th>${d.sloupce.map((c, j) => { const s = c.spoje[bi]; return `<td>${cell(s, j)}</td>`; }).join('')}</tr>`;
+    h += `<tr class="band ${b.typ}"><th colspan="${3 + n}" class="bandth"><div class="bandin">Pásmo ${bi + 1}: <select data-btyp="${bi}" style="width:auto;display:inline-block;padding:2px 4px"><option value="vlak" ${b.typ === 'vlak' && !b.smis ? 'selected' : ''}>vlak</option><option value="bus" ${b.typ === 'bus' ? 'selected' : ''}>náhradní autobusová doprava</option><option value="smis" ${b.typ === 'vlak' && b.smis ? 'selected' : ''} title="Vlak i NAD v jednom řádku">vlak + NAD (smíšené)</option></select> <label style="display:inline;color:inherit">trať č. <input type="text" data-btrat="${bi}" value="${esc(b.trat || '')}" style="width:70px;display:inline-block;padding:2px 4px"></label> <button class="small" data-zahl title="Záhlaví spoje: ve výchozím stavu je vidět jen číslo spoje, ostatní řádky (dopravce, druh, linka, značky, barvy…) se zobrazí po rozbalení. Volba se pamatuje." aria-expanded="${ED_ZAHL}">${ED_ZAHL ? '▾ skrýt záhlaví spoje' : '▸ celé záhlaví spoje'}</button> <button class="small" data-addst="${bi}">+ zastávka</button> <button class="small danger" data-delband="${bi}">smazat pásmo</button></div>${n ? '<div class="hbar" title="Posuvník spojů (posouvá celou tabulkou)"><div></div></div>' : ''}</th></tr>`;
+    const attr = (label, f, cell) => `<tr class="attr${f === 'cislo' ? '' : ' x'}"><th colspan="3" class="stk stkend">${label}</th>${d.sloupce.map((c, j) => { const s = c.spoje[bi]; return `<td>${cell(s, j)}</td>`; }).join('')}</tr>`;
     h += attr('Dopravce', 'dopravce', (s, j) => `<select data-sp="${j}:${bi}:dopravce"><option value="">—</option>${carOpts(s?.dopravce)}</select>`);
     h += attr('Vlak / bus', 'typ', (s, j) => `<select data-sp="${j}:${bi}:typ"><option value="">—</option><option ${s?.typ === 'vlak' ? 'selected' : ''} value="vlak">vlak</option><option ${s?.typ === 'bus' ? 'selected' : ''} value="bus">bus</option></select>`);
     const druhLabel = b.typ === 'bus' ? 'Označení spoje (volí dopravce)' : 'Druh (Os, Sp, R, …)';
@@ -43,7 +45,7 @@ function renderEditor() {
     });
   });
   h += `<tr class="chain"><th colspan="3" class="stk stkend">Do stanice (cílová stanice spoje)</th>${d.sloupce.map((c, j) => `<td><input type="text" data-chain="${j}:do" value="${esc(c.do)}"></td>`).join('')}</tr>`;
-  $('#ed').innerHTML = h;
+  $('#ed').innerHTML = h; $('#ed').classList.toggle('zahl', ED_ZAHL);
   edLayout();
 }
 // Ukotvení stanic: odsazení 2. a 3. sloupce podle skutečné šířky; horní posuvník kopíruje spodní
@@ -106,6 +108,7 @@ $('#ed').addEventListener('change', e => {
   else if (t.type === 'checkbox' || t.tagName === 'SELECT' || t.type === 'color') renderPreview();
 });
 $('#ed').addEventListener('click', e => {
+  if (e.target.closest('[data-zahl]')) { ED_ZAHL = !ED_ZAHL; try { localStorage.setItem('vjr-zahlavi', ED_ZAHL ? '1' : '0'); } catch (x) { } renderEditor(); return; }
   const t = e.target.closest('button'); if (!t) return; const d = dir();
   if (t.dataset.delcol) { d.sloupce.splice(+t.dataset.delcol, 1); }
   else if (t.dataset.dup) { const [j, k] = t.dataset.dup.split(':').map(Number); const c = JSON.parse(JSON.stringify(d.sloupce[j])); c.id = uid('c'); d.sloupce.splice(j + k, 0, c); msg('Spoj zkopírován ' + (k ? 'vpravo' : 'vlevo') + '. Přepište číslo a časy kopie.'); }

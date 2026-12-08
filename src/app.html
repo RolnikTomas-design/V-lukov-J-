@@ -38,11 +38,16 @@ table.ed td.nm>.nm{display:flex;align-items:center}
 table.ed .dirlab{padding:0 6px;font-weight:600}
 table.ed .zn{display:flex;min-width:96px}
 table.ed .zn button{border:0;border-left:1px solid var(--line);border-radius:0;min-height:26px;padding:0 6px}
-#jrDlg{width:min(900px,96vw);max-height:92vh;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);padding:16px}
+#jrDlg{width:min(1040px,96vw);max-height:92vh;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);padding:16px}
 #jrDlg::backdrop{background:rgba(0,0,0,.45)}
 #jrDlg .dlghead{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
 #jrDlg h2{margin:0}
-#jrDlg .jrf{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0}
+#jrDlg .jrf{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px;margin:10px 0}
+#jrDlg .jrf>div{grid-column:span 3}
+#jrDlg .jrf>.jrst{grid-column:span 6}
+#jrDlg .jrf>.jrstav{grid-column:span 4}
+#jrDlg .jrf>.jrbtn{grid-column:span 2}
+@media (max-width:640px){#jrDlg .jrf{grid-template-columns:1fr}#jrDlg .jrf>div{grid-column:auto!important}}
 #jrList table{border-collapse:collapse;width:100%;font-size:13px}
 #jrList td,#jrList th{border-bottom:1px solid var(--line);padding:3px 6px;text-align:left}
 #jrList td.t{font-variant-numeric:tabular-nums}
@@ -128,6 +133,7 @@ table.ed th{background:var(--panel);font-weight:600;padding:4px 6px;text-align:l
 table.ed tr.band th{background:var(--ink);color:var(--bg);padding:6px 8px}
 table.ed tr.band.bus th{background:var(--red)}
 table.ed tr.attr td:first-child,table.ed tr.attr th{color:var(--muted);font-weight:500}
+table.ed:not(.zahl) tr.attr.x{display:none}
 table.ed tr.chain th{background:light-dark(#e8ebf0,#1d2a3c)}
 table.ed tr.busstop .nm input{color:var(--red)}
 table.ed tr.busstop .nm input.za{width:120px;border-left:1px dashed var(--line);color:var(--muted)}
@@ -224,19 +230,19 @@ table.ed input[type=color]{width:100%;height:26px;padding:0 2px}
   <div class="dlghead"><h2>Předvyplnit z jízdního řádu vlaků</h2><div class="btns"><button id="jrCancel">Zrušit</button><button id="jrGo" class="primary" disabled>Vložit do projektu</button></div></div>
   <p class="note">Zadejte úsek a den (nebo rozpětí dnů). Aplikace najde všechny vlaky, které v zadané dny jedou ze stanice Odkud do stanice Kam, a vyplní jejich čísla, druhy, dopravce, zastávky a časy. Vyplníte-li úsek výluky, tabulka se rozdělí na pásma vlak – náhradní autobusová doprava – vlak; jinak úsek NAD označíte v tabulce sami.</p>
   <div class="jrf">
-    <div><label for="jrOd">Odkud</label><input id="jrOd" type="text" list="jrStanice" autocomplete="off" placeholder="stanice"></div>
-    <div><label for="jrKam">Kam</label><input id="jrKam" type="text" list="jrStanice" autocomplete="off" placeholder="stanice"></div>
-    <div><label for="jrPres">Přes (nepovinné)</label><input id="jrPres" type="text" list="jrStanice" autocomplete="off" placeholder="stanice"></div>
+    <div class="jrst"><label for="jrOd">Odkud</label><input id="jrOd" type="text" list="jrStanice" autocomplete="off" placeholder="stanice"></div>
+    <div class="jrst"><label for="jrKam">Kam</label><input id="jrKam" type="text" list="jrStanice" autocomplete="off" placeholder="stanice"></div>
+    <div class="jrst"><label for="jrPres">Přes (nepovinné)</label><input id="jrPres" type="text" list="jrStanice" autocomplete="off" placeholder="stanice"></div>
     <div><label for="jrDen">Datum od (povinné)</label><input id="jrDen" type="date"></div>
     <div><label for="jrDenDo">Datum do (nepovinné)</label><input id="jrDenDo" type="date" title="Rozpětí nejvýše 62 dnů. Vlaky, které nejedou každý den, dostanou značku dnů provozu."></div>
-    <div><label for="jrStav">Stav jízdního řádu</label><select id="jrStav" title="Roční JŘ = jízdní řád platný od změny JŘ bez pozdějších změn. Aktuální stav = včetně všech zveřejněných změn (i výluk, kdy jsou vlaky odřeknuté)."><option value="rocni" selected>roční JŘ</option><option value="aktualni">aktuální stav</option></select></div>
+    <div class="jrst"><label for="jrVOd">Výluka v úseku od (nepovinné)</label><input id="jrVOd" type="text" list="jrStanice" autocomplete="off" placeholder="stanice"></div>
+    <div class="jrst"><label for="jrVDo">Výluka v úseku do (nepovinné)</label><input id="jrVDo" type="text" list="jrStanice" autocomplete="off" placeholder="stanice"></div>
+    <div class="jrstav"><label for="jrStav">Stav jízdního řádu</label><select id="jrStav" title="Roční JŘ = jízdní řád platný od změny JŘ bez pozdějších změn. Aktuální stav = včetně všech zveřejněných změn (i výluk, kdy jsou vlaky odřeknuté)."><option value="rocni" selected>roční JŘ</option><option value="aktualni">aktuální stav</option></select></div>
     <div><label for="jrCasOd">Odjezd od (nepovinné)</label><input id="jrCasOd" type="time"></div>
     <div><label for="jrCasDo">Odjezd do (nepovinné)</label><input id="jrCasDo" type="time"></div>
-    <div><label for="jrVOd">Výluka v úseku od (nepovinné)</label><input id="jrVOd" type="text" list="jrStanice" autocomplete="off" placeholder="stanice"></div>
-    <div><label for="jrVDo">Výluka v úseku do (nepovinné)</label><input id="jrVDo" type="text" list="jrStanice" autocomplete="off" placeholder="stanice"></div>
-    <div><label>&nbsp;</label><button id="jrFind" class="primary">Najít vlaky</button></div>
+    <div class="jrbtn"><label>&nbsp;</label><button id="jrFind" class="primary">Najít vlaky</button></div>
   </div>
-  <p class="note"><label style="display:inline"><input id="jrZpet" type="checkbox" checked> Vyplnit i směr ZPĚT (Kam → Odkud)</label> · <label style="display:inline"><input id="jrCast" type="checkbox" checked> Zahrnout i vlaky, které jedou jen po části úseku</label> · <label style="display:inline"><input id="jrOdboc" type="checkbox" checked> i vlaky, které na trasu přijíždějí nebo z ní odbočují (jiná čísla tratí)</label> · <label style="display:inline"><input id="jrPozn" type="checkbox" checked> Poznámky k vlakům z CIS JŘ (omezení jízdy, tarif, nástup) převzít jako vysvětlivky</label></p>
+  <p class="note"><label style="display:inline"><input id="jrZpet" type="checkbox" checked> Vyplnit i směr ZPĚT (Kam → Odkud)</label> · <label style="display:inline"><input id="jrCast" type="checkbox" checked> Zahrnout i vlaky, které jedou jen po části úseku</label> · <label style="display:inline"><input id="jrOdboc" type="checkbox"> i vlaky, které na trasu přijíždějí nebo z ní odbočují (jiná čísla tratí)</label> · <label style="display:inline"><input id="jrPozn" type="checkbox" checked> Poznámky k vlakům z CIS JŘ (omezení jízdy, tarif, nástup) převzít jako vysvětlivky</label></p>
   <p class="note" id="jrStatus"></p>
   <div id="jrList"></div>
   <datalist id="jrStanice"></datalist>
