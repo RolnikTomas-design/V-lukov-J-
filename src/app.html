@@ -128,6 +128,7 @@ table.ed th{background:var(--panel);font-weight:600;padding:4px 6px;text-align:l
 table.ed tr.band th{background:var(--ink);color:var(--bg);padding:6px 8px}
 table.ed tr.band.bus th{background:var(--red)}
 table.ed tr.attr td:first-child,table.ed tr.attr th{color:var(--muted);font-weight:500}
+table.ed:not(.zahl) tr.attr.x{display:none}
 table.ed tr.chain th{background:light-dark(#e8ebf0,#1d2a3c)}
 table.ed tr.busstop .nm input{color:var(--red)}
 table.ed tr.busstop .nm input.za{width:120px;border-left:1px dashed var(--line);color:var(--muted)}
@@ -236,7 +237,7 @@ table.ed input[type=color]{width:100%;height:26px;padding:0 2px}
     <div><label for="jrVDo">Výluka v úseku do (nepovinné)</label><input id="jrVDo" type="text" list="jrStanice" autocomplete="off" placeholder="stanice"></div>
     <div><label>&nbsp;</label><button id="jrFind" class="primary">Najít vlaky</button></div>
   </div>
-  <p class="note"><label style="display:inline"><input id="jrZpet" type="checkbox" checked> Vyplnit i směr ZPĚT (Kam → Odkud)</label> · <label style="display:inline"><input id="jrCast" type="checkbox" checked> Zahrnout i vlaky, které jedou jen po části úseku</label> · <label style="display:inline"><input id="jrOdboc" type="checkbox" checked> i vlaky, které na trasu přijíždějí nebo z ní odbočují (jiná čísla tratí)</label> · <label style="display:inline"><input id="jrPozn" type="checkbox" checked> Poznámky k vlakům z CIS JŘ (omezení jízdy, tarif, nástup) převzít jako vysvětlivky</label></p>
+  <p class="note"><label style="display:inline"><input id="jrZpet" type="checkbox" checked> Vyplnit i směr ZPĚT (Kam → Odkud)</label> · <label style="display:inline"><input id="jrCast" type="checkbox" checked> Zahrnout i vlaky, které jedou jen po části úseku</label> · <label style="display:inline"><input id="jrOdboc" type="checkbox"> i vlaky, které na trasu přijíždějí nebo z ní odbočují (jiná čísla tratí)</label> · <label style="display:inline"><input id="jrPozn" type="checkbox" checked> Poznámky k vlakům z CIS JŘ (omezení jízdy, tarif, nástup) převzít jako vysvětlivky</label></p>
   <p class="note" id="jrStatus"></p>
   <div id="jrList"></div>
   <datalist id="jrStanice"></datalist>

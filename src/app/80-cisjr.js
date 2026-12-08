@@ -236,7 +236,7 @@ $('#btnJr').onclick = async () => {
 $('#jrCancel').onclick = () => { $('#jrDlg').close(); };
 /* Vynulování okna předvyplnění (při „Vynulovat formulář“) */
 function jrReset() {
-  $('#jrStav').value = 'rocni'; $('#jrOdboc').checked = true; $('#jrPozn').checked = true;
+  $('#jrStav').value = 'rocni'; $('#jrOdboc').checked = false; $('#jrPozn').checked = true;
   for (const id of ['#jrOd', '#jrKam', '#jrPres', '#jrDen', '#jrDenDo', '#jrCasOd', '#jrCasDo', '#jrVOd', '#jrVDo']) $(id).value = '';
   $('#jrZpet').checked = true; $('#jrCast').checked = true;
   JR_RES = null; jrRender(); $('#jrStatus').textContent = '';
