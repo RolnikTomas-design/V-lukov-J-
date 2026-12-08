@@ -1,0 +1,487 @@
+  2.17        Linky                                                                              25
+  2.18        IDS                                                                                35
+    2.17 Linky
+Kód                Zkratka              Značka           Název
+1                  Ex1                  Ex1              Praha – Ostrava – Návsí / Opava
+2                  Ex2                  Ex2              Praha – Olomouc – Vsetín – Horní Lideč
+
+
+
+    Popis datové komunikace IS KADR Doplněk číselníky_v1_04
+                                                                                            Vydání           1.04
+                                           Popis datové komunikace s IS KADR
+                                                                                            Strana             26
+                                           s využitím zpráv dle TAF TSI verze
+         SŽ: Interní
+                                           2.1.8 (sector) - Doplněk číselníky               Celkem stran       39
+
+                                                                                  Klasifikace dle ISMS: VYHRAZENÉ
+
+
+Kód              Zkratka     Značka    Název
+3                Ex3         Ex3       Praha – Pardubice – Brno – Břeclav
+4                Ex4         Ex4       Břeclav – Přerov – Bohumín
+5                Ex5         Ex5       Praha – Ústí nad Labem – Děčín
+6                Ex6         Ex6       Praha – Plzeň – Cheb / Domažlice
+7                Ex7         Ex7       Praha – Tábor – Č. Budějovice – Horní Dvořiště / Český Krumlov
+8                R8          R8        Brno – Vyškov – Přerov – Bohumín
+9                R9          R9        Praha – Havlíčkův Brod – Brno / Jihlava
+10               R10         R10       Praha – Hradec Králové – Trutnov / Letohrad
+12               R12         R12       Brno – Olomouc – Šumperk / Jeseník
+13               R13         R13       Brno – Břeclav – Přerov – Olomouc
+14               R14A        R14       Pardubice – Hradec Králové – Turnov – Liberec
+15               R15         R15       Praha – Ústí nad Labem – Karlovy Vary – Cheb
+16               R16         R16       Praha – Plzeň – Klatovy – Železná Ruda
+17               R17         R17       Praha – Tábor – České Budějovice / Třeboň – České Velenice
+18               R18         R18       Praha – Olomouc – Luhačovice / Veselí nad Moravou
+19               R19         R19       Praha – Česká Třebová – Brno
+20               R20         R20       Praha – Ústí nad Labem – Děčín
+21               R21         R21       Praha – Mladá Boleslav – Turnov – Tanvald
+22               R22         R22       Kolín – Mladá Boleslav – Česká Lípa – Rumburk (– Šluknov)
+23               R23         R23       Kolín – Všetaty – Ústí nad Labem
+24               R24         R24       Praha – Kladno – Rakovník
+25               R25         R25       Plzeň – Blatno u Jesenice – Chomutov – Most
+26               R26         R26       Praha – Zdice – Příbram – Písek – České Budějovice
+27               R27         R27       Ostrava – Krnov – Olomouc / Jeseník
+32               Ex32        Ex32      Praha – Lichkov – Wrocław – Poznań – Gdynia
+33               R33         R33       Cheb – Nürnberg
+51               SCP         SCP       SC Pendolino: Praha – Bohumín (– Košice)
+90               R11A        R11       České Budějovice – Plzeň
+91               R11B        R11       Brno – Jihlava – České Budějovice
+94               R14B        R14       Ústí nad Labem – Česká Lípa – Liberec
+1001             SČ-S1       S1        Praha – Poříčany – Kolín
+1002             SČ-S2       S2        Praha – Lysá nad Labem – Kolín
+1003             SČ-S3       S3        Praha – Neratovice – Mladá Boleslav / Mělník
+1004             SČ-S4       S4        Praha – Kralupy nad Vltavou – Hněvice
+
+
+
+     Popis datové komunikace IS KADR Doplněk číselníky_v1_04
+                                                                                       Vydání            1.04
+                                        Popis datové komunikace s IS KADR
+                                                                                       Strana              27
+                                        s využitím zpráv dle TAF TSI verze
+       SŽ: Interní
+                                        2.1.8 (sector) - Doplněk číselníky             Celkem stran        39
+
+                                                                              Klasifikace dle ISMS: VYHRAZENÉ
+
+
+Kód            Zkratka    Značka    Název
+1005           SČ-S5      S5        Praha – Kladno – Kladno-Ostrovec
+1006           SČ-S6      S6        Praha – Rudná u Prahy – Beroun
+1007           SČ-S7      S7        Český Brod – Praha – Beroun
+1008           SČ-S8      S8        Praha – Vrané nad Vltavou – Čerčany
+1009           SČ-S9      S9        Milovice – Lysá nad Labem – Praha – Říčany – Benešov u Prahy
+1010           SČ-S10     S10       Kolín – Týnec nad Labem
+1011           SČ-S11     S11       Pečky – Kouřim
+1012           SČ-S12     S12       Poříčany – Nymburk
+1015           SČ-S15     S15       Kolín – Chlumec nad Cidlinou
+1018           SČ-S18     S18       Kolín – Ledečko – Sázava
+1020           SČ-S20     S20       Kolín – Světlá nad Sázavou
+1021           SČ-S21     S21       Nymburk – Kopidlno – Jičín
+1022           SČ-S22     S22       Praha – Lysá nad Labem – Milovice
+1023           SČ-S23     S23       Neratovice – Čelákovice
+1024           SČ-S24     S24       Čelákovice – Mochov
+1025           SČ-S25     S25       Nymburk – Křinec – Městec Králové
+1026           SČ-S26     S26       Městec Králové – Chlumec nad Cidlinou
+1027           SČ-S27     S27       Čáslav – Třemošnice
+1028           SČ-S28     S28       Kutná Hora – Zruč nad Sázavou
+1030           SČ-S30     S30       Mladá Boleslav – Turnov
+1031           SČ-S31     S31       Mladá Boleslav – Nymburk
+1032           SČ-S32     S32       Štětí – Všetaty – Lysá nad Labem
+1033           SČ-S33     S33       Mělník – Mladá Boleslav
+1034           SČ-S34     S34       Praha – Praha-Čakovice
+1035           SČ-S35     S35       Bakov nad Jizerou – Dolní Bousov
+1036           SČ-S36     S36       Mladá Boleslav hl.n. – Lomnice nad Popelkou
+1040           SČ-S40     S40       Kralupy nad Vltavou – Slaný – Telce
+1042           SČ-S42     S42       Kralupy nad Vltavou – Lužec nad Vltavou
+1043           SČ-S43     S43       Neratovice – Kralupy nad Vltavou
+1044           SČ-S44     S44       Kralupy nad Vltavou – Velvary
+1045           SČ-S45     S45       Kralupy nad Vltavou – Kladno
+1046           SČ-S46     S46       Zlonice – Straškov
+1049           SČ-S49     S49       Praha-Hostivař – Praha-Libeň – Roztoky u Prahy
+1050           SČ-S50     S50       Kladno – Rakovník
+
+
+
+  Popis datové komunikace IS KADR Doplněk číselníky_v1_04
+                                                                                         Vydání          1.04
+                                        Popis datové komunikace s IS KADR
+                                                                                         Strana            28
+                                        s využitím zpráv dle TAF TSI verze
+       SŽ: Interní
+                                        2.1.8 (sector) - Doplněk číselníky               Celkem stran      39
+
+                                                                              Klasifikace dle ISMS: VYHRAZENÉ
+
+
+Kód            Zkratka    Značka    Název
+1051           SČ-S51     S51       Rakovník – Deštnice
+1052           SČ-S52     S52       Rakovník – Domoušice
+1053           SČ-S53     S53       Rakovník – Kralovice u Rakovníka
+1054           SČ-S54     S54       Praha – Hostivice – Středokluky – Podlešín – Slaný
+1057           SČ-S57     S57       Rakovník – Blatno u Jesenice
+1060           SČ-S60     S60       Beroun – Zdice – Březnice
+1061           SČ-S61     S61       (Praha-Vršovice –) Praha hl.n. – Úvaly
+1065           SČ-S65     S65       Praha – Hostivice – Rudná u Prahy
+1067           SČ-S67     S67       Březnice – Rožmitál pod Třemšínem
+1070           SČ-S70     S70       Beroun – Kařez
+1075           SČ-S75     S75       Beroun – Rakovník
+1076           SČ-S76     S76       Zadní Třebáň – Lochovice
+1080           SČ-S80     S80       Čerčany – Ledeč nad Sázavou
+1082           SČ-S82     S82       Zruč nad Sázavou – Ledeč nad Sázavou – Světlá nad Sázavou
+1088           SČ-S88     S88       Praha – Vrané nad Vltavou – Dobříš
+1090           SČ-S90     S90       Benešov u Prahy – Tábor
+1098           SČ-S98     S98       Olbramovice – Sedlčany
+1099           SČ-S99     S99       Benešov u Prahy – Trhový Štěpánov
+1109           SČ-R9      R9        Praha – Kutná Hora – Světlá nad Sázavou
+1110           SČ-R10     R10       Praha – Nymburk – Chlumec nad Cidlinou
+1116           SČ-R16     R16       Praha – Beroun – Kařez
+1117           SČ-R17     R17       Praha – Benešov u Prahy – Tábor
+1118           SČ-R18     R18       Praha – Kolín
+1119           SČ-R19     R19       Praha – Kolín
+1120           SČ-R20     R20       Praha – Kralupy nad Vltavou – Roudnice nad Labem
+1121           SČ-R21     R21       Praha – Neratovice – Mladá Boleslav – Turnov
+1122           SČ-R22     R22       Kolín – Mladá Boleslav – Doksy
+1123           SČ-R23     R23       Kolín – Lysá nad Labem – Štětí
+1124           SČ-R24     R24       Praha – Kladno – Rakovník
+1126           SČ-R26     R26       Praha – Beroun – Březnice – Mirovice
+1141           SČ-R41     R41       Praha – Kolín – Kutná Hora
+1142           SČ-R42     R42       Praha – Lysá nad Labem – Nymburk – Kolín
+1143           SČ-R43     R43       Praha – Neratovice – Mladá Boleslav
+1144           SČ-R44     R44       Praha – Kralupy nad Vltavou
+
+
+
+  Popis datové komunikace IS KADR Doplněk číselníky_v1_04
+                                                                                            Vydání              1.04
+                                         Popis datové komunikace s IS KADR
+                                                                                            Strana                 29
+                                         s využitím zpráv dle TAF TSI verze
+       SŽ: Interní
+                                         2.1.8 (sector) - Doplněk číselníky                 Celkem stran           39
+
+                                                                                Klasifikace dle ISMS: VYHRAZENÉ
+
+
+Kód            Zkratka    Značka    Název
+1145           SČ-R45     R45       Praha – Kladno – Kladno-Ostrovec
+1149           SČ-R49     R49       Praha – Říčany – Benešov u Prahy – Tábor
+1421           SČ-U21     U21       Roudnice nad Labem – Bříza obec
+1422           SČ-U22     U22       Vraňany – Straškov – Bříza obec
+1457           SČ-U57     U57       Blatno u Jesenice – Chyše
+1504           SČ-L4      L4        Mladá Boleslav – Bakov nad Jizerou – Doksy – Rumburk
+2001           SČ-T1      T1        Praha hl.n. – Praha-Zličín
+2002           SČ-T2      T2        Praha – Poříčany – Nymburk město – Jičín – Turnov
+2003           SČ-T3      T3        Praha-Vršovice – Mšeno
+2004           SČ-T4      T4        Praha – Praha-Zličín – Hostivice – Podlešín – Zlonice
+2006           SČ-T6      T6        Praha – Beroun – Březnice – Blatná
+2007           SČ-T7      T7        Praha hl.n. – Rakovník
+2008           SČ-T8      T8        Praha hl.n. – Týnec n. S
+2009           SČ-T9      T9        Březnice – Rožmitál p. Tř.
+2010           SČ-T10     T10       Praha-Vršovice – Mikulášovice
+3101           JČ-S1      S1        České Velenice – České Budějovice – Zliv – Dívčice – Strakonice
+3102           JČ-S2      S2        České Budějovice – Tábor (– Chotoviny)
+3103           JČ-S3      S3        Jindřichův Hradec – České Budějovice – Rybník – Horní Dvořiště / Lipno nad Vltavou
+3104           JČ-S4      S4        České Budějovice – Nové Údolí / Volary
+3105           JČ-S5      S5        České Velenice – Veselí nad Lužnicí
+3106           JČ-S6      S6        České Budějovice – Protivín – Písek město
+3107           JČ-S7      S7        Nové Údolí – Číčenice
+3108           JČ-S8      S8        Strakonice – Volary
+3109           JČ-S9      S9        Strakonice – Ražice – Písek – Tábor
+3110           JČ-S10     S10       Tábor – Bechyně
+3112           JČ-S12     S12       Kasejovice – Blatná
+3113           JČ-S13     S13       Tábor – Pacov
+3114           JČ-S14     S14       Slavonice – Telč
+3123           JČ-S23     S23       Tábor – Jindřichův Hradec
+3160           JČ-S60     S60       Strakonice – Blatná – Březnice
+3166           JČ-S66     S66       Březnice – Protivín
+3200           PL-P1Z     P1Z       Plzeň – Mariánské Lázně
+3201           PL-P1J     P1J       Strakonice – Horažďovice předměstí – Plzeň – Pňovany
+3202           PL-P2      P2        Hořovice – Rokycany – Plzeň – Klatovy
+
+
+
+  Popis datové komunikace IS KADR Doplněk číselníky_v1_04
+                                                                                          Vydání             1.04
+                                         Popis datové komunikace s IS KADR
+                                                                                          Strana              30
+                                         s využitím zpráv dle TAF TSI verze
+       SŽ: Interní
+                                         2.1.8 (sector) - Doplněk číselníky               Celkem stran        39
+
+                                                                               Klasifikace dle ISMS: VYHRAZENÉ
+
+
+Kód            Zkratka    Značka    Název
+3203           PL-P3      P3        Plzeň – Domažlice město
+3204           PL-P4      P4        Plzeň – Žihle
+3211           PL-P11     P11       Strakonice – Horažďovice předměstí – Sušice – Klatovy
+3212           PL-P12     P12       Nepomuk – Kasejovice
+3213           PL-P13     P13       Plzeň – Bezdružice
+3214           PL-P14     P14       Tachov – Planá u Mariánských Lázní
+3221           PL-P21     P21       Rokycany – Nezvěstice
+3222           PL-P22     P22       Plzeň – Radnice
+3223           PL-P23     P23       Klatovy – Domažlice
+3224           PL-P24     P24       Klatovy – Železná Ruda-Alžbětín
+3231           PL-P31     P31       Nýřany – Heřmanova Huť
+3232           PL-P32     P32       Holýšov – Staňkov – Poběžovice
+3233           PL-P33     P33       Domažlice – Tachov
+3234           PL-P34     P34       Domažlice – Furth im Wald
+4000           UL-xU0     xU0       NVD Ústí nad Labem západ – Ústí nad Labem-Střekov
+4001           UL-U1      U1        Děčín hl.n. – Ústí nad Labem hl.n. – Most – Chomutov – Kadaň předměstí
+4002           UL-U2      U2        Chomutov – Klášterec nad Ohří – Karlovy Vary
+4003           UL-U3      U3        Děčín hl.n. – Ústí nad Labem hl.n. – Teplice v Čechách – Litvínov
+4004           UL-U4      U4        Ústí nad Labem hl.n. – Roudnice nad Labem – Hněvice
+4005           UL-U5      U5        Ústí n.L. – Úpořiny – Bílina – Most
+4006           UL-U6      U6        Lovosice – Teplice v Čechách
+4007           UL-U7      U7        Děčín – Ústí nad Labem-Střekov – Ústí nad Labem západ
+4008           UL-U8      U8        Děčín – Česká Kamenice – Rumburk
+4009           UL-U9      U9        Rumburk – Rybniště – Varnsdorf
+4010           UL-U10     U10       Litoměřice horní n. – Lovosice – Třebívlice – Most
+4011           UL-U11     U11       Česká Lípa – Litoměřice h.n. – Lovosice – Louny – Postoloprty
+4012           UL-U12     U12       Rakovník – Louny – Most – Osek město
+4013           UL-U13     U13       Most – Žatec západ
+4014           UL-U14     U14       Jirkov – Chomutov – Lužná u Rakovníka
+4015           UL-U15     U15       Louny – Postoloprty
+4016           UL-U16     U16       Chomutov – Hradec u Kadaně
+4021           UL-U21     U21       Roudnice nad Labem – Bříza obec
+4022           UL-U22     U22       Vraňany – Straškov – Zlonice
+4028           UL-U28     U28       Děčín hl.n. – Bad Schandau – Sebnitz – Rumburk
+
+
+
+  Popis datové komunikace IS KADR Doplněk číselníky_v1_04
+                                                                                         Vydání            1.04
+                                         Popis datové komunikace s IS KADR
+                                                                                         Strana              31
+                                         s využitím zpráv dle TAF TSI verze
+       SŽ: Interní
+                                         2.1.8 (sector) - Doplněk číselníky              Celkem stran        39
+
+                                                                                Klasifikace dle ISMS: VYHRAZENÉ
+
+
+Kód            Zkratka    Značka    Název
+4032           UL-U32     U32       Ústí nad Labem – Mělník – Lysá nad Labem
+4040           UL-U40     U40       Louny – Slaný
+4051           UL-U51     U51       Ústí nad Labem hl.n. – Most – Chomutov – Klášterec nad Ohří
+4052           UL-U52     U52       Žatec – Lovosice – Ústí nad Labem
+4054           UL-U54     U54       Děčín – Hněvice
+4101           UL-T1      T1        Česká Kamenice – Kamenický Šenov
+4102           UL-T2      T2        Děčín hl.n. / Liberec – Krásná Lípa/Rumburk – Mikulášovice
+4103           UL-T3      T3        Ústí n.L. – Velké Březno
+4104           UL-T4      T4        Lovosice – Chotiměř
+4105           UL-T5      T5        Roudnice n.L. – Straškov – Libochovice
+4106           UL-T6      T6        Kadaň-Prunéřov – Kadaňský Rohozec / Podbořany
+4107           UL-T7      T7        Chomutov – Vejprty
+4108           UL-T8      T8        (Děčín hl.n. -) Ústí nad Labem hl.n. – Moldava v Krušných horách
+4109           UL-T9      T9        Liberec – Rybniště – Mikulášovice – Rumburk
+4111           UL-T11     T11       Děčín hl.n. – Telnice
+4198           UL-T8M     T8        Most – Osek – Moldava v Krušných horách
+4502           UL-L2      L2        Děčín hl.n. – Česká Lípa – Liberec
+4504           UL-L4      L4        Česká Lípa – Rumburk
+4920           U-RE20     RE20      Dresden – Ústí nad Labem – Litoměřice město
+5001           LB-L1      L1        Liberec – Harrachov
+5002           LB-L2      L2        Liberec – Žandov (– Děčín hl.n.)
+5003           LB-L3      L3        Liberec – Horka u Staré Paky / Nová Paka
+5004           LB-L4      L4        Mladá Boleslav – Česká Lípa – Jedlová (– Rumburk)
+5005           LB-L5      L5        Stará Paka – Lomnice nad Popelkou
+5006           LB-L6      L6        Liberec – Černousy
+5007           LB-L7      L7        Liberec – Zittau – Varnsdorf-pivovar Kocour
+5009           LB-L9      L9        Martinice v Krkonoších – Rokytnice nad Jizerou
+5012           LB-L12     L12       Smržovka – Josefův Důl
+5018           LB-L18     L18       Železný Brod – Tanvald
+5024           LB-L24     L24       Liberec – Doksy
+5031           LB-L31     L31       Železný Brod – Tanvald
+5034           LB-L34     L34       Liberec – Turnov – Rovensko pod Troskami
+5035           LB-L35     L35       (Jičín -) Libuň – Turnov – Malá Skála / Liberec
+5061           LB-L61     L61       Liberec – Jindřichovice pod Smrkem
+
+
+
+  Popis datové komunikace IS KADR Doplněk číselníky_v1_04
+                                                                                         Vydání                 1.04
+                                        Popis datové komunikace s IS KADR
+                                                                                         Strana                  32
+                                        s využitím zpráv dle TAF TSI verze
+       SŽ: Interní
+                                        2.1.8 (sector) - Doplněk číselníky               Celkem stran            39
+
+                                                                               Klasifikace dle ISMS: VYHRAZENÉ
+
+
+Kód            Zkratka    Značka    Název
+5062           LB-L62     L62       Raspenava – Bílý Potok pod Smrkem
+5202           HK-V2      V2        Hradec Králové – Týniště nad Orlicí – Letohrad
+5203           HK-V3      V3        Pardubice – Hradec Králové – Náchod – Broumov
+5204           HK-V4      V4        Pardubice – Hradec Králové – Trutnov – Svoboda nad Úpou
+5205           HK-V5      V5        Hradec Králové – Jičín – Turnov
+5206           HK-V6      V6        Pardubice – Hradec Králové – Jaroměř
+5210           HK-V10     V10       Chlumec nad Cidlinou – Hradec Králové
+5220           HK-V20     V20       Hradec Králové – Týniště nad Orlicí – Choceň
+5221           HK-V21     V21       Hradec Králové – Týniště nad Orlicí – Solnice
+5222           HK-V22     V22       Choceň – Týniště nad Orlicí – Častolovice – Rychnov nad Kněžnou – Solnice
+5223           HK-V23     V23       Týniště nad Orlicí – Doudleby nad Orlicí – Rokytnice v Orlických horách
+5224           HK-V24     V24       Hronov – Náchod – Týniště nad Orlicí – Choceň
+5225           HK-V25     V25       Hronov – Náchod – Týniště nad Orlicí – Choceň; Opočno – Dobruška
+5230           HK-V30     V30       Starkoč – Náchod – Broumov
+5231           HK-V31     V31       Starkoč – Václavice
+5232           HK-V32     V32       Meziměstí – Náchod
+5233           HK-V33     V33       Adršpach – Teplice nad Metují (sezónní vlaky)
+5234           HK-V34     V34       Trutnov – Teplice nad Metují
+5240           HK-V40     V40       Trutnov – Svoboda nad Úpou
+5241           HK-V41     V41       Trutnov – Kolín
+5242           HK-V42     V42       Trutnov – Vrchlabí
+5243           HK-V43     V43       Kunčice nad Labem – Vrchlabí
+5244           HK-V44     V44       Trutnov – Libeč
+5250           HK-V50     V50       Hradec Králové – Jičín – Turnov
+5251           HK-V51     V51       Městec Králové – Chlumec nad Cidlinou – Stará Paka – Lomnice nad Popelkou
+5226           HK-D66     D66       Trutnov – Sędzisław
+5228           HK-D28     D28       Wrocław – Adršpach
+5902           LB-RE2     RE2       Liberec – Zittau – Dresden
+5961           LB-RB61    RB61      Liberec – Zittau – Dresden
+6002           JM-S2      S2        Březová nad Svitavou – Blansko – Brno – Křenovice horní nádraží
+6003           JM-S3      S3        Níhov – Tišnov – Brno – Šakvice / Židlochovice
+6004           JM-S4      S4        Brno – Zastávka u Brna
+6006           JM-S6      S6        Brno – Kyjov – Veselí nad Moravou – Staré Město u Uh. Hradiště
+6008           JM-S8      S8        Břeclav – Mikulov na Moravě – Znojmo
+
+
+
+  Popis datové komunikace IS KADR Doplněk číselníky_v1_04
+                                                                                         Vydání                    1.04
+                                        Popis datové komunikace s IS KADR
+                                                                                         Strana                     33
+                                        s využitím zpráv dle TAF TSI verze
+       SŽ: Interní
+                                        2.1.8 (sector) - Doplněk číselníky               Celkem stran               39
+
+                                                                              Klasifikace dle ISMS: VYHRAZENÉ
+
+
+Kód            Zkratka    Značka    Název
+6009           JM-S9      S9        Břeclav – Hodonín – Staré Město u Uh. Hradiště – Otrokovice – Hulín – Přerov
+6012           JM-R12     R12       Brno – Nezamyslice – Kojetín
+6013           JM-R13     R13       Brno – Břeclav – Hodonín
+6019           JM-R19     R19       Brno – Březová nad Svitavou
+6021           JM-S21     S21       Skalice nad Svitavou – Boskovice – Velké Opatovice
+6022           JM-S22     S22       Březová nad Svitavou – Letovice
+6031           JM-S31     S31       Tišnov – Nedvědice – Rovné-Divišov
+6041           JM-S41     S41       Brno – Moravské Bránice – Ivančice / Hrušovany nad Jevišovkou-Šanov
+6042           JM-S42     S42       Zastávka u Brna – Náměšť nad Oslavou
+6050           JM-R50     R50       Brno – Břeclav
+6051           JM-S51     S51       Šakvice – Břeclav
+6052           JM-S52     S52       (Brno -) Zaječí – Čejč – Hodonín
+6053           JM-S53     S53       Břeclav – Lanžhot
+6054           JM-R54     R54       Brno – Náměšť nad Oslavou
+                                    Brno – Kyjov – Veselí nad Moravou – Staré Město u Uh. Hradiště / Bojkovice – Vlárský
+6056           JM-R56     R56
+                                    průsmyk
+6061           JM-S61     S61       Bzenec – Moravský Písek
+6071           JM-S71     S71       Vyškov na Moravě – Nezamyslice
+6081           JM-S81     S81       Znojmo – Moravské Budějovice
+6082           JM-S82     S82       Znojmo – Šatov – Retz
+6091           JM-S91     S91       Hodonín – Strážnice – Veselí nad Moravou – Velká nad Veličkou – Vrbovce – Myjava
+6099           JM-ExP     ExP       Brno – Břeclav – Znojmo – Šatov (sezónní vlaky)
+7101           OC-M1      M1        Nezamyslice – Prostějov – Olomouc – Zábřeh na Moravě – Šumperk – Kouty nad Desnou
+7102           OC-M2      M2        Nezamyslice – Přerov – Olomouc – Uničov – Šumperk
+7104           OC-M4      M4        Olomouc – Drahanovice (– Prostějov)
+7105           OC-M5      M5        Olomouc – Moravský Beroun
+7106           OC-M6      M6        Šumperk – Jeseník
+7107           OC-M7      M7        Olomouc – Přerov – Hustopeče nad Bečvou – Vsetín
+7110           OC-M10     M10       Olomouc – Prostějov, Olomouc – Velké Losiny
+7111           OC-M11     M11       Zábřeh na Moravě – Hoštejn
+7112           OC-R12     R12       Olomouc – Šumperk, Zábřeh – Jeseník, Šumperk – Jeseník
+7114           OC-M14     M14       Šumperk – Sobotín
+7120           OC-M20     M20       Olomouc – Šumperk, Přerov – Olomouc
+7141           OC-M41     M41       Červenka – Prostějov
+7142           OC-M42     M42       Červenka – Litovel – Mladeč
+
+
+
+  Popis datové komunikace IS KADR Doplněk číselníky_v1_04
+                                                                                           Vydání                 1.04
+                                         Popis datové komunikace s IS KADR
+                                                                                           Strana                  34
+                                         s využitím zpráv dle TAF TSI verze
+       SŽ: Interní
+                                         2.1.8 (sector) - Doplněk číselníky                Celkem stran            39
+
+                                                                                Klasifikace dle ISMS: VYHRAZENÉ
+
+
+Kód            Zkratka    Značka    Název
+7144           OC-M44     M44       Prostějov – Dzbel
+7161           OC-M61     M61       (Jeseník –) Lipová Lázně – Javorník ve Slezsku
+7162           OC-M62     M62       Hanušovice – Staré Město pod Sněžníkem
+7165           OC-M65     M65       Jeseník – Zlaté Hory
+7170           OC-M70     M70       Olomouc – Hranice na Moravě – Hustopeče nad Bečvou – Vsetín
+7201           ZL-S1      S1        Kroměříž – Hulín – Otrokovice – Zlín (– Vizovice)
+7202           ZL-S2      S2        (Rožnov pod Radhoštěm –) Valašské Meziříčí – Vsetín – Horní Lideč – Bylnice
+7203           ZL-S3      S3        (Olomouc –) Přerov – Valašské Meziříčí – Vsetín
+7204           ZL-S4      S4        Kojetín – Kroměříž – Hulín – Valašské Meziříčí – Rožnov pod Radhoštěm
+                                    Staré Město u Uherského Hradiště – Uherské Hradiště – Újezdec u Luhačovic –
+7205           ZL-S5      S5
+                                    Bojkovice – Bylnice (– Vlárský průsmyk / ZSSK)
+7206           ZL-S6      S6        Staré Město u Uherského Hradiště – Uherské Hradiště – Veselí nad Moravou
+7210           ZL-Sp1     Sp1       Přerov – Otrokovice – Zlín (– Vizovice)
+7211           ZL-S11     S11       Otrokovice – Vizovice
+7220           ZL-Sp2     Sp2       Kojetín – Kroměříž – Hulín – Otrokovice – Zlín střed
+7222           ZL-S22     S22       (Vsetín -) Horní Lideč – Střelná (– ZSSK)
+7223           ZL-S23     S23       Vsetín – Velké Karlovice
+7230           ZL-Sp3     Sp3       Olomouc – Valašské Meziříčí – Vsetín
+7240           ZL-Sp4     Sp4       Kojetín – Hulín – Valašské Meziříčí – Rožnov pod Radhoštěm
+7242           ZL-S42     S42       Valašské Meziříčí – Rožnov pod Radhoštěm
+7243           ZL-S43     S43       Bystřice pod Hostýnem – Kroměříž – Zborovice / Kojetín
+                                    Staré Město u Uherského Hradiště – Uherské Hradiště – Újezdec u Luhačovic –
+7250           ZL-Sp5     Sp5
+                                    Bojkovice – Bylnice
+7253           ZL-S53     S53       (Uherský Brod –) Újezdec u Luhačovic – Luhačovice
+7280           ZL-Sp8     Sp8       Přerov – Hulín – Otrokovice – Uherské Hradiště
+7296           ZL-S96     S96       (Vizovice / Přerov –) Otrokovice – Uherské Hradiště – Veselí nad Moravou
+8001           MS-S1      S1        Opava východ – Ostrava-Svinov
+8002           MS-S2      S2        Ostrava-Svinov – Bohumín – Český Těšín – Mosty u Jablunkova
+8003           MS-S3      S3        Bohumín – Ostrava-Svinov – Studénka – Suchdol nad Odrou – Polom
+8004           MS-S4      S4        Bohumín – Ostrava-Svinov – Studénka – Mošnov, Ostrava Airport
+8005           MS-S5      S5        Frýdlant nad Ostravicí – Ostravice
+8006           MS-S6      S6        Ostrava hl.n. – Frýdek-Místek – Frenštát pod Radhoštěm – Valašské Meziříčí
+8007           MS-S7      S7        Frýdek-Místek – Hnojník – Český Těšín
+8008           MS-S8      S8        Ostrava hl.n. – Ostrava-Svinov – Studénka – Štramberk – Veřovice
+8009           MS-S9      S9        Ostrava-Svinov – Havířov – Český Těšín
+8010           MS-S10     S10       Opava východ – Krnov – Bruntál – Rýmařov / Moravský Beroun
+
+
+  Popis datové komunikace IS KADR Doplněk číselníky_v1_04
+                                                                                            Vydání                   1.04
+                                            Popis datové komunikace s IS KADR
+                                                                                            Strana                       35
+                                            s využitím zpráv dle TAF TSI verze
+        SŽ: Interní
+                                            2.1.8 (sector) - Doplněk číselníky              Celkem stran                 39
+
+                                                                                  Klasifikace dle ISMS: VYHRAZENÉ
+
+
+Kód             Zkratka       Značka    Název
+8011            MS-S11        S11       Opava východ – Kravaře ve Slezsku – Hlučín
+8012            MS-S12        S12       Kravaře ve Slezsku – Chuchelná
+8013            MS-S13        S13       Opava východ – Hradec nad Moravicí
+8015            MS-S15        S15       Krnov – Třemešná ve Slezsku – Jindřichov ve Slezsku – Mikulovice – Jeseník
+8016            MS-S16        S16       Třemešná ve Slezsku – Osoblaha
+8017            MS-S17        S17       Milotice nad Opavou – Vrbno pod Pradědem
+8018            MS-S18        S18       Bruntál – Malá Morávka
+8021            MS-S21        S21       Bohumín – Dětmarovice – Petrovice u Karviné
+8022            MS-S22        S22       Mosty u Jablunkova – Mosty u Jablunkova zastávka
+8031            MS-S31        S31       Studénka – Bílovec
+8032            MS-S32        S32       Suchdol nad Odrou – Fulnek
+8033            MS-S33        S33       Suchdol nad Odrou – Odry – Budišov nad Budišovkou
+8034            MS-S34        S34       Suchdol nad Odrou – Nový Jičín město
+8061            MS-R61        R61       Opava východ – Ostrava-Svinov – Ostrava hl.n. – Havířov – Český Těšín – Třinec
+8098            MS-R8         R8        Bohumín – Ostrava – Studénka – Suchdol nad Odrou
+
+
+
+
+  2.18 IDS
