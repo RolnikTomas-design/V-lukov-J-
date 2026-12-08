@@ -1,5 +1,7 @@
 """Sestaví index.html ze zdrojů v src/. Spuštění: python3 build.py
 
+Moduly aplikace: src/app/*.js (viz MODULY.md), skládají se v pořadí podle názvu.
+
 Loga dopravců: obrázky ve složce src/loga/ (SVG, PNG, JPG) a jejich přiřazení
 ke zkratkám dopravců v src/loga/zdroje.json. Nové logo = přidat soubor
 a řádek do zdroje.json, pak znovu spustit build.py.
@@ -44,9 +46,14 @@ def loga_js():
     return 'const KJR_LOGA=' + json.dumps(out, ensure_ascii=False, separators=(',', ':')) + ';'
 
 
+def app_js():
+    # Logika aplikace je rozdělená do modulů v src/app/ (pořadí podle čísla v názvu souboru).
+    return ''.join(f.read_text(encoding='utf-8') for f in sorted((s / 'app').glob('*.js')))
+
+
 h = (s / 'app.html').read_text(encoding='utf-8')
 parts = {'TPL': (s / 'tpl.js').read_text(encoding='utf-8'), 'DATA': (s / 'data.js').read_text(encoding='utf-8'),
-         'LOGO': (s / 'logo.js').read_text(encoding='utf-8'), 'LOGA': loga_js(), 'ZNACKY': (s / 'znacky.js').read_text(encoding='utf-8'), 'APP': (s / 'app.js').read_text(encoding='utf-8')}
+         'LOGO': (s / 'logo.js').read_text(encoding='utf-8'), 'LOGA': loga_js(), 'ZNACKY': (s / 'znacky.js').read_text(encoding='utf-8'), 'APP': app_js()}
 for key, val in parts.items():
     h = h.replace('/*%s*/' % key, val)
 full = ('<!doctype html>\n<html lang="cs"><head><meta charset="utf-8">'
