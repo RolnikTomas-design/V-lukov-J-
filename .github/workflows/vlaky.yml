@@ -4,7 +4,7 @@ on:
   schedule:
     - cron: '41 3 * * *'   # každý den ráno
   push:
-    branches: [main, claude/project-thread-rk7w2x]
+    branches: [main]
     paths: ['nastroje/vlaky.py', 'nastroje/linky.py', '.github/workflows/vlaky.yml']
 permissions:
   contents: write
@@ -57,7 +57,6 @@ jobs:
           echo "číselník: $P"
           if [ -n "$P" ] && curl -fsSL -o "$D/cis.pdf" "https://portal.cisjr.cz$P" && pdftotext -layout "$D/cis.pdf" "$D/cis.txt"; then
             python3 nastroje/linky.py "$D/cis.txt" "$D/linky.json" && export LINKY="$D/linky.json"
-            if [ "$GITHUB_REF_NAME" != "main" ]; then mkdir -p sonda; sed -n '/2\.17.*Linky/,/2\.18/p' "$D/cis.txt" > sonda/linky-text.txt; cp "$D/linky.json" sonda/; fi
           fi
           python3 nastroje/vlaky.py vlaky-jr.json $SRC
           date
@@ -66,5 +65,5 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add vlaky-jr.json; [ -d sonda ] && git add sonda || true
+          git add vlaky-jr.json
           git diff --cached --quiet && echo "Beze změn" || (git commit -m "Aktualizace JŘ vlaků z CIS JŘ" && git pull --rebase && git push)

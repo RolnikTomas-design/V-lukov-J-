@@ -14,7 +14,7 @@ Při chybě nebo návratu zpět se dá vrátit jen jeden soubor (modul). Sady te
 | M1+M2 Import PDF | `60-import-pdf.js` | jádro (`pdfLines`, `pdfTables`) a pravidla (`pdfCleanName`, `pdfValidity`, `pdfMeta`, dopravce, směr), dialog importu | T-ČD, T-Dopravci, T-Organizátoři, T-Výstup |
 | M5 Výstup PDF | `65-vystup-pdf.js` | převod stran na PDF A4/A3, tisk | kouřový test |
 | M4 Značky, našeptávač | `70-znacky-zastavky.js` | výběr značek JŘ, našeptávač zastávek NAD | T-Editor |
-| M6 CIS JŘ | `80-cisjr.js` + `nastroje/vlaky.py` | předvyplnění tabulky z JŘ vlaků | T-CIS (od vlny 2) |
+| M6 CIS JŘ | `80-cisjr.js` + `nastroje/vlaky.py`, `nastroje/linky.py` | předvyplnění tabulky z JŘ vlaků (roční JŘ / aktuální stav, rozpětí dnů, linka, značky) | T-CIS |
 | M7 Vzhled | `90-vzhled.js` | číslo verze, tmavý režim | kouřový test |
 | Start | `99-start.js` | první vykreslení | kouřový test |
 

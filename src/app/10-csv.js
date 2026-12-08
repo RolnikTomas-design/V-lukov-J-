@@ -40,7 +40,7 @@ function rowsToDirection(rows, defCarrier) {
     if (!band || (ptyp && ptyp !== band.typ) || (key && seenStops)) newBand(ptyp || band?.typ || 'vlak');
     const bi = d.pasma.length - 1;
     if (key) {
-      const map = { dopravce: 'dopravce', typ: 'typ', druh: 'druh', cislo: 'cislo', znacky: 'znacky', tabule: 'tabule', barva: 'barva', cara: 'cara' };
+      const map = { dopravce: 'dopravce', typ: 'typ', druh: 'druh', cislo: 'cislo', linka: 'linka', znacky: 'znacky', tabule: 'tabule', barva: 'barva', cara: 'cara' };
       const f = map[key]; if (!f) continue;
       vals.forEach((v, j) => { if (!v) return; const s = getSp(j, bi); s[f] = f === 'typ' ? (norm(v) === 'bus' ? 'bus' : 'vlak') : f === 'dopravce' ? carrierKey(v) : f === 'tabule' ? (isTabule({ tabule: v }) ? 'ano' : '') : v; });
     } else {
@@ -79,8 +79,8 @@ function directionToRows(d) {
   rows.push(['', '', '#ze_stanice', ...pad(d.sloupce.map(c => c.ze || ''))]);
   d.pasma.forEach((b, bi) => {
     const sp = d.sloupce.map(c => c.spoje[bi]);
-    for (const [k, f] of [['#dopravce', 'dopravce'], ['#typ', 'typ'], ['#druh', 'druh'], ['#cislo', 'cislo'], ['#znacky', 'znacky'], ['#tabule', 'tabule'], ['#barva', 'barva'], ['#cara', 'cara']])
-      rows.push([b.typ, '', k, ...sp.map(s => s ? (f === 'dopravce' ? (carrier(s.dopravce)?.zkratka || s.dopravce) : s[f] || '') : '')]);
+    for (const [k, f] of [['#dopravce', 'dopravce'], ['#typ', 'typ'], ['#druh', 'druh'], ['#cislo', 'cislo'], ['#linka', 'linka'], ['#znacky', 'znacky'], ['#tabule', 'tabule'], ['#barva', 'barva'], ['#cara', 'cara']])
+      if (f !== 'linka' || sp.some(s => s?.linka)) rows.push([b.typ, '', k, ...sp.map(s => s ? (f === 'dopravce' ? (carrier(s.dopravce)?.zkratka || s.dopravce) : s[f] || '') : '')]);
     for (const z of b.zastavky) rows.push([b.typ, z.km, (z.tucne ? '*' : '') + (z.nad ? '!' : '') + z.nazev + (z.trate ? ` [${z.trate}]` : ''), ...sp.map(s => s?.casy[z.id] || '')]);
   });
   rows.push(['', '', '#do_stanice', ...pad(d.sloupce.map(c => c.do || ''))]);

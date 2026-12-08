@@ -14,7 +14,7 @@ function openZnPicker(j, bi, anchor) {
 function znTokens() { const s = dir().sloupce[ZP.j]?.spoje[ZP.bi]; return String(s?.znacky || '').split(/\s+/).filter(Boolean); }
 function setZnTokens(tok) {
   const d = dir(), c = d.sloupce[ZP.j]; if (!c) return;
-  const s = ensureSp(c, ZP.bi); s.znacky = tok.join(' ');
+  const s = ensureSp(c, ZP.bi); propagSp(ZP.j, ZP.bi, 'znacky', s.znacky, tok.join(' ')); s.znacky = tok.join(' ');
   const inp = document.querySelector(`[data-sp="${ZP.j}:${ZP.bi}:znacky"]`); if (inp) inp.value = s.znacky;
   renderZnPicker(); renderPreview();
 }

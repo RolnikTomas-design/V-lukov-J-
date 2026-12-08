@@ -14,19 +14,58 @@ function loadJr() {
   }).catch(() => { JR_P = null; return null; });
 }
 const jrDays = (a, b) => Math.round((Date.UTC(...b.split('-').map((v, i) => i === 1 ? v - 1 : +v)) - Date.UTC(...a.split('-').map((v, i) => i === 1 ? v - 1 : +v))) / 864e5);
-function jrRuns(v, day) { if (day < 0 || day >= v.n) return false; v._b ??= BigInt('0x' + v.b); return ((v._b >> BigInt(day)) & 1n) === 1n; }
+/* Jede vlak v den (pořadí dne od v.o)? stav 'rocni' = podle ročního JŘ (b0, když se liší od aktuálního stavu b), jinak aktuální stav. */
+function jrRuns(v, day, stav) {
+  if (day < 0 || day >= v.n) return false;
+  const roc = stav === 'rocni' && v.b0 != null;
+  const B = roc ? (v._b0 ??= BigInt('0x' + v.b0)) : (v._b ??= BigInt('0x' + v.b));
+  return ((B >> BigInt(day)) & 1n) === 1n;
+}
 const jrHM = m => m == null ? '' : `${Math.floor(((m % 1440) + 1440) % 1440 / 60)}:${String(((m % 60) + 60) % 60).padStart(2, '0')}`;
 const jrMin = t => { if (!t) return null; const [h, m] = t.split(':').map(Number); return h * 60 + m; };
-/* Najde vlaky ze stanice a do stanice b, které jedou v daný den (podle odjezdu z první stanice úseku).
-   S volbou cast se přidají i vlaky, které jedou jen po části úseku (alespoň dvě zastávky úseku ve stejném směru). */
-function jrFind(a, b, den, od, doo, cast, pres) {
-  const A = new Set(JR.byName.get(norm(a)) || []), B = new Set(JR.byName.get(norm(b)) || []), V = pres ? new Set(JR.byName.get(norm(pres)) || []) : null;
+/* Dny v rozpětí od–do (ISO řetězce) */
+function jrDates(od, doo) { const n = doo && doo > od ? jrDays(od, doo) : 0, d0 = new Date(od + 'T12:00:00Z'), out = []; for (let k = 0; k <= n; k++) out.push(new Date(d0.getTime() + k * 864e5).toISOString().slice(0, 10)); return out; }
+/* Státní svátky ČR (pevné + Velký pátek a Velikonoční pondělí) */
+function jrSvatky(rok) {
+  const a = rok % 19, b = Math.floor(rok / 100), c = rok % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), mes = Math.floor((h + l - 7 * m + 114) / 31), den = ((h + l - 7 * m + 114) % 31) + 1;
+  const ve = Date.UTC(rok, mes - 1, den), iso = t => new Date(t).toISOString().slice(0, 10);
+  return new Set(['01-01', '05-01', '05-08', '07-05', '07-06', '09-28', '10-28', '11-17', '12-24', '12-25', '12-26'].map(x => `${rok}-${x}`).concat([iso(ve - 2 * 864e5), iso(ve + 864e5)]));
+}
+const jrWd = iso => { const w = new Date(iso + 'T12:00:00Z').getUTCDay(); return w === 0 ? 7 : w; };
+const jrSv = iso => jrSvatky(+iso.slice(0, 4)).has(iso);
+const jrDM = iso => `${+iso.slice(8)}. ${+iso.slice(5, 7)}.`;
+/* Značky dnů provozu pro vlak, který v rozpětí nejede každý den: prac, †, 1–7, jinak vlastní značka s výčtem dnů. */
+function jrDayTokens(dates, jede, extra) {
+  if (dates.length < 2 || jede.every(Boolean)) return [];
+  const S = dates.filter((_, i) => jede[i]), set = new Set(S), eq = arr => arr.length === S.length && arr.every(x => set.has(x));
+  const prac = dates.filter(x => jrWd(x) <= 5 && !jrSv(x)), sv = dates.filter(x => jrWd(x) === 7 || jrSv(x));
+  if (prac.length && eq(prac)) return ['prac'];
+  if (sv.length && eq(sv)) return ['†'];
+  if (eq(dates.filter(x => (jrWd(x) === 6 || jrWd(x) === 7 || jrSv(x))))) return ['6', '†'];
+  const wds = [...new Set(S.map(jrWd))].sort();
+  if (wds.length < 7 && eq(dates.filter(x => wds.includes(jrWd(x))))) return wds.map(String);
+  // nepravidelně: vlastní značka (číslo 90, 91, …) s výčtem dnů do vysvětlivek
+  const ne = dates.filter((_, i) => !jede[i]), rok = dates[dates.length - 1].slice(0, 4);
+  const t = ne.length < S.length ? `nejede ${ne.map(jrDM).join(', ')} ${rok}` : `jede ${S.map(jrDM).join(', ')} ${rok}`;
+  let k = extra.byText.get(t);
+  if (!k) { let n = 90; while (extra.used.has(String(n))) n++; k = String(n); extra.used.add(k); extra.byText.set(t, k); extra.def[k] = t; }
+  return [k];
+}
+/* Najde vlaky ze stanice a do stanice b, které jedou aspoň v jeden ze zadaných dnů (podle odjezdu z první stanice úseku).
+   o = {dates: [ISO…], casOd, casDo (minuty), cast: i vlaky po části úseku, odboc: i vlaky přijíždějící z jiné trati / odbočující, pres, stav: 'rocni'|'aktualni'} */
+function jrFind(a, b, o) {
+  const A = new Set(JR.byName.get(norm(a)) || []), B = new Set(JR.byName.get(norm(b)) || []), V = o.pres ? new Set(JR.byName.get(norm(o.pres)) || []) : null;
+  const dates = o.dates, od = o.casOd, doo = o.casDo;
   const ok = (v, ia) => {
     const dep = v.z[ia][2] ?? v.z[ia][1]; if (dep == null) return null;
-    if (!jrRuns(v, jrDays(v.o, den) - Math.floor(dep / 1440))) return null;  // odjezd po půlnoci = vlak vyjel předchozí den
     const t = ((dep % 1440) + 1440) % 1440;
     if ((od != null && t < od) || (doo != null && t > doo)) return null;
-    return t;
+    const d0 = jrDays(v.o, dates[0]) - Math.floor(dep / 1440);  // odjezd po půlnoci = vlak vyjel předchozí den
+    const jede = dates.map((_, k) => jrRuns(v, d0 + k, o.stav));
+    if (!jede.some(Boolean)) return null;
+    // rozdíl proti druhému stavu (roční JŘ vs. aktuální stav) v zadané dny
+    const jine = dates.map((_, k) => jrRuns(v, d0 + k, o.stav === 'rocni' ? 'aktualni' : 'rocni'));
+    return { t, jede, zm: jede.some((x, k) => x !== jine[k]) ? jede.filter((x, k) => x && !jine[k]).length ? 'odr' : 'jine' : '' };
   };
   const res = [], direct = [];
   for (const v of JR.vlaky) {
@@ -36,8 +75,8 @@ function jrFind(a, b, den, od, doo, cast, pres) {
     direct.push([v, ia, ib]);
   }
   const used = new Set();
-  for (const [v, ia, ib] of direct) { used.add(v); const t = ok(v, ia); if (t != null) res.push({ v, ia, ib, t }); }
-  if (cast && direct.length) {
+  for (const [v, ia, ib] of direct) { used.add(v); const r = ok(v, ia); if (r) res.push({ v, ia, ib, ...r }); }
+  if (o.cast && direct.length) {
     // stanice úseku a jejich pořadí podle přímých vlaků
     const pos = new Map(); jrOrder(direct.map(([v, ia, ib]) => ({ v, ia, ib }))).forEach((st, k) => pos.set(st, k));
     for (const v of JR.vlaky) {
@@ -50,13 +89,27 @@ function jrFind(a, b, den, od, doo, cast, pres) {
         i = j;
       }
       if (!best) continue;
-      // jen vlaky, které v úseku začínají nebo končí (ne vlaky jiných tratí, které úsek jen zkříží nebo sdílí krajní stanici)
+      // vlaky, které v úseku začínají nebo končí; s volbou odboc i vlaky jiných tratí, které po trase jedou aspoň mezi dvěma zastávkami
       const inner = st => pos.has(st) && !A.has(st) && !B.has(st);
-      if (!(best[0] === 0 && inner(v.z[0][0])) && !(best[1] === v.z.length - 1 && inner(v.z[v.z.length - 1][0]))) continue;
-      const t = ok(v, best[0]); if (t != null) res.push({ v, ia: best[0], ib: best[1], t, cast: true });
+      const zde = (best[0] === 0 && inner(v.z[0][0])) || (best[1] === v.z.length - 1 && inner(v.z[v.z.length - 1][0]));
+      if (!zde && !o.odboc) continue;
+      const r = ok(v, best[0]); if (r) res.push({ v, ia: best[0], ib: best[1], ...r, cast: true, odb: !zde });
     }
   }
-  return res.sort((x, y) => x.t - y.t);
+  // stejný vlak ve více variantách kalendáře (stejné číslo a časy v úseku) = jeden spoj, dny provozu se sloučí
+  const seen = new Map(), out = [];
+  for (const x of res) {
+    const sec = x.v.z.slice(x.ia, x.ib + 1), n = sec.length - 1;
+    const k = x.v.c + '|' + JSON.stringify(sec.map((z, i) => [z[0], i ? z[1] : null, i < n ? z[2] : null, z[3] || '']));
+    const y = seen.get(k);
+    if (!y) { seen.set(k, x); out.push(x); continue; }
+    y.jede = y.jede.map((j, i) => j || x.jede[i]); if (x.zm === 'odr' || !y.zm) y.zm = x.zm || y.zm;
+    // jiná výchozí / cílová stanice v jiné dny: ve sloupci „Ze stanice“ / „Do stanice“ se nevyplní
+    if (x.v.z[0][0] !== y.v.z[0][0] || (x.ia > 0) !== (y.ia > 0)) y.zeJine = true;
+    const lx = x.v.z[x.v.z.length - 1][0], ly = y.v.z[y.v.z.length - 1][0];
+    if (lx !== ly || (x.ib < x.v.z.length - 1) !== (y.ib < y.v.z.length - 1)) y.doJine = true;
+  }
+  return out.sort((x, y) => x.t - y.t);
 }
 /* Pořadí stanic ze všech vlaků (sloučení posloupností; rychlíky, které některé stanice projíždějí, se doplní „|“). */
 function jrOrder(list) {
@@ -69,9 +122,19 @@ function jrOrder(list) {
   }
   return order;
 }
+/* Značky KJŘ z poznámek vlaku (CIS JŘ: kód poznámky = kód značky KJŘ) v úseku zastávek i0–i1 vlaku */
+const JR_ZN = new Map(ZNACKY.filter(z => z.kjr && z.k !== 'bus').map(z => [z.kjr, z.k]));
+function jrZnacky(v, i0, i1) {
+  const set = new Set((v.p || []).filter(([k, a, b]) => a < i1 && b > i0 || (a === b && a >= i0 && a <= i1)).map(([k]) => JR_ZN.get(k)).filter(Boolean));
+  return ZNACKY.map(z => z.k).filter(k => set.has(k));
+}
+const jrLinka = v => (v.l && JR.linky?.[v.l]) || '';
 /* Sestaví směr z vybraných vlaků. vyl = [stanice od, stanice do] úseku výluky: tabulka se rozdělí na pásma
-   vlak – náhradní autobusová doprava – vlak (krajní stanice úseku jsou v obou sousedních pásmech). */
-function jrDirection(list, a, b, vyl) {
+   vlak – náhradní autobusová doprava – vlak (krajní stanice úseku jsou v obou sousedních pásmech).
+   r.mode: 'vyl' = vlak, v úseku výluky NAD; 'cela' = NAD po celé trase; 'vlak' = jen vlak (v pásmu NAD bez spoje).
+   dates + r.jede: rozpětí dnů → značky dnů provozu (extra = vlastní značky s výčtem dnů). */
+function jrDirection(list, a, b, vyl, dates, extra) {
+  dates ||= []; extra ||= { used: new Set(), byText: new Map(), def: {} };
   const order = jrOrder(list), stName = i => JR.stanice[i][1];
   // trať: číslo, které sdílí nejvíc stanic úseku (číselník KJŘ)
   const cnt = {}; for (const i of order) for (const t of (KJR_STANICE.find(o => norm(o.n) === norm(stName(i)))?.t || [])) cnt[t] = (cnt[t] || 0) + 1;
@@ -91,39 +154,46 @@ function jrDirection(list, a, b, vyl) {
     }
   }
   const bands = segs.map(([s0, s1, typ]) => {
-    const zast = order.slice(s0, s1 + 1).map((i, k) => ({ id: uid('z'), km: '', nazev: stName(i), tucne: k === 0 || k === s1 - s0, nad: typ === 'bus' }));
+    const zast = order.slice(s0, s1 + 1).map((i, k) => ({ id: uid('z'), km: '', nazev: stName(i), tucne: k === 0 || k === s1 - s0, nad: typ === 'bus', ...(typ === 'bus' ? { za: stName(i) } : {}) }));
     if (typ === 'vlak') for (const z of zast) z.trate = autoTrate(z.nazev, trat) || '';
-    return { id: uid('p'), typ, zastavky: zast, ...(typ === 'vlak' ? { trat } : {}) };
+    return { id: uid('p'), typ, zastavky: zast, ...(typ === 'vlak' ? { trat } : { stanice: zast.map(z => z.nazev) }) };
   });
   const unknown = new Set();
   const cols = list.map(r => {
-    const v = r.v, stops = new Map(v.z.slice(r.ia, r.ib + 1).map(z => [z[0], z]));
+    const v = r.v, stops = new Map(v.z.slice(r.ia, r.ib + 1).map((z, k) => [z[0], [z, r.ia + k]]));
     const first = order.indexOf(v.z[r.ia][0]), last = order.indexOf(v.z[r.ib][0]);
     const zk = JR_RU[v.r]; let dop = '';
     if (zk && KJR_DOPRAVCI.some(d => d.zkratka === zk)) dop = carrierKey(zk); else unknown.add(v.r);
+    const dny = r.jede ? jrDayTokens(dates, r.jede, extra) : [];
+    const mode = r.mode || (vyl ? 'vyl' : 'vlak');
     const spoje = segs.map(([s0, s1, typ], bi) => {
-      const lo = Math.max(s0, first), hi = Math.min(s1, last), casy = {}; let n = 0;
+      const bus = mode === 'cela' || (typ === 'bus' && mode === 'vyl');
+      if (typ === 'bus' && mode === 'vlak') return null;
+      const lo = Math.max(s0, first), hi = Math.min(s1, last), casy = {}; let n = 0, i0 = null, i1 = null;
       for (let k = lo; k <= hi; k++) {
-        const zid = bands[bi].zastavky[k - s0].id, z = stops.get(order[k]);
-        if (!z) { if (typ === 'vlak') casy[zid] = '|'; continue; }
-        const [, arr, dep, uk] = z; n++;
+        const zid = bands[bi].zastavky[k - s0].id, hit = stops.get(order[k]);
+        if (!hit) { if (!bus) casy[zid] = '|'; continue; }
+        const [[, arr, dep, uk], zi] = hit; n++; i0 ??= zi; i1 = zi;
         const m = k === hi ? (arr ?? dep) : (dep ?? arr);
-        casy[zid] = (typ === 'vlak' && (uk || '').includes('z') ? 'x' : '') + jrHM(m);
+        casy[zid] = (!bus && (uk || '').includes('z') ? 'x' : '') + jrHM(m);
       }
       if (n < 2) return null;
-      return typ === 'bus'
-        ? { typ: 'bus', druh: '', cislo: v.c || '', dopravce: dop, znacky: 'bus', barva: '', casy }
-        : { typ: 'vlak', druh: v.d || '', cislo: v.c || '', dopravce: dop, znacky: '', barva: '', casy };
+      return bus
+        ? { typ: 'bus', druh: '', cislo: v.c || '', dopravce: dop, znacky: [...dny, 'bus'].join(' '), barva: '', casy }
+        : { typ: 'vlak', druh: v.d || '', cislo: v.c || '', linka: jrLinka(v), dopravce: dop, znacky: [...dny, ...jrZnacky(v, i0, i1)].join(' '), barva: '', casy };
     });
     const origin = stName(v.z[0][0]), dest = stName(v.z[v.z.length - 1][0]);
-    return { id: uid('c'), ze: r.ia > 0 ? origin : '', do: r.ib < v.z.length - 1 ? dest : '', spoje };
+    return { id: uid('c'), ze: r.ia > 0 && !r.zeJine ? origin : '', do: r.ib < v.z.length - 1 && !r.doJine ? dest : '', spoje };
   }).filter(c => c.spoje.some(Boolean));
-  return { d: { id: uid('s'), nazev: '', trat, poznamka: '', vlastniPozn: false, pasma: bands, sloupce: cols }, unknown, warn };
+  return { d: { id: uid('s'), nazev: '', trat, poznamka: '', vlastniPozn: false, pasma: bands, sloupce: cols }, unknown, warn, extra };
 }
 function jrRender() {
   const r = JR_RES; if (!r) { $('#jrList').innerHTML = ''; $('#jrGo').disabled = true; return; }
-  const row = (x, i, smer) => `<tr><td><input type="checkbox" data-jr="${smer}:${i}" ${x.off ? '' : 'checked'}></td><td>${esc([x.v.d, x.v.c].filter(Boolean).join(' '))}</td><td>${esc(JR_RU[x.v.r] || JR_RU_CIZI[x.v.r] || 'kód ' + x.v.r)}</td><td class="t">${jrHM(x.v.z[x.ia][2] ?? x.v.z[x.ia][1])}</td><td class="t">${jrHM(x.v.z[x.ib][1] ?? x.v.z[x.ib][2])}</td><td>${esc(JR.stanice[x.v.z[0][0]][1])} → ${esc(JR.stanice[x.v.z[x.v.z.length - 1][0]][1])}${x.cast ? ' <i>(jen část úseku)</i>' : ''}</td></tr>`;
-  const tbl = (list, smer, t) => `<h3 style="margin:12px 0 4px">${esc(t)} – ${list.length} vlaků</h3><table><tr><th></th><th>Vlak</th><th>Dopravce</th><th>Odjezd</th><th>Příjezd</th><th>Celá trasa vlaku</th></tr>${list.map((x, i) => row(x, i, smer)).join('')}</table>`;
+  const modes = r.vyl ? [['vyl', 'vlak, ve výluce NAD'], ['cela', 'NAD celá trasa'], ['vlak', 'jen vlak (bez NAD)']] : [['vlak', 'vlak'], ['cela', 'NAD celá trasa']];
+  const zmTxt = x => !x.zm ? '' : r.stav === 'rocni' ? (x.zm === 'odr' ? ' <i class="warn">(podle aktuálního stavu v zadané dny nejede nebo je změněn)</i>' : ' <i>(aktuální stav se liší)</i>') : ' <i>(změna proti ročnímu JŘ)</i>';
+  const dnyTxt = x => r.dates.length > 1 && !x.jede.every(Boolean) ? ` <i>(jede ${x.jede.filter(Boolean).length} z ${r.dates.length} dnů)</i>` : '';
+  const row = (x, i, smer) => `<tr><td><input type="checkbox" data-jr="${smer}:${i}" ${x.off ? '' : 'checked'} aria-label="vložit vlak"></td><td><select data-jrm="${smer}:${i}" aria-label="vložit jako" style="width:auto;padding:1px 2px">${modes.map(([k, t]) => `<option value="${k}" ${(x.mode || modes[0][0]) === k ? 'selected' : ''}>${t}</option>`).join('')}</select></td><td>${esc([x.v.d, x.v.c].filter(Boolean).join(' '))}${jrLinka(x.v) ? ' <small>' + esc(jrLinka(x.v)) + '</small>' : ''}</td><td>${esc(JR_RU[x.v.r] || JR_RU_CIZI[x.v.r] || 'kód ' + x.v.r)}</td><td class="t">${jrHM(x.v.z[x.ia][2] ?? x.v.z[x.ia][1])}</td><td class="t">${jrHM(x.v.z[x.ib][1] ?? x.v.z[x.ib][2])}</td><td>${esc(JR.stanice[x.v.z[0][0]][1])} → ${esc(JR.stanice[x.v.z[x.v.z.length - 1][0]][1])}${x.odb ? ' <i>(přijíždí z jiné trati / odbočuje)</i>' : x.cast ? ' <i>(jen část úseku)</i>' : ''}${dnyTxt(x)}${zmTxt(x)}</td></tr>`;
+  const tbl = (list, smer, t) => `<h3 style="margin:12px 0 4px">${esc(t)} – ${list.length} vlaků</h3><table><tr><th></th><th>Vložit jako</th><th>Vlak</th><th>Dopravce</th><th>Odjezd</th><th>Příjezd</th><th>Celá trasa vlaku</th></tr>${list.map((x, i) => row(x, i, smer)).join('')}</table>`;
   $('#jrList').innerHTML = tbl(r.tam, 'tam', `${r.a} → ${r.b}`) + (r.zpet ? tbl(r.zpet, 'zpet', `${r.b} → ${r.a}`) : '');
   $('#jrGo').disabled = !(r.tam.length || r.zpet?.length);
 }
@@ -136,43 +206,55 @@ $('#btnJr').onclick = async () => {
     if (!j) { $('#jrStatus').textContent = 'Jízdní řády vlaků se nepodařilo načíst (soubor vlaky-jr.json). Zkuste to později.'; return; }
     $('#jrStanice').innerHTML = [...new Set(j.stanice.map(s => s[1]))].sort((x, y) => x.localeCompare(y, 'cs')).map(n => `<option value="${esc(n)}">`).join('');
   }
-  $('#jrStatus').textContent = `Data CIS JŘ (Ministerstvo dopravy, JŘ vlaků Správy železnic), stav ke dni ${JR.vytvoreno.slice(0, 10).split('-').reverse().map(Number).join('. ')}.`;
+  if (!$('#jrDenDo').value && P.meta.do && P.meta.do !== $('#jrDen').value) $('#jrDenDo').value = P.meta.do;
+  $('#jrStatus').textContent = `Data CIS JŘ (Ministerstvo dopravy, JŘ vlaků Správy železnic), stažena ${JR.vytvoreno.slice(0, 10).split('-').reverse().map(Number).join('. ')}.` + (JR.vlaky.some(v => v.b0 != null) ? ' Ve výchozím stavu se hledá podle ročního JŘ (bez pozdějších změn); přepnout lze v poli „Stav jízdního řádu“.' : '');
 };
 $('#jrCancel').onclick = () => { $('#jrDlg').close(); };
 /* Vynulování okna předvyplnění (při „Vynulovat formulář“) */
 function jrReset() {
-  for (const id of ['#jrOd', '#jrKam', '#jrPres', '#jrDen', '#jrCasOd', '#jrCasDo', '#jrVOd', '#jrVDo']) $(id).value = '';
+  $('#jrStav').value = 'rocni'; $('#jrOdboc').checked = true;
+  for (const id of ['#jrOd', '#jrKam', '#jrPres', '#jrDen', '#jrDenDo', '#jrCasOd', '#jrCasDo', '#jrVOd', '#jrVDo']) $(id).value = '';
   $('#jrZpet').checked = true; $('#jrCast').checked = true;
   JR_RES = null; jrRender(); $('#jrStatus').textContent = '';
 }
 $('#jrFind').onclick = () => {
   if (!JR) return;
-  const a = $('#jrOd').value.trim(), b = $('#jrKam').value.trim(), den = $('#jrDen').value;
+  const a = $('#jrOd').value.trim(), b = $('#jrKam').value.trim(), den = $('#jrDen').value, denDo = $('#jrDenDo').value;
   const miss = [!a && 'Odkud', !b && 'Kam', !den && 'datum'].filter(Boolean);
   if (miss.length) { $('#jrStatus').textContent = 'Doplňte: ' + miss.join(', ') + '.'; return; }
   for (const s of [a, b, $('#jrPres').value.trim(), $('#jrVOd').value.trim(), $('#jrVDo').value.trim()]) if (s && !JR.byName.has(norm(s))) { $('#jrStatus').textContent = `Stanici „${s}“ v jízdních řádech vlaků nenacházím. Vyberte ji z nabídky.`; return; }
   const od = jrMin($('#jrCasOd').value), doo = jrMin($('#jrCasDo').value);
   const cast = $('#jrCast').checked, pres = $('#jrPres').value.trim(), vod = $('#jrVOd').value.trim(), vdo = $('#jrVDo').value.trim();
   if ((vod && !vdo) || (!vod && vdo)) { $('#jrStatus').textContent = 'Úsek výluky: vyplňte obě stanice (od i do), nebo nechte obě prázdné.'; return; }
-  JR_RES = { a, b, den, pres, vyl: vod ? [vod, vdo] : null, tam: jrFind(a, b, den, od, doo, cast, pres), zpet: $('#jrZpet').checked ? jrFind(b, a, den, od, doo, cast, pres) : null };
+  if (denDo && denDo < den) { $('#jrStatus').textContent = 'Datum do je dřív než datum od.'; return; }
+  const dates = jrDates(den, denDo);
+  if (dates.length > 62) { $('#jrStatus').textContent = 'Rozpětí dnů může být nejvýše 62 dnů. U delší výluky zadejte typický týden nebo ji rozdělte.'; return; }
+  const stav = $('#jrStav').value, o = { dates, casOd: od, casDo: doo, cast, pres, odboc: $('#jrOdboc').checked, stav };
+  JR_RES = { a, b, den, denDo: dates[dates.length - 1], dates, stav, pres, vyl: vod ? [vod, vdo] : null, tam: jrFind(a, b, o), zpet: $('#jrZpet').checked ? jrFind(b, a, o) : null };
   const n = JR_RES.tam.length + (JR_RES.zpet?.length || 0);
-  $('#jrStatus').textContent = n ? 'Zkontrolujte seznam, nepotřebné vlaky odškrtněte a klikněte na „Vložit do projektu“.' : 'V zadaný den a čas nejede v tomto úseku žádný přímý vlak.';
+  $('#jrStatus').textContent = n ? `Nalezeno ${n} vlaků (${stav === 'rocni' ? 'podle ročního JŘ' : 'podle aktuálního stavu'}). Zkontrolujte seznam, nepotřebné vlaky odškrtněte, u každého zvolte, jak se vloží, a klikněte na „Vložit do projektu“.` : 'V zadané dny a čas nejede v tomto úseku žádný vlak.';
   jrRender();
 };
-$('#jrList').addEventListener('change', e => { const k = e.target.dataset.jr; if (!k) return; const [smer, i] = k.split(':'); JR_RES[smer][+i].off = !e.target.checked; });
+$('#jrList').addEventListener('change', e => {
+  const k = e.target.dataset.jr, m = e.target.dataset.jrm;
+  if (k) { const [smer, i] = k.split(':'); JR_RES[smer][+i].off = !e.target.checked; }
+  if (m) { const [smer, i] = m.split(':'); JR_RES[smer][+i].mode = e.target.value; }
+});
 $('#jrGo').onclick = () => {
   const r = JR_RES; if (!r) return;
   const out = [], unknown = new Set(), warns = [];
+  const extra = { used: new Set([...Object.keys(P.meta.znacky || {}), ...P.smery.flatMap(d => d.sloupce.flatMap(c => c.spoje.flatMap(s => String(s?.znacky || '').split(/\s+/))))]), byText: new Map(Object.entries(P.meta.znacky || {}).map(([k, t]) => [t, k])), def: {} };
   for (const [list, a, b] of [[r.tam, r.a, r.b], [r.zpet, r.b, r.a]]) {
     const sel = (list || []).filter(x => !x.off); if (!sel.length) continue;
-    const { d, unknown: u, warn: w } = jrDirection(sel, a, b, r.vyl); u.forEach(x => unknown.add(x)); if (w) warns.push(w); out.push(d);
+    const { d, unknown: u, warn: w } = jrDirection(sel, a, b, r.vyl, r.dates, extra); u.forEach(x => unknown.add(x)); if (w) warns.push(w); out.push(d);
   }
+  if (Object.keys(extra.def).length) P.meta.znacky = { ...(P.meta.znacky || {}), ...extra.def };
   if (!out.length) return;
   const empty = P.smery.every(s => !s.sloupce.length);
   if (empty) { P.smery = out; cur = 0; } else { P.smery.push(...out); cur = P.smery.length - out.length; }
   if (!P.meta.trasa) P.meta.trasa = r.vyl ? `${r.vyl[0]} – ${r.vyl[1]}` : `${r.a} – ${r.b}`;
   if (!P.meta.od) P.meta.od = r.den;
-  if (!P.meta.do) P.meta.do = r.den;
+  if (!P.meta.do) P.meta.do = r.denDo;
   $('#jrDlg').close(); JR_RES = null; jrRender();
   renderAll(); persist();
   msg(`Vloženo ${out.reduce((s, d) => s + d.sloupce.length, 0)} vlaků. ` + (r.vyl && !warns.length ? 'V pásmu NAD jsou zatím názvy stanic a časy vlaků: přepište je na zastávky a časy autobusů.' : 'Označte úsek NAD: rozdělte pásmo nebo přidejte pásmo „náhradní autobusová doprava“.') + (warns.length ? ' ' + [...new Set(warns)].join(' ') : '') + (unknown.size ? ` U vlaků dopravce s kódem ${[...unknown].join(', ')} doplňte dopravce ručně.` : ''));

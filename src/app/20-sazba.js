@@ -42,6 +42,7 @@ function headerLines(s) {
   const line2 = s.typ === 'bus' ? [s.druh, ...tok].filter(Boolean) : tok;
   const max = L.colW - 4;
   const lines = [[]]; let w = 0;
+  if (String(s.linka || '').trim()) { lines.unshift([String(s.linka).trim()]); }
   for (const k of line2) { const kw = tokensWidth([k], L.fs * HS); if (w + kw > max && lines[lines.length - 1].length) { lines.push([]); w = 0; } lines[lines.length - 1].push(k); w += kw; }
   return lines.filter(l => l.length);
 }
@@ -302,6 +303,45 @@ function legendSVG(d, y, cols, withNote = true) {
   if (pozn) for (const para of String(pozn).split(/\n/)) for (const line of wrap(para, L.w, fs)) { yy += lh; o += `<text x="${L.x0}" y="${yy}">${esc(line)}</text>`; }
   return { svg: o + '</g>', h: yy - y + 4 };
 }
+/* Křížový seznam: původní stanice → náhradní zastávky NAD (pod poslední tabulkou). Zdroj: u zastávek pásma NAD pole „za stanici“ (z.za),
+   seznam původních stanic úseku (b.stanice, vzniká při předvyplnění z JŘ vlaků). Stanice bez náhradní zastávky = není obsluhována. */
+function nahradniRows() {
+  if (P.meta.bezNahradnich) return [];
+  const rows = [], seen = new Set();
+  const smery = P.smery.some(s => s.sloupce.length) ? P.smery.filter(s => s.sloupce.length) : P.smery;
+  for (const d of smery) for (const b of d.pasma) {
+    if (b.typ !== 'bus') continue;
+    const order = [...(b.stanice || [])];
+    for (const z of b.zastavky) if (String(z.za || '').trim() && !order.includes(z.za.trim())) order.push(z.za.trim());
+    for (const st of order) {
+      const za = b.zastavky.filter(z => String(z.za || '').trim() === st && String(z.nazev || '').trim());
+      const nad = za.map(z => z.nazev.trim()).filter(n => norm(n) !== norm(st) || za.length === 1);
+      const key = norm(st); if (seen.has(key)) { const r = rows.find(r => norm(r.st) === key); for (const n of nad) if (!r.nad.includes(n)) r.nad.push(n); continue; }
+      seen.add(key); rows.push({ st, nad: [...new Set(nad)] });
+    }
+  }
+  return rows.some(r => r.nad.length && !(r.nad.length === 1 && norm(r.nad[0]) === norm(r.st))) || rows.some(r => !r.nad.length) ? rows : [];
+}
+const NAHR_FS = () => L.fs * 1.05;
+function nahradniHeadH() { return NAHR_FS() * 1.35 * 2.2; }
+function nahradniRowH(r) { const fs = NAHR_FS(), lh = fs * 1.35; return lh * Math.max(1, wrap(r.nad.length ? r.nad.join('; ') : 'není obsluhována náhradní dopravou', L.w * 0.6 - 4, fs).length); }
+function nahradniSVG(rows, y, head) {
+  const fs = NAHR_FS(), lh = fs * 1.35, x2 = L.x0 + L.w * 0.4;
+  let o = `<g font-family='${TFONT}' font-size="${fs}" fill="#000">`, yy = y;
+  if (head) {
+    yy += lh; o += `<text x="${L.x0}" y="${yy}" font-weight="bold">Náhradní zastávky:</text>`;
+    yy += lh * 1.2; o += `<text x="${L.x0}" y="${yy}" font-weight="bold">Stanice (zastávka) vlaku</text><text x="${x2}" y="${yy}" font-weight="bold">Náhradní zastávka autobusu NAD</text>`;
+    o += `<line x1="${L.x0}" x2="${L.x0 + L.w}" y1="${(yy + fs * 0.35).toFixed(2)}" y2="${(yy + fs * 0.35).toFixed(2)}" stroke="#000" stroke-width="0.5"/>`;
+  }
+  for (const r of rows) {
+    const t = r.nad.length ? r.nad.join('; ') : 'není obsluhována náhradní dopravou', ls = wrap(t, L.w * 0.6 - 4, fs);
+    yy += lh; o += `<text x="${L.x0}" y="${yy}">${esc(r.st)}</text>`;
+    ls.forEach((ln, i) => { o += `<text x="${x2}" y="${(yy + i * lh).toFixed(2)}" fill="${r.nad.length ? RED : '#000'}" ${r.nad.length ? '' : 'font-style="italic"'}>${esc(ln)}</text>`; });
+    yy += (ls.length - 1) * lh;
+    o += `<line x1="${L.x0}" x2="${L.x0 + L.w}" y1="${(yy + fs * 0.35).toFixed(2)}" y2="${(yy + fs * 0.35).toFixed(2)}" stroke="#999" stroke-width="0.3"/>`;
+  }
+  return { svg: o + '</g>', h: yy - y + 4 };
+}
 function noteOf(d) { return d.vlastniPozn ? (d.poznamka || '') : (P.meta.poznamka || ''); }
 function wrap(t, w, fs, fam) { const out = []; let line = ''; for (const word of String(t).split(/\s+/)) { const n = line ? line + ' ' + word : word; if (tw(n, fs, false, fam) > w && line) { out.push(line); line = word; } else line = n; } if (line) out.push(line); return out; }
 
@@ -329,6 +369,18 @@ function buildPages() {
       body += b.draw(y); y += b.h; first = false; acc.push(...b.cols);
     });
     emitLeg(true);
+  }
+  // seznam náhradních zastávek pod poslední tabulkou (při nedostatku místa pokračuje na další straně)
+  const nr = nahradniRows();
+  if (nr.length) {
+    let i = 0, head = true;
+    while (i < nr.length) {
+      const gap = first ? 0 : 10; let k = i, h = head ? nahradniHeadH() : 0;
+      while (k < nr.length && y + gap + h + nahradniRowH(nr[k]) + 4 <= L.bottom) { h += nahradniRowH(nr[k]); k++; }
+      if (k === i || (head && k - i < Math.min(3, nr.length))) { if (first) k = Math.max(k, i + 1); else { flush(); continue; } }
+      y += gap; const r = nahradniSVG(nr.slice(i, k), y, head); body += r.svg; y += r.h; first = false; head = false; i = k;
+      if (i < nr.length) flush();
+    }
   }
   if (body || !pages.length) flush();
   return pages.map(p => pageSVG(p.body));
