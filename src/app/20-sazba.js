@@ -164,7 +164,10 @@ function drawBlock(d, cols, rows, y0, H, multi) {
       o += `<text x="${x0 + L.kmW - 2}" y="${base}" text-anchor="end" fill="${tc}">${esc(z.km)}</text>`;
       const trate = P.meta.trateUStanic !== false && z.trate ? z.trate : '';
       // název stanice v plné velikosti (zmenší se jen sám příliš dlouhý); čísla přestupních tratí se zmenší, případně zkrátí „…“
-      const avail = L.nameW + L.sideW - 8;
+      // smíšené pásmo (vlak i NAD v jednom řádku): u stanice, kde v řádku zastavuje i NAD, malý symbol autobusu za názvem
+      const busHere = b.smis && cols.some(c => { const s = c.spoje[r.bi], v = s?.casy[z.id]; return s?.typ === 'bus' && v && v.trim() !== '|'; });
+      const bw = busHere ? iconW('bus', fs * 0.8) + fs * 0.35 : 0;
+      const avail = L.nameW + L.sideW - 8 - bw;
       let nfs = fs; while (nfs > 5 && tw(z.nazev, nfs, z.tucne) > avail) nfs -= 0.2;
       let tr = trate, tfs = nfs; const room = () => avail - tw(z.nazev, nfs, z.tucne) - tw(' ', tfs);
       if (tr) {
@@ -172,6 +175,7 @@ function drawBlock(d, cols, rows, y0, H, multi) {
         if (tw(tr, tfs) > room()) { const parts = tr.split(/\s*,\s*/); while (parts.length > 1 && tw(parts.join(',') + '…', tfs) > room()) parts.pop(); tr = parts.join(',') + '…'; if (tw(tr, tfs) > room()) tr = ''; }
       }
       o += `<text x="${x0 + L.kmW + 3}" y="${base}" fill="${tc}" font-size="${nfs.toFixed(2)}"><tspan ${z.tucne ? 'font-weight="bold"' : ''}>${esc(z.nazev)}</tspan>${tr ? `<tspan${tfs !== nfs ? ` font-size="${tfs.toFixed(2)}"` : ''}> ${esc(tr)}</tspan>` : ''}</text>`;
+      if (busHere) o += glyphSVG('bus', x0 + L.kmW + 3 + tw(z.nazev, nfs, z.tucne) + fs * 0.3, base, fs * 0.8, RED);
       cols.forEach((c, j) => {
         const s = c.spoje[r.bi]; if (!s) return;
         const col = spColor(s), raw = s.casy[z.id] || '';

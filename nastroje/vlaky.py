@@ -157,9 +157,11 @@ def parse(data, stanice, stat):
             p = [int(f[0])] + usek(f[1], f[3]) + kalendar(f[6] if len(f) > 6 else "")
             if p not in pozn: pozn.append(p)
         elif nm == "CZNonCentralPTTNote":
-            if len(f) < 5 or not f[4].strip(): continue
+            t = re.sub(r"\s+", " ", f[4]).strip()
+            # dopravce a linka mají v aplikaci vlastní pole, jako vysvětlivky se nepřebírají
+            if len(f) < 5 or not t or re.match(r"(?i)(linka|dopravce)\b", t) or re.fullmatch(r"(?i)[^,]{2,40},? (a\.\s?s\.|s\.\s?r\.\s?o\.|spol\. s r\.\s?o\.)", t): continue
             cid = next((x for x in reversed(f[5:]) if x.strip()), "")
-            q = [f[4].strip()] + usek(f[0], f[2]) + kalendar(cid)
+            q = [t] + usek(f[0], f[2]) + kalendar(cid)
             if q not in texty: texty.append(q)
     stat["druhy"][druh] = stat["druhy"].get(druh, 0) + 1
     stat["dopravci"][ru] = stat["dopravci"].get(ru, 0) + 1
