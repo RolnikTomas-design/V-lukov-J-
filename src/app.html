@@ -26,6 +26,7 @@ button:focus-visible,.filebtn:focus-within,input:focus-visible,select:focus-visi
 button.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 button.small{padding:5px 8px;min-height:28px;font-size:12px}
 button.danger{color:var(--red)}
+button:disabled{opacity:.35;cursor:default}
 .filebtn input{display:none}
 a.filebtn{text-decoration:none}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
@@ -94,6 +95,15 @@ textarea{min-height:60px;resize:vertical}
 .scrolltop{overflow-x:auto;overflow-y:hidden;margin-bottom:6px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
 .scrolltop>div{height:1px}
 .scrolltop[hidden]{display:none}
+.hbar{position:sticky;left:0;overflow-x:auto;overflow-y:hidden;height:14px;margin:0 0 4px;background:var(--panel);border-radius:4px}
+.hbar>div{height:1px}
+/* posuvníky spojů vždy viditelné (i na Macu, kde se jinak schovávají) */
+.hbar::-webkit-scrollbar,.scrolltop::-webkit-scrollbar,.scroll::-webkit-scrollbar{height:12px}
+.hbar::-webkit-scrollbar-thumb,.scrolltop::-webkit-scrollbar-thumb,.scroll::-webkit-scrollbar-thumb{background:var(--muted);border-radius:6px;border:2px solid var(--panel)}
+.hbar::-webkit-scrollbar-track,.scrolltop::-webkit-scrollbar-track,.scroll::-webkit-scrollbar-track{background:var(--panel)}
+@supports (-moz-appearance:none){.hbar,.scrolltop,.scroll{scrollbar-color:var(--muted) var(--panel)}}
+.hbar.float{bottom:0;z-index:5;height:16px;margin:0;border:1px solid var(--line);box-shadow:0 -2px 8px rgba(0,0,0,.15)}
+.hbar.float.off{visibility:hidden}
 table.ed{border-collapse:separate;border-spacing:0;font-size:13px}
 table.ed td,table.ed th{border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:0;white-space:nowrap}
 table.ed tr>:first-child{border-left:1px solid var(--line)}
@@ -132,7 +142,7 @@ table.ed input[type=color]{width:100%;height:26px;padding:0 2px}
 </style>
 
 <header class="top wrap">
-  <h1>Výlukové jízdní řády<small>Prototyp · sloučení podkladů dopravců do jednotného A4 ve vizuálu Správy železnic</small></h1>
+  <h1>Výlukové jízdní řády<small>Prototyp · sloučení podkladů dopravců do jednotného A4 ve vizuálu Správy železnic · <span id="appVer"></span></small></h1>
   <div class="btns">
     <button id="btnNew" title="Vymazat vše a začít nový prázdný projekt (klikněte dvakrát)">Vynulovat formulář</button>
     <button id="btnRestore" hidden title="Načíst projekt, na kterém jste naposledy pracovali v tomto prohlížeči">Obnovit rozpracovaný</button>
@@ -142,6 +152,7 @@ table.ed input[type=color]{width:100%;height:26px;padding:0 2px}
     <button id="btnTpl">Šablona pro dopravce</button>
     <a class="filebtn" id="lnkNavod" href="navod.html" target="_blank" rel="noopener" title="Stručný návod k ovládání aplikace (otevře se v nové záložce)">Návod</a>
     <button id="btnPrint" hidden>Tisk</button>
+    <div class="seg" role="group" aria-label="Vzhled aplikace" title="Vzhled aplikace: automaticky podle systému, světlý nebo tmavý (noční) režim"><button data-theme-set="auto" aria-pressed="true">Auto</button><button data-theme-set="light" aria-pressed="false" aria-label="Světlý režim">☀</button><button data-theme-set="dark" aria-pressed="false" aria-label="Tmavý režim">☾</button></div>
     <div class="seg" role="group" aria-label="Formát výstupu"><button data-format="A4" aria-pressed="true">A4</button><button data-format="A3" aria-pressed="false">A3</button></div>
     <button id="btnPdf" class="primary">Stáhnout PDF (A4)</button>
   </div>
@@ -183,6 +194,8 @@ table.ed input[type=color]{width:100%;height:26px;padding:0 2px}
       </div>
       <div class="scrolltop" id="edTop" hidden title="Posuvník spojů (stejný jako pod tabulkou)"><div></div></div>
       <div class="scroll" id="edScroll"><table class="ed" id="ed"></table></div>
+      <div id="edEnd" style="height:1px"></div>
+      <div class="hbar float" id="edFloat" hidden title="Posuvník spojů (stejný jako pod tabulkou)"><div></div></div>
       <div style="margin-top:12px"><label for="fPozn">Poznámka pod tabulkou tohoto směru (tarif, kola, kočárky…)</label><textarea id="fPozn"></textarea>
       <p class="note" style="margin-top:2px"><label style="display:inline"><input id="fPoznVlastni" type="checkbox"> Rozvázat: vlastní poznámka jen pro tento směr</label> · <span id="poznInfo"></span></p></div>
       <p class="legend">Nadpis tabulky: číslo tratě a směr „odkud - kam“ v prvním řádku editoru; prázdné pole = první a poslední stanice. Časy: <code>8:05</code> · na znamení <code>x8:47</code> · projíždí <code>|</code> (u autobusu se mezi zastávkami doplní čára sama). Značky: klikněte do pole Značky a vyberte symboly; popis se sám doplní do vysvětlivek. Vlastní značku s popisem (např. „a – nejede 24. 12.“) přidáte ve stejném okně, psát lze i ručně, oddělené mezerou.</p>

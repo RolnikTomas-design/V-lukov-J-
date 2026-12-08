@@ -1,6 +1,6 @@
 # Výlukové jízdní řády
 
-**Návod pro uživatele: [NAVOD.md](NAVOD.md)** (v aplikaci tlačítko „Návod“, stránka `navod.html`)
+**Návod pro uživatele: [NAVOD.md](NAVOD.md)** (v aplikaci tlačítko „Návod“, stránka `navod.html`) · **Deník změn: [CHANGELOG.md](CHANGELOG.md)** · Moduly a testy: [MODULY.md](MODULY.md), [testy/README.md](testy/README.md)
 
 Pilotní projekt: otevřená webová aplikace pro sjednocené výlukové jízdní řády s NAD ve vizuálu Správy železnic. Vychází z veřejně dostupných podkladů.
 
@@ -14,7 +14,7 @@ do jednoho sloupcového výlukového JŘ a vydá PDF A4 nebo A3 (přepínač v z
 | `index.html` | Aplikace (běží na GitHub Pages, nebo ji otevřete dvojklikem v prohlížeči Edge, Chrome či Firefox). Pro import XLSX a export PDF je potřeba internet (knihovny SheetJS a jsPDF z cdnjs). |
 | `ukazky/ukazka-vylukovy-jr-A4.pdf` | Ukázkový výstup (vektorové PDF A4) z ukázkových dat podle vzoru SŽ. |
 | `ukazky/ukazka-cd-pardubice-trutnov.csv` | Ukázková data ve formátu šablony pro dopravce. |
-| `src/` | Zdrojové kódy: `app.html` (rozhraní), `app.js` (logika a sazba), `tpl.js` (šablona stránky SŽ jako SVG), `data.js` (číselník 2 768 stanic s čísly tratí a 21 dopravců s kontakty podle KJŘ 2027), `logo.js` (logo ČD ze vzoru), `loga/` (loga dalších dopravců + `zdroje.json` s přiřazením ke zkratkám a odkazem na zdroj). |
+| `src/` | Zdrojové kódy: `app.html` (rozhraní), `app/*.js` (logika a sazba rozdělená do modulů, viz [MODULY.md](MODULY.md)), `tpl.js` (šablona stránky SŽ jako SVG), `data.js` (číselník 2 768 stanic s čísly tratí a 21 dopravců s kontakty podle KJŘ 2027), `logo.js` (logo ČD ze vzoru), `loga/` (loga dalších dopravců + `zdroje.json` s přiřazením ke zkratkám a odkazem na zdroj). |
 
 ## Jak to funguje
 

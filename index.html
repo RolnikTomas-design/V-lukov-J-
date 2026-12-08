@@ -29,6 +29,7 @@ button:focus-visible,.filebtn:focus-within,input:focus-visible,select:focus-visi
 button.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 button.small{padding:5px 8px;min-height:28px;font-size:12px}
 button.danger{color:var(--red)}
+button:disabled{opacity:.35;cursor:default}
 .filebtn input{display:none}
 a.filebtn{text-decoration:none}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
@@ -97,6 +98,15 @@ textarea{min-height:60px;resize:vertical}
 .scrolltop{overflow-x:auto;overflow-y:hidden;margin-bottom:6px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
 .scrolltop>div{height:1px}
 .scrolltop[hidden]{display:none}
+.hbar{position:sticky;left:0;overflow-x:auto;overflow-y:hidden;height:14px;margin:0 0 4px;background:var(--panel);border-radius:4px}
+.hbar>div{height:1px}
+/* posuvníky spojů vždy viditelné (i na Macu, kde se jinak schovávají) */
+.hbar::-webkit-scrollbar,.scrolltop::-webkit-scrollbar,.scroll::-webkit-scrollbar{height:12px}
+.hbar::-webkit-scrollbar-thumb,.scrolltop::-webkit-scrollbar-thumb,.scroll::-webkit-scrollbar-thumb{background:var(--muted);border-radius:6px;border:2px solid var(--panel)}
+.hbar::-webkit-scrollbar-track,.scrolltop::-webkit-scrollbar-track,.scroll::-webkit-scrollbar-track{background:var(--panel)}
+@supports (-moz-appearance:none){.hbar,.scrolltop,.scroll{scrollbar-color:var(--muted) var(--panel)}}
+.hbar.float{bottom:0;z-index:5;height:16px;margin:0;border:1px solid var(--line);box-shadow:0 -2px 8px rgba(0,0,0,.15)}
+.hbar.float.off{visibility:hidden}
 table.ed{border-collapse:separate;border-spacing:0;font-size:13px}
 table.ed td,table.ed th{border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:0;white-space:nowrap}
 table.ed tr>:first-child{border-left:1px solid var(--line)}
@@ -135,7 +145,7 @@ table.ed input[type=color]{width:100%;height:26px;padding:0 2px}
 </style>
 
 <header class="top wrap">
-  <h1>Výlukové jízdní řády<small>Prototyp · sloučení podkladů dopravců do jednotného A4 ve vizuálu Správy železnic</small></h1>
+  <h1>Výlukové jízdní řády<small>Prototyp · sloučení podkladů dopravců do jednotného A4 ve vizuálu Správy železnic · <span id="appVer"></span></small></h1>
   <div class="btns">
     <button id="btnNew" title="Vymazat vše a začít nový prázdný projekt (klikněte dvakrát)">Vynulovat formulář</button>
     <button id="btnRestore" hidden title="Načíst projekt, na kterém jste naposledy pracovali v tomto prohlížeči">Obnovit rozpracovaný</button>
@@ -145,6 +155,7 @@ table.ed input[type=color]{width:100%;height:26px;padding:0 2px}
     <button id="btnTpl">Šablona pro dopravce</button>
     <a class="filebtn" id="lnkNavod" href="navod.html" target="_blank" rel="noopener" title="Stručný návod k ovládání aplikace (otevře se v nové záložce)">Návod</a>
     <button id="btnPrint" hidden>Tisk</button>
+    <div class="seg" role="group" aria-label="Vzhled aplikace" title="Vzhled aplikace: automaticky podle systému, světlý nebo tmavý (noční) režim"><button data-theme-set="auto" aria-pressed="true">Auto</button><button data-theme-set="light" aria-pressed="false" aria-label="Světlý režim">☀</button><button data-theme-set="dark" aria-pressed="false" aria-label="Tmavý režim">☾</button></div>
     <div class="seg" role="group" aria-label="Formát výstupu"><button data-format="A4" aria-pressed="true">A4</button><button data-format="A3" aria-pressed="false">A3</button></div>
     <button id="btnPdf" class="primary">Stáhnout PDF (A4)</button>
   </div>
@@ -186,6 +197,8 @@ table.ed input[type=color]{width:100%;height:26px;padding:0 2px}
       </div>
       <div class="scrolltop" id="edTop" hidden title="Posuvník spojů (stejný jako pod tabulkou)"><div></div></div>
       <div class="scroll" id="edScroll"><table class="ed" id="ed"></table></div>
+      <div id="edEnd" style="height:1px"></div>
+      <div class="hbar float" id="edFloat" hidden title="Posuvník spojů (stejný jako pod tabulkou)"><div></div></div>
       <div style="margin-top:12px"><label for="fPozn">Poznámka pod tabulkou tohoto směru (tarif, kola, kočárky…)</label><textarea id="fPozn"></textarea>
       <p class="note" style="margin-top:2px"><label style="display:inline"><input id="fPoznVlastni" type="checkbox"> Rozvázat: vlastní poznámka jen pro tento směr</label> · <span id="poznInfo"></span></p></div>
       <p class="legend">Nadpis tabulky: číslo tratě a směr „odkud - kam“ v prvním řádku editoru; prázdné pole = první a poslední stanice. Časy: <code>8:05</code> · na znamení <code>x8:47</code> · projíždí <code>|</code> (u autobusu se mezi zastávkami doplní čára sama). Značky: klikněte do pole Značky a vyberte symboly; popis se sám doplní do vysvětlivek. Vlastní značku s popisem (např. „a – nejede 24. 12.“) přidáte ve stejném okně, psát lze i ručně, oddělené mezerou.</p>
@@ -1069,7 +1082,7 @@ function renderEditor() {
   let h = `<tr><th colspan="3" class="stk stkend"><div class="nm"><span class="dirlab">Směr</span><input type="text" data-dirtrat value="${esc(d.trat || '')}" placeholder="č. tratě" title="Číslo tratě v nadpisu tabulky (nepovinné)" style="width:70px;border-right:1px dashed var(--line)"><input type="text" data-dirname value="${esc(d.nazev)}" placeholder="${esc(headingText(d) || 'odkud - kam')}" title="Směr = nadpis tabulky „odkud - kam“. Prázdné = první a poslední stanice."><input type="text" data-dirlinky value="${esc(d.linky || '')}" placeholder="linky (nepovinné)" title="Linky za směrem, tisknou se netučně v závorce, např. S5 Praha – Kladno, R45" style="width:150px;border-left:1px dashed var(--line)"></div></th>${d.sloupce.map((c, j) => `<th><div class="ops"><button class="small" data-mv="${j}:-1" title="Posunout vlevo">◀</button><button class="small" data-mv="${j}:1" title="Posunout vpravo">▶</button><button class="small" data-dup="${j}:0" title="Kopírovat spoj vlevo (vznikne kopie, kterou přepíšete)">⧉◀</button><button class="small" data-dup="${j}:1" title="Kopírovat spoj vpravo (vznikne kopie, kterou přepíšete)">▶⧉</button><button class="small danger" data-delcol="${j}" title="Smazat sloupec">✕</button></div></th>`).join('')}</tr>`;
   h += `<tr class="chain"><th colspan="3" class="stk stkend">Ze stanice (výchozí stanice spoje)</th>${d.sloupce.map((c, j) => `<td><input type="text" data-chain="${j}:ze" value="${esc(c.ze)}"></td>`).join('')}</tr>`;
   d.pasma.forEach((b, bi) => {
-    h += `<tr class="band ${b.typ}"><th colspan="${3 + n}" class="bandth"><div class="bandin">Pásmo ${bi + 1}: <select data-btyp="${bi}" style="width:auto;display:inline-block;padding:2px 4px"><option value="vlak" ${b.typ === 'vlak' ? 'selected' : ''}>vlak</option><option value="bus" ${b.typ === 'bus' ? 'selected' : ''}>náhradní autobusová doprava</option></select> <label style="display:inline;color:inherit">trať č. <input type="text" data-btrat="${bi}" value="${esc(b.trat || '')}" style="width:70px;display:inline-block;padding:2px 4px"></label> <button class="small" data-addst="${bi}">+ zastávka</button> <button class="small danger" data-delband="${bi}">smazat pásmo</button></div></th></tr>`;
+    h += `<tr class="band ${b.typ}"><th colspan="${3 + n}" class="bandth"><div class="bandin">Pásmo ${bi + 1}: <select data-btyp="${bi}" style="width:auto;display:inline-block;padding:2px 4px"><option value="vlak" ${b.typ === 'vlak' ? 'selected' : ''}>vlak</option><option value="bus" ${b.typ === 'bus' ? 'selected' : ''}>náhradní autobusová doprava</option></select> <label style="display:inline;color:inherit">trať č. <input type="text" data-btrat="${bi}" value="${esc(b.trat || '')}" style="width:70px;display:inline-block;padding:2px 4px"></label> <button class="small" data-addst="${bi}">+ zastávka</button> <button class="small danger" data-delband="${bi}">smazat pásmo</button></div>${n ? '<div class="hbar" title="Posuvník spojů (posouvá celou tabulkou)"><div></div></div>' : ''}</th></tr>`;
     const attr = (label, f, cell) => `<tr class="attr"><th colspan="3" class="stk stkend">${label}</th>${d.sloupce.map((c, j) => { const s = c.spoje[bi]; return `<td>${cell(s, j)}</td>`; }).join('')}</tr>`;
     h += attr('Dopravce', 'dopravce', (s, j) => `<select data-sp="${j}:${bi}:dopravce"><option value="">—</option>${carOpts(s?.dopravce)}</select>`);
     h += attr('Vlak / bus', 'typ', (s, j) => `<select data-sp="${j}:${bi}:typ"><option value="">—</option><option ${s?.typ === 'vlak' ? 'selected' : ''} value="vlak">vlak</option><option ${s?.typ === 'bus' ? 'selected' : ''} value="bus">bus</option></select>`);
@@ -1077,10 +1090,11 @@ function renderEditor() {
     for (const [label, f] of [[druhLabel, 'druh'], ['Číslo spoje', 'cislo']]) h += attr(label, f, (s, j) => `<input type="text" data-sp="${j}:${bi}:${f}" value="${esc(s?.[f] || '')}">`);
     h += attr('Značky (klikněte)', 'znacky', (s, j) => `<div class="zn"><input type="text" data-sp="${j}:${bi}:znacky" value="${esc(s?.znacky || '')}" title="Klikněte pro výběr značek; lze psát i ručně, oddělené mezerou"><button class="small" data-znpick="${j}:${bi}" title="Vybrat značky" aria-label="Vybrat značky">▾</button></div>`);
     h += attr('Vypsat na tabuli', 'tabule', (s, j) => `<select data-sp="${j}:${bi}:tabule" title="Spoj se vypisuje na informační (odjezdové) tabuli; v hlavičce spoje se vytiskne šedé kolečko"><option value="" ${isTabule(s) ? '' : 'selected'}>NE</option><option value="ano" ${isTabule(s) ? 'selected' : ''}>ANO</option></select>`);
+    h += attr('Časy v pásmu', 'casy', (s, j) => s && Object.keys(s.casy || {}).length ? `<button class="small danger" data-clrt="${j}:${bi}" title="Smazat všechny časy tohoto spoje v pásmu ${bi + 1} (číslo, druh a značky zůstanou)">smazat časy</button>` : '');
     h += attr('Barva čísla a časů', 'barva', (s, j) => `<input type="color" data-sp="${j}:${bi}:barva" value="${s ? (s.barva || spColor(s)) : '#000000'}">`);
     h += attr('Barva čáry linky (NAD)', 'cara', (s, j) => s && s.typ === 'bus' ? `<input type="color" data-sp="${j}:${bi}:cara" value="${lineColor(s)}">` : '');
     b.zastavky.forEach((z, zi) => {
-      h += `<tr class="${b.typ === 'bus' ? 'busstop' : ''}"><td class="km stk"><input type="text" data-st="${bi}:${zi}:km" value="${esc(z.km)}" aria-label="km"></td><td class="nm stk"><div class="nm"><input type="text" ${b.typ === 'bus' ? 'data-bus autocomplete="off"' : 'list="kjrStanice"'} data-st="${bi}:${zi}:nazev" value="${esc(z.nazev)}" placeholder="${b.typ === 'bus' ? 'zastávka NAD (nabídka z CIS JŘ)' : 'název stanice'}" aria-label="zastávka"><input type="text" class="tr" data-st="${bi}:${zi}:trate" value="${esc(z.trate || '')}" placeholder="tratě" aria-label="přestupní tratě"></div></td><td class="op3 stk stkend"><div class="ops"><label title="tučně (hlavní stanice)"><input type="checkbox" data-st="${bi}:${zi}:tucne" ${z.tucne ? 'checked' : ''}>B</label><label title="zastávka NAD (červeně)"><input type="checkbox" data-st="${bi}:${zi}:nad" ${z.nad ? 'checked' : ''}>N</label><button class="small danger" data-delst="${bi}:${zi}" title="Smazat zastávku">✕</button></div></td>${d.sloupce.map((c, j) => `<td class="t"><input type="text" data-t="${j}:${bi}:${zi}" value="${esc(c.spoje[bi]?.casy[z.id] || '')}"></td>`).join('')}</tr>`;
+      h += `<tr class="${b.typ === 'bus' ? 'busstop' : ''}"><td class="km stk"><input type="text" data-st="${bi}:${zi}:km" value="${esc(z.km)}" aria-label="km"></td><td class="nm stk"><div class="nm"><input type="text" ${b.typ === 'bus' ? 'data-bus autocomplete="off"' : 'list="kjrStanice"'} data-st="${bi}:${zi}:nazev" value="${esc(z.nazev)}" placeholder="${b.typ === 'bus' ? 'zastávka NAD (nabídka z CIS JŘ)' : 'název stanice'}" aria-label="zastávka"><input type="text" class="tr" data-st="${bi}:${zi}:trate" value="${esc(z.trate || '')}" placeholder="tratě" aria-label="přestupní tratě"></div></td><td class="op3 stk stkend"><div class="ops"><label title="tučně (hlavní stanice)"><input type="checkbox" data-st="${bi}:${zi}:tucne" ${z.tucne ? 'checked' : ''}>B</label><label title="zastávka NAD (červeně)"><input type="checkbox" data-st="${bi}:${zi}:nad" ${z.nad ? 'checked' : ''}>N</label><button class="small" data-mvst="${bi}:${zi}:-1" title="Posunout zastávku nahoru" aria-label="Posunout zastávku nahoru" ${zi === 0 ? 'disabled' : ''}>▲</button><button class="small" data-mvst="${bi}:${zi}:1" title="Posunout zastávku dolů" aria-label="Posunout zastávku dolů" ${zi === b.zastavky.length - 1 ? 'disabled' : ''}>▼</button><button class="small" data-insst="${bi}:${zi}" title="Vložit novou zastávku pod tuto" aria-label="Vložit zastávku pod">+</button><button class="small danger" data-delst="${bi}:${zi}" title="Smazat zastávku">✕</button></div></td>${d.sloupce.map((c, j) => `<td class="t"><input type="text" data-t="${j}:${bi}:${zi}" value="${esc(c.spoje[bi]?.casy[z.id] || '')}"></td>`).join('')}</tr>`;
     });
   });
   h += `<tr class="chain"><th colspan="3" class="stk stkend">Do stanice (cílová stanice spoje)</th>${d.sloupce.map((c, j) => `<td><input type="text" data-chain="${j}:do" value="${esc(c.do)}"></td>`).join('')}</tr>`;
@@ -1095,6 +1109,8 @@ function edLayout() {
   if (km && nm) { const l1 = km.offsetWidth, l2 = l1 + nm.offsetWidth; ed.style.setProperty('--l1', l1 + 'px'); ed.style.setProperty('--l2', l2 + 'px'); sc.style.setProperty('--l3', (l2 + (op ? op.offsetWidth : 0)) + 'px'); }
   else { const th = ed.querySelector('th.stk'); sc.style.setProperty('--l3', (th ? th.offsetWidth : 0) + 'px'); }
   top.firstElementChild.style.width = sc.scrollWidth + 'px';
+  const over = sc.scrollWidth > sc.clientWidth + 1;
+  for (const hb of [...ed.querySelectorAll('.hbar'), $('#edFloat')]) { hb.hidden = !over; hb.style.width = sc.clientWidth + 'px'; hb.firstElementChild.style.width = sc.scrollWidth + 'px'; if (over) hb.scrollLeft = sc.scrollLeft; }
   top.hidden = sc.scrollWidth <= sc.clientWidth + 1;
   if (!top.hidden) top.scrollLeft = sc.scrollLeft;
 }
@@ -1103,6 +1119,12 @@ function edLayout() {
   const sc = $('#edScroll'), top = $('#edTop');
   const sync = (a, b) => () => { if (lock) { lock = false; return; } if (b.scrollLeft !== a.scrollLeft) { lock = true; b.scrollLeft = a.scrollLeft; } };
   sc.addEventListener('scroll', sync(sc, top)); top.addEventListener('scroll', sync(top, sc));
+  // posuvníky v záhlaví pásem a plovoucí posuvník u spodního okraje okna: kopírují hlavní posuvník
+  const bars = () => [...$('#ed').querySelectorAll('.hbar'), $('#edFloat')];
+  sc.addEventListener('scroll', () => { for (const hb of bars()) if (Math.abs(hb.scrollLeft - sc.scrollLeft) > 1) hb.scrollLeft = sc.scrollLeft; });
+  document.addEventListener('scroll', e => { const hb = e.target; if (hb.classList?.contains('hbar') && Math.abs(hb.scrollLeft - sc.scrollLeft) > 1) sc.scrollLeft = hb.scrollLeft; }, true);
+  // plovoucí posuvník jen když spodní posuvník tabulky není vidět
+  if (window.IntersectionObserver) new IntersectionObserver(es => { $('#edFloat').classList.toggle('off', es[0].isIntersecting); }).observe($('#edEnd'));
   if (window.ResizeObserver) { const ro = new ResizeObserver(() => edLayout()); ro.observe(sc); ro.observe($('#ed')); } else addEventListener('resize', edLayout);
 }
 function detach(d) { if (!d.zrcadlo) return; delete d.zrcadlo; d.pasma.forEach(b => { delete b.src; b.zastavky.forEach(z => delete z.src); }); renderTabs(); msg('Směr ZPĚT je teď samostatný: zastávky se už nepřebírají ze směru TAM.'); }
@@ -1132,6 +1154,12 @@ $('#ed').addEventListener('click', e => {
   if (t.dataset.delcol) { d.sloupce.splice(+t.dataset.delcol, 1); }
   else if (t.dataset.dup) { const [j, k] = t.dataset.dup.split(':').map(Number); const c = JSON.parse(JSON.stringify(d.sloupce[j])); c.id = uid('c'); d.sloupce.splice(j + k, 0, c); msg('Spoj zkopírován ' + (k ? 'vpravo' : 'vlevo') + '. Přepište číslo a časy kopie.'); }
   else if (t.dataset.mv) { const [j, k] = t.dataset.mv.split(':').map(Number); const to = j + k; if (to < 0 || to >= d.sloupce.length) return; const [c] = d.sloupce.splice(j, 1); d.sloupce.splice(to, 0, c); }
+  else if (t.dataset.mvst) { detach(d); const [bi, zi, k] = t.dataset.mvst.split(':').map(Number); const zs = d.pasma[bi].zastavky, to = zi + k; if (to < 0 || to >= zs.length) return; const [z] = zs.splice(zi, 1); zs.splice(to, 0, z); }
+  else if (t.dataset.insst) { detach(d); const [bi, zi] = t.dataset.insst.split(':').map(Number); d.pasma[bi].zastavky.splice(zi + 1, 0, { id: uid('z'), km: '', nazev: '', tucne: false, nad: d.pasma[bi].typ === 'bus' }); }
+  else if (t.dataset.clrt) {
+    if (!t.dataset.armed) { t.dataset.armed = 1; t.textContent = 'Opravdu smazat?'; setTimeout(() => { if (t.isConnected) { delete t.dataset.armed; t.textContent = 'smazat časy'; } }, 4000); return; }
+    const [j, bi] = t.dataset.clrt.split(':').map(Number); const s = d.sloupce[j].spoje[bi]; if (s) { s.casy = {}; cleanSp(d.sloupce[j], bi); } msg(`Časy spoje v pásmu ${bi + 1} jsou smazané.`);
+  }
   else if (t.dataset.addst) { detach(d); d.pasma[+t.dataset.addst].zastavky.push({ id: uid('z'), km: '', nazev: '', tucne: false, nad: d.pasma[+t.dataset.addst].typ === 'bus' }); }
   else if (t.dataset.delst) { detach(d); const [bi, zi] = t.dataset.delst.split(':').map(Number); const [z] = d.pasma[bi].zastavky.splice(zi, 1); d.sloupce.forEach(c => { if (c.spoje[bi]) delete c.spoje[bi].casy[z.id]; }); }
   else if (t.dataset.delband) { detach(d); const bi = +t.dataset.delband; if (d.pasma.length <= 1) { msg('Směr musí mít alespoň jedno pásmo.'); return; } d.pasma.splice(bi, 1); d.sloupce.forEach(c => c.spoje.splice(bi, 1)); }
@@ -1185,7 +1213,7 @@ async function saveFile(filename, data, mime) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); return true;
 }
 const slug = s => norm(s).replace(/ /g, '-') || 'vyluka';
-$('#btnSave').onclick = () => saveFile(`vyluka-${slug(P.meta.trasa)}.json`, JSON.stringify(P, null, 1), 'application/json');
+$('#btnSave').onclick = () => { P.meta.verzeAplikace = VERZE; saveFile(`vyluka-${slug(P.meta.trasa)}.json`, JSON.stringify(P, null, 1), 'application/json'); };
 $('#btnTpl').onclick = () => {
   const d = dir();
   const tpl = { ...d, sloupce: [{ id: 'x', ze: '', do: '', spoje: d.pasma.map(b => ({ typ: b.typ, druh: '', cislo: '', dopravce: '', znacky: b.typ === 'bus' ? 'bus' : '', barva: '', casy: {} })) }] };
@@ -1244,7 +1272,7 @@ const median = a => { if (!a.length) return 0; const b = [...a].sort((x, y) => x
 const TIME_RE = /^[x×]?(?:[01]?\d|2[0-4])[:.][0-5]\d$/i; // jen platné časy 0:00–24:59 (ne „88:00“)
 const isTimeTok = s => TIME_RE.test(s) || s === '|';
 const NUM_RE = /^(\d{3,6})[¹²³⁴⁵⁶⁷⁸⁹⁰]*$/; // číslo spoje, případně s odkazem na poznámku („17552¹“)
-const COLLAB_RE = /^(tarifní|pásmo|zóna|km|vlak|spoj|číslo)$/i; // popisky sloupců vlevo v řádku s čísly spojů
+const COLLAB_RE = /^(tarifní|pásmo|zóna|km|vlak|vlaku|spoj|spoje|číslo)$/i; // popisky sloupců vlevo v řádku s čísly spojů
 const DRUH_RE = /^(Os|Sp|R|Rx|Ex|EC|IC|EN|NJ|RJ|rj|LE|AEx|SC|Bus|NAD|P|J|Z|L|S\d{1,2}|R\d{1,2}|U\d{1,2})$/;
 /* Symbolová písma v PDF dopravců: soukromé kódy znaků → kódy značek aplikace.
    Timetable = písmo ČD, SenaKJR = písmo KJŘ (kódy podle podkladu „Obecné poznámky KJŘ“). */
@@ -1325,19 +1353,21 @@ function pdfLines(toks) {
     l.toks.sort((a, b) => a.x - b.x);
     // slepí kousky slov rozdělené písmem („Neratovic e“, „Ž EL.ST.“) a časy psané s mezerou („9 06“)
     const out = [];
-    for (const t of l.toks) {
+    l.toks.forEach((t, ti) => {
       const p = out[out.length - 1], gap = p ? t.x - p.r : 99;
+      // dvě čísla na začátku řádku, za nimi název stanice a dál časy: jsou to dva sloupce km (KODIS „18 13 Polanka … 9:04“), ne čas
+      const word = out.length === 1 && /\p{L}{2,}/u.test(l.toks[ti + 1]?.s || '') && l.toks.slice(ti + 2).filter(x => TIME_RE.test(x.s) || x.s.startsWith("§")).length >= 2;
       if (p && !isSym(p) && !isSym(t) && gap < t.h * 0.12 && !TIME_RE.test(p.s) && !TIME_RE.test(t.s)) {
         p.s += t.s; p.r = t.r; p.c = (p.x + p.r) / 2;
         // „7“ „0“„3“ → po slepení „03“ zkusit ještě čas s předchozí hodinou
         const q = out[out.length - 2];
         if (q && /^\d{1,2}$/.test(q.s) && /^\d{2}$/.test(p.s) && p.x - q.r < p.h * 1.1 && TIME_RE.test(q.s + ':' + p.s)) { q.s += ':' + p.s; q.r = p.r; q.c = (q.x + q.r) / 2; out.pop(); }
-        continue;
+        return;
       }
-      if (p && /^\d$/.test(p.s) && /^\d[:.]\d{2}$/.test(t.s) && gap < t.h * 0.3 && TIME_RE.test(p.s + t.s)) { p.s += t.s; p.r = t.r; p.c = (p.x + p.r) / 2; continue; }
-      if (p && /^\d{1,2}$/.test(p.s) && /^\d{2}$/.test(t.s) && gap < t.h * 1.1 && TIME_RE.test(p.s + ':' + t.s)) { p.s += ':' + t.s; p.r = t.r; p.c = (p.x + p.r) / 2; continue; }
+      if (p && /^\d$/.test(p.s) && /^\d[:.]\d{2}$/.test(t.s) && gap < t.h * 0.3 && TIME_RE.test(p.s + t.s)) { p.s += t.s; p.r = t.r; p.c = (p.x + p.r) / 2; return; }
+      if (p && /^\d{1,2}$/.test(p.s) && /^\d{2}$/.test(t.s) && gap < t.h * 1.1 && !word && TIME_RE.test(p.s + ':' + t.s)) { p.s += ':' + t.s; p.r = t.r; p.c = (p.x + p.r) / 2; return; }
       out.push({ ...t });
-    }
+    });
     l.toks = out;
   }
   return { lines, hMed };
@@ -1354,6 +1384,10 @@ function pdfCleanName(s) {
     nm = nm.replace(/\s+[x×]$/u, () => { x = true; return ''; });        // … i za názvem
     nm = nm.replace(/^\d{3}(?:\s*,\s*\d{3})*(?:\s*\(\d{3}(?:\s*,\s*\d{3})*\))?\s+(?=\p{L})/u, ''); // tarifní zóna před názvem („052, 054 Žichovice“, „054 (069) Mokrosuky“)
     nm = nm.replace(/\s+Z[0-9PB]$/u, '');                                // zóna PID za názvem („Praha-Kbely ZB“)
+    nm = nm.replace(/^[x×]?[SRUVL]\d{1,3}\s+(?=\p{Lu})/u, '');        // linka před názvem („S41 Brno“, „xS41 Ivančice“ = expresní linka, „U13 Most“)
+    nm = nm.replace(/(\d)\s+[a-zA-Z]$/u, '$1');                          // písmeno za čísly linek („Benešov nad Ploučnicí 331, 4062 o“)
+    nm = nm.replace(/(\p{L})\d{3}(?:,\s*\d{3})*(?=\p{Lu})/u, '$1 ');       // čísla linek vlepená do názvu („Město127, 129, 134Albrechtice“)
+    nm = nm.replace(/(\p{L}\.)\d{3}$/u, '$1');                           // … nebo za ním („Krnov, žel. st.310“)
     if (nm === o) break;
   }
   const m = nm.match(/^(.*?\p{L}[^\d]*?)((?:\s+\(?\d[\d\s,()/]*)+)$/u);
@@ -1443,8 +1477,9 @@ function pdfTables(page) {
     { const lab = lines.filter(ln => ln.y < top && ln.y > prevBottom && ln.y > top - hMed * 14 && /^(km|vlak|autobus|bus|spoj|linka|č\.?)$/i.test(ln.toks.find(t => !isSym(t))?.s || '') || ln.y < top && ln.y > prevBottom && ln.y > top - hMed * 14 && /\b(vlak|autobus)\b/i.test(ln.toks.filter(t => t.r <= leftEdge).map(t => t.s).join(' '))); if (lab.length) {
         // čísla spojů bývají i nad popiskem („6904  6944“ nad řádkem „stanice / zastávka – vlak“)
         let y0 = lab[0].y; const pb0 = prevBottom;
-        for (const ln of lines.filter(l => l.y < lab[0].y && l.y > pb0 + hMed * 0.5 && l.y > lab[0].y - hMed * 4).reverse()) {
-          const right = ln.toks.filter(t => t.r > leftEdge && !isSym(t));
+        for (const ln of lines.filter(l => l.y < lab[0].y && l.y > pb0 + hMed * 0.5 && l.y > lab[0].y - hMed * 5).reverse()) {
+          const right = ln.toks.filter(t => t.r > leftEdge && !isSym(t)).map(t => ({ ...t, s: t.s.replace(/^\//, '') })); // „/Sp 3054“ = číslo vlaku v protisměru
+          if (!right.length && ln.toks.some(t => isSym(t) && t.r > leftEdge)) continue; // řádek jen se značkami (♿) mezi čísly spojů a popiskem
           if (right.length && right.every(t => NUM_RE.test(t.s) || DRUH_RE.test(t.s)) && right.some(t => NUM_RE.test(t.s)) && !ln.toks.some(t => t.r <= leftEdge && /\p{L}{3,}/u.test(t.s) && !COLLAB_RE.test(t.s))) y0 = ln.y; else break;
         }
         prevBottom = y0 - hMed * 0.3 - hMed * 1.5; // popisek leží až za předchozí tabulkou, záhlaví tedy začíná u něj
@@ -1466,12 +1501,17 @@ function pdfTables(page) {
     const symCols = ln => new Set(ln.toks.filter(t => isSym(t) && t.r > leftEdge).map(colOf).filter(j => j >= 0)).size;
     for (const ln of lines) {
       for (const t of ln.toks) {
-        if (t.r <= leftEdge) continue;
+        if (t.r <= leftEdge) { // druh vlaku těsně vlevo od prvního sloupce („Sp 3361“, KODIS)
+          const nx = ln.toks[ln.toks.indexOf(t) + 1];
+          if (DRUH_RE.test(t.s) && nx && nx.r > leftEdge && NUM_RE.test(nx.s) && nx.x - t.r < t.h * 1.5 && ln.y < top - 0.1 && ln.y >= Math.max(prevBottom + hMed * 1.5, top - hMed * 14)) { const jn = colOf(nx); if (jn >= 0) head[jn].druh ||= t.s; }
+          continue;
+        }
         if (zeYs.includes(ln.y) || doYs.includes(ln.y)) { // text zarovnaný vlevo v buňce: sloupec podle začátku slova
           const j = colOf({ c: t.x + colW * 0.45 }); if (j < 0 || isSym(t)) continue;
           txtAdd(head[j], zeYs.includes(ln.y) ? 'ze' : 'do', t.s); continue;
         }
         const j = colOf(t); if (j < 0) continue; const hd = head[j]; let m2;
+        { const k = ln.toks.indexOf(t), pv = ln.toks[k - 1]; if (/^\//.test(t.s) || (pv && /^\/\p{L}+$/u.test(pv.s) && NUM_RE.test(t.s))) continue; } // „/Sp 3054“: druhé číslo vlaku se nepřebírá
         if (ln.y >= top - 0.1 || ln.y < Math.max(prevBottom + hMed * 1.5, top - hMed * 14)) continue;
         if (isSym(t) && symCols(ln) < 2) continue; // osamocený symbol (např. tarif v nadpisu) není značka spoje
         if (isSym(t)) { const k = t.s.slice(1); if (k === 'bus') hd.typ = 'bus'; else if (k === 'vlak') hd.typ ||= 'vlak'; if ((KJR_GLYFY[k] || ZN_POPIS[k]) && !hd.zn.includes(k)) hd.zn.push(k); }
@@ -1581,6 +1621,11 @@ function pdfMeta(pages) {
     const cands = [...all.matchAll(/plat(?:n[ýáé]|í|nost)(?!\p{L})|(?<!\p{L})Od\s*:|(?<!\p{L})ve\s+dnech(?!\p{L})|potrvá\s+(?:až\s+)?do(?!\p{L})|(?<!\p{L})od\s+\d{1,2}\s*\.\s*(?:\d{1,2}\s*\.|[IVX]{1,4}\s*\.|\p{L}{4,})/giu)].map(x => x.index);
     const seg = p => cut(all.slice(p, p + 220).replace(/(?<!\p{L})(?:pond\s*ě\s*lí|úterý|střed[ay]|č\s*tvrt(?:ek|ka)|pát(?:ek|ku)|sobot[ay]|neděl[ei])(?!\p{L}),?/giu, ' '));
     for (const pass of [1, 2]) { for (const p of cands) { const t = seg(p); if ((pass === 1) !== /\b20\d{2}\b/.test(t)) continue; const w = romanMonths(t); v = pdfValidity(w, 60); if (v && /^\S*(?:\s+až)?\s+do\s+\d/i.test(w) && !/(?<!\p{L})od(?!\p{L})/iu.test(w)) v = { od: '', do: v.do }; if (v) { i = p; break; } } if (v) break; }
+  }
+  // JŘ po dnech: každá strana má v nadpisu jiné datum („Výlukový jízdní řád 01.12.2026“, „… 03. – 04.12. + 07. – 11.12.2026“) → platnost od prvního do posledního dne
+  if (v && heads.length > 1) {
+    const ds = heads.map(h => { const s = all.slice(h, h + 70).replace(/^výlukov[ýé]\s+jízdní\s+řád\s*/i, ''); return /^\d/.test(s) ? pdfValidity(cut(s.slice(0, 50))) : null; }).filter(Boolean);
+    if (new Set(ds.map(x => x.od + x.do)).size > 1 && ds.some(x => x.od === v.od)) v = { od: ds.map(x => x.od).sort()[0], do: ds.map(x => x.do).sort().pop() };
   }
   if (i < 0) i = plats.find(p => heads.some(h => p > h && p - h < 120)) ?? plats[0] ?? -1;
   // čas výluky: „od 8:00 do 16:00“, „v době 17:15 – 05:15“, „16.00 hod“
@@ -2110,6 +2155,20 @@ $('#jrGo').onclick = () => {
   renderAll(); persist();
   msg(`Vloženo ${out.reduce((s, d) => s + d.sloupce.length, 0)} vlaků. ` + (r.vyl && !warns.length ? 'V pásmu NAD jsou zatím názvy stanic a časy vlaků: přepište je na zastávky a časy autobusů.' : 'Označte úsek NAD: rozdělte pásmo nebo přidejte pásmo „náhradní autobusová doprava“.') + (warns.length ? ' ' + [...new Set(warns)].join(' ') : '') + (unknown.size ? ` U vlaků dopravce s kódem ${[...unknown].join(', ')} doplňte dopravce ručně.` : ''));
 };
+
+/* ============ Vzhled aplikace a verze ============
+   Verze aplikace: zvyšuje se s každou změnou podle CHANGELOG.md (oprava 1.1.x, nová funkce 1.x.0). */
+const VERZE = '1.1.0';
+$('#appVer').textContent = 'verze ' + VERZE;
+/* Tmavý režim: Automaticky (podle systému) / Světlý / Tmavý; volba se pamatuje v prohlížeči.
+   Náhled stránky a PDF zůstávají vždy bílé (tisk). */
+function setTheme(v) {
+  if (v === 'light' || v === 'dark') document.documentElement.dataset.theme = v; else { v = 'auto'; delete document.documentElement.dataset.theme; }
+  try { localStorage.setItem('vjr-vzhled', v); } catch (e) { }
+  document.querySelectorAll('[data-theme-set]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeSet === v)));
+}
+document.querySelectorAll('[data-theme-set]').forEach(b => b.addEventListener('click', () => setTheme(b.dataset.themeSet)));
+{ let v = 'auto'; try { v = localStorage.getItem('vjr-vzhled') || 'auto'; } catch (e) { } setTheme(v); }
 
 function renderAll() { closeZnPicker(); fillLogos(); renderMeta(); renderFormat(); renderCarriers(); renderTabs(); renderEditor(); renderPreview(); }
 window.__vjr = { get P() { return P; }, buildPages, svgToJpeg, rowsToDirection, mergeDirection, parseCSV, directionToRows, rowsToCSV, demoProject, reset: () => { P = demoProject(); cur = 0; renderAll(); }, emptyProject: emptyProject2, syncMirrors, pdfPages, loadJr, jrFind, jrDirection };

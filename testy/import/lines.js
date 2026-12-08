@@ -1,0 +1,11 @@
+const { chromium } = require('playwright'); const fs=require('fs');
+const NM='/home/user/tools/node_modules/';
+const MAP={'pdf.js/3.11.174/pdf.min.js':NM+'pdfjs-dist/build/pdf.min.js','pdf.js/3.11.174/pdf.worker.min.js':NM+'pdfjs-dist/build/pdf.worker.min.js'};
+const [,,file,pg='1',from='0',to='9999']=process.argv;
+(async()=>{const br=await chromium.launch();const page=await br.newPage();
+await page.route(/cdnjs|fonts\./,r=>{const k=Object.keys(MAP).find(k=>r.request().url().includes(k));return k?r.fulfill({path:MAP[k],contentType:'application/javascript'}):r.abort();});
+await page.goto('file:///home/user/work/app-test.html');
+const b64=fs.readFileSync(file).toString('base64');
+const out=await page.evaluate(async([b,pg])=>{const u=Uint8Array.from(atob(b),c=>c.charCodeAt(0));const p=await __T.pdfPages(u.buffer);const P=p[pg-1];const {lines,hMed}=__T.pdfLines(P.toks);
+return 'hMed '+hMed.toFixed(1)+'\n'+lines.map(l=>l.y.toFixed(1)+': '+l.toks.map(t=>t.s+'@'+t.c.toFixed(0)).join(' ')).join('\n');},[b64,+pg]);
+console.log(out.split('\n').filter((l,i)=>{const y=parseFloat(l);return i==0||(y>=+from&&y<=+to)}).join('\n'));await br.close();})();

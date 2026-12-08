@@ -62,6 +62,8 @@ footer{padding:26px 0 40px;color:var(--muted);font-size:14px}
     <li><b class="n">8</b><span><b>A4 / A3</b> přepíná formát výstupu.</span></li>
     <li><b class="n">9</b><span><b>Stáhnout PDF</b> vytvoří hotový výlukový jízdní řád k tisku a zveřejnění. Tlačítko <b>Tisk</b> vedle něj tiskne přímo z prohlížeče.</span></li>
   </ol>
+  <p>Vedle formátu A4 / A3 je přepínač vzhledu <b>Auto / ☀ / ☾</b>: Auto se řídí nastavením počítače, ☀ je světlý a ☾ tmavý (noční) režim. Prohlížeč si volbu pamatuje. Náhled a PDF zůstávají vždy bílé, jak se tisknou. Pod nadpisem aplikace je číslo verze; když něco nefunguje, uveďte ho při nahlášení chyby (změny mezi verzemi jsou v <a href="https://github.com/RolnikTomas-design/V-lukov-J-/blob/main/CHANGELOG.md">deníku změn</a>).</p>
+  <figure><img src="docs/navod/09-vzhled.png" alt="Lišta s přepínačem vzhledu a číslem verze" width="2170" height="362"></figure>
 </section>
 
 <section id="import">
@@ -95,7 +97,7 @@ footer{padding:26px 0 40px;color:var(--muted);font-size:14px}
 <section id="tabulka">
   <h2>4. Úpravy tabulky</h2>
   <p>Každý sloupec je jeden spoj, každý řádek zastávka. Tabulka je rozdělená do pásem: modré pásmo je vlak, červené náhradní autobusová doprava. Náhled vpravo se překresluje hned po každé změně.</p>
-  <p>Levá část se stanicemi zůstává při vodorovném posunu na místě, posouvají se jen sloupce spojů. Posuvník je pod tabulkou i nahoře pod tlačítkem <b>Smazat směr</b>; oba se pohybují spolu.</p>
+  <p>Levá část se stanicemi zůstává při vodorovném posunu na místě, posouvají se jen sloupce spojů. Posuvník je pod tabulkou, nahoře pod tlačítkem <b>Smazat směr</b> a v záhlaví každého pásma. Dokud není spodní posuvník vidět, drží se další posuvník u spodního okraje okna. Všechny se pohybují spolu, takže při práci v pásmu ho nemusíte opouštět.</p>
   <figure><img src="docs/navod/04-tabulka.png" alt="Editor tabulky s nástroji" width="1651" height="1826"></figure>
   <ol class="k">
     <li><b class="n">1</b><span><b>Směr TAM / ZPĚT</b>: záložky směrů. Směr ZPĚT přebírá zastávky v obráceném pořadí.</span></li>
@@ -106,6 +108,14 @@ footer{padding:26px 0 40px;color:var(--muted);font-size:14px}
     <li><b class="n">6</b><span><b>▶⧉</b> zkopíruje spoj doprava. Kopii pak jen přepíšete (číslo, časy). Šipky ◀ ▶ spoj posunou, ✕ ho smaže.</span></li>
     <li><b class="n">7</b><span><b>Pásmo</b>: v rozbalovacím seznamu zvolíte vlak nebo náhradní autobusovou dopravu, tlačítkem <b>+ zastávka</b> přidáte řádek.</span></li>
     <li><b class="n">8</b><span><b>Vypsat na tabuli</b>: ANO znamená, že se spoj ukazuje na informační tabuli ve stanici. Ve výstupu se u něj vytiskne šedé kolečko.</span></li>
+  </ol>
+  <h3>Zastávky a časy v pásmu</h3>
+  <figure><img src="docs/navod/08-pasma-zastavky.png" alt="Pásmo s posuvníkem, posunem zastávek a mazáním časů" width="1970" height="1006"></figure>
+  <ol class="k">
+    <li><b class="n">1</b><span><b>Posuvník pásma</b> posouvá sloupce spojů stejně jako posuvník pod tabulkou.</span></li>
+    <li><b class="n">2</b><span><b>▲ ▼</b> posune zastávku o řádek nahoru nebo dolů. Časy spojů se posunou se zastávkou.</span></li>
+    <li><b class="n">3</b><span><b>+</b> vloží novou prázdnou zastávku hned pod tuto (tlačítko <b>+ zastávka</b> v záhlaví pásma ji přidá na konec). <b>✕</b> zastávku smaže.</span></li>
+    <li><b class="n">4</b><span><b>smazat časy</b> smaže všechny časy spoje jen v tomto pásmu, číslo, druh a značky zůstanou. Klikněte dvakrát (první klik se zeptá „Opravdu smazat?“).</span></li>
   </ol>
   <p class="tip">Zápis časů: <code>8:05</code> běžný čas · <code>x8:47</code> zastavuje na znamení · <code>|</code> projíždí. Značky spoje (kolo, vozík, bus…) vyberete klepnutím do řádku <b>Značky</b>.</p>
 </section>

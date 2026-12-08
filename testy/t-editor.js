@@ -1,0 +1,83 @@
+/* T-Editor: automatické scénáře ovládání editoru tabulky (Playwright).
+   Spuštění: node testy/t-editor.js [cesta k index.html] [složka pro snímky]
+   Knihovny z cdnjs se v testu podstrkují z npm (pdfjs-dist@3.11.174, jspdf@2.5.1, xlsx@0.18.5), viz testy/README.md. */
+const { chromium } = require('playwright');
+const path = require('path'), fs = require('fs');
+const NM = process.env.VJR_NM || '/home/user/tools/node_modules/';
+const MAP = { 'jspdf/2.5.1/jspdf.umd.min.js': NM + 'jspdf/dist/jspdf.umd.min.js', 'xlsx/0.18.5/xlsx.full.min.js': NM + 'xlsx/dist/xlsx.full.min.js' };
+const app = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.html'));
+const shots = process.argv[3]; if (shots) fs.mkdirSync(shots, { recursive: true });
+const res = []; const ok = (name, cond, info = '') => { res.push([cond ? 'OK ' : 'CHYBA', name, info]); };
+(async () => {
+  const br = await chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] }); // posuvníky viditelné i na snímcích
+  const ctx = await br.newContext({ viewport: { width: 1400, height: 900 }, acceptDownloads: true, locale: 'cs-CZ' });
+  const page = await ctx.newPage(); const errs = [];
+  page.on('pageerror', e => errs.push(String(e)));
+  await page.route(/cdnjs\.cloudflare\.com|fonts\.(googleapis|gstatic)/, r => { const k = Object.keys(MAP).find(k => r.request().url().includes(k)); return k ? r.fulfill({ path: MAP[k], contentType: 'application/javascript' }) : r.abort(); });
+  await page.goto('file://' + app); await page.waitForTimeout(300);
+  const P = () => page.evaluate(() => JSON.parse(JSON.stringify(__vjr.P)));
+  // 1 verze v záhlaví
+  ok('verze v záhlaví', /verze \d+\.\d+\.\d+/.test(await page.textContent('#appVer')), await page.textContent('#appVer'));
+  // 2 ukázka
+  await page.click('#btnDemo'); await page.click('#btnDemo'); await page.waitForTimeout(200);
+  let p = await P(); const d0 = p.smery[0];
+  ok('ukázka načtena', d0.sloupce.length > 3 && d0.pasma.length >= 2, `${d0.sloupce.length} spojů, ${d0.pasma.length} pásem`);
+  // 3 posun zastávky dolů a zpět, časy jdou se zastávkou
+  const z0 = d0.pasma[0].zastavky[0], z1 = d0.pasma[0].zastavky[1];
+  await page.click('[data-mvst="0:0:1"]'); p = await P();
+  ok('posun zastávky dolů', p.smery[0].pasma[0].zastavky[1].id === z0.id && p.smery[0].pasma[0].zastavky[0].id === z1.id);
+  const cas0 = d0.sloupce.map(c => c.spoje[0]?.casy[z0.id] || '').join(','), cas1 = p.smery[0].sloupce.map(c => c.spoje[0]?.casy[z0.id] || '').join(',');
+  ok('časy zůstaly u zastávky', cas0 === cas1);
+  ok('šipka nahoru u první zastávky vypnutá', await page.isDisabled('[data-mvst="0:0:-1"]'));
+  await page.click('[data-mvst="0:1:-1"]'); p = await P();
+  ok('posun zastávky nahoru', p.smery[0].pasma[0].zastavky[0].id === z0.id);
+  // 4 vložit zastávku pod
+  const nz = p.smery[0].pasma[0].zastavky.length;
+  await page.click('[data-insst="0:0"]'); p = await P();
+  ok('vložit zastávku pod', p.smery[0].pasma[0].zastavky.length === nz + 1 && !p.smery[0].pasma[0].zastavky[1].nazev && p.smery[0].pasma[0].zastavky[0].id === z0.id);
+  await page.click('[data-delst="0:1"]');
+  // 5 smazat časy spoje v pásmu (dvojklik s potvrzením)
+  p = await P(); const j = p.smery[0].sloupce.findIndex(c => c.spoje[0] && Object.keys(c.spoje[0].casy).length);
+  const cislo = p.smery[0].sloupce[j].spoje[0].cislo;
+  await page.click(`[data-clrt="${j}:0"]`); p = await P();
+  ok('smazat časy: první klik jen potvrzuje', Object.keys(p.smery[0].sloupce[j].spoje[0].casy).length > 0, await page.textContent(`[data-clrt="${j}:0"]`));
+  await page.click(`[data-clrt="${j}:0"]`); p = await P();
+  const sp = p.smery[0].sloupce[j].spoje[0];
+  ok('smazat časy: časy pryč, číslo zůstalo', sp && !Object.keys(sp.casy).length && sp.cislo === cislo, JSON.stringify(sp && { cislo: sp.cislo, n: Object.keys(sp.casy).length }));
+  const other = p.smery[0].sloupce[j].spoje.slice(1).filter(Boolean).every(s => Object.keys(s.casy).length);
+  ok('smazat časy: jiná pásma beze změny', other);
+  // 6 posuvníky u pásem
+  await page.setViewportSize({ width: 900, height: 900 }); await page.waitForTimeout(300);
+  const nb = await page.locator('#ed .hbar').count(), npas = (await P()).smery[0].pasma.length;
+  ok('posuvník u každého pásma', nb === npas, `${nb} posuvníků, ${npas} pásem`);
+  await page.locator('#ed .hbar').nth(1).evaluate(el => { el.scrollLeft = 150; el.dispatchEvent(new Event('scroll')); }); await page.waitForTimeout(150);
+  const sl = await page.evaluate(() => [document.querySelector('#edScroll').scrollLeft, ...[...document.querySelectorAll('#ed .hbar')].map(x => Math.round(x.scrollLeft))]);
+  ok('posuvníky se pohybují spolu', sl.every(v => Math.abs(v - sl[0]) <= 2) && sl[0] > 0, sl.join(','));
+  if (shots) { await page.locator('#ed tr.band').nth(1).scrollIntoViewIfNeeded(); await page.screenshot({ path: path.join(shots, 'posuvniky.png') }); }
+  await page.setViewportSize({ width: 1400, height: 900 });
+  // 7 tmavý režim
+  await page.click('[data-theme-set="dark"]');
+  ok('tmavý režim', await page.evaluate(() => document.documentElement.dataset.theme === 'dark' && getComputedStyle(document.body).backgroundColor !== 'rgb(255, 255, 255)'));
+  if (shots) await page.screenshot({ path: path.join(shots, 'tmavy-rezim.png') });
+  await page.reload(); await page.waitForTimeout(300);
+  ok('tmavý režim se pamatuje', await page.evaluate(() => document.documentElement.dataset.theme === 'dark'));
+  await page.click('[data-theme-set="auto"]');
+  ok('režim Auto', await page.evaluate(() => !document.documentElement.dataset.theme));
+  // 8 uložit projekt (verze v souboru) a znovu otevřít
+  await page.click('#btnDemo'); await page.click('#btnDemo'); await page.waitForTimeout(200);
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#btnSave')]);
+  const f = await dl.path(); const saved = JSON.parse(fs.readFileSync(f, 'utf-8'));
+  ok('uložený projekt nese verzi aplikace', /^\d+\.\d+\.\d+$/.test(saved.meta.verzeAplikace || ''), saved.meta.verzeAplikace);
+  await page.click('#btnNew'); await page.click('#btnNew');
+  const tmp = path.join(require('os').tmpdir(), 'vjr-test-projekt.json'); fs.writeFileSync(tmp, JSON.stringify(saved));
+  await page.setInputFiles('#fileIn', tmp); await page.waitForTimeout(400);
+  p = await P(); ok('projekt znovu otevřen', p.smery[0].sloupce.length === saved.smery[0].sloupce.length);
+  // 9 PDF A4 vznikne
+  const [pdf] = await Promise.all([page.waitForEvent('download', { timeout: 60000 }), page.click('#btnPdf')]);
+  ok('export PDF', (fs.statSync(await pdf.path()).size) > 50000);
+  ok('bez chyb v konzoli', !errs.length, errs.join(' | '));
+  await br.close();
+  for (const r of res) console.log(r[0], r[1], r[2] ? '– ' + r[2] : '');
+  const bad = res.filter(r => r[0] !== 'OK ').length;
+  console.log(`\nT-Editor: ${res.length - bad} z ${res.length} OK`); process.exit(bad ? 1 : 0);
+})();
