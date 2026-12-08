@@ -8,9 +8,10 @@ zastavuje pro cestující. Výstup:
   {"vytvoreno":..., "stanice":[[kód SR70, název], ...],
    "vlaky":[{"c":číslo,"d":druh,"r":dopravce,"o":od data,"b":bitmapa hex (aktuální stav),
              "b0":bitmapa podle ročního JŘ (jen když se liší od b),
-             "l":kód linky (CZPassengerServiceNumber), "p":[[kód poznámky KJŘ, od zastávky, do zastávky], ...],
+             "l":kód linky (CZPassengerServiceNumber), "p":[[kód poznámky KJŘ, od zastávky, do zastávky(, od data, bitmapa)], ...],
+             "q":[[index textu poznámky, od zastávky, do zastávky(, od data, bitmapa)], ...],
              "z":[[i_stanice, příjezd_min, odjezd_min, úkony], ...]}, ...],
-   "linky":{kód: značka linky, ...}}
+   "texty":[text poznámky dopravce/objednatele, ...], "linky":{kód: značka linky, ...}}
 Časy jsou minuty od půlnoci prvního dne (mohou být > 1440 při přejezdu půlnoci).
 Roční JŘ = základní soubor JR<rok>.ZIP (zadaný jako .zip), aktuální stav = roční JŘ + všechny změny ze složek.
 Proměnná prostředí LINKY = cesta k JSON {kód: značka} (viz nastroje/linky.py).
@@ -126,18 +127,40 @@ def parse(data, stanice, stat):
         stat["neosobni"] += 1
         return None
     if not verejny: stat["neverejne"] += 1
-    # poznámky vlaku (značky KJŘ) s úsekem platnosti: „kód|bod od|pořadí|bod do|pořadí|příjezd|kalendář“
-    pozn = []
-    for nsp in root.iter("NetworkSpecificParameter"):
-        if nsp.findtext("Name") != "CZCentralPTTNote": continue
-        f = (nsp.findtext("Value") or "").split("|")
-        if len(f) < 4 or not f[0].isdigit(): continue
-        a = lpos.get(f[1].strip(), [None]); b = lpos.get(f[3].strip(), [None])
+    # poznámky vlaku s úsekem platnosti a případně vlastním kalendářem (CZCalendarPTTNote „ID|od|do|bitmapa“)
+    #  CZCentralPTTNote „kód|bod od|pořadí|bod do|pořadí|příjezd|kalendář“ = značka KJŘ
+    #  CZNonCentralPTTNote „bod od|pořadí|bod do|pořadí|text|…|kalendář|“ = text poznámky (omezení, tarif, nástup…)
+    def usek(od, do):
+        a = lpos.get(od.strip(), [None]); b = lpos.get(do.strip(), [None])
         i0 = a[0] if a[0] is not None else 0
         i1 = b[-1] if b[-1] is not None else len(zast) - 1
-        i0 = min(int(-(-i0 // 1)), len(zast) - 1); i1 = max(int(i1 // 1), 0)
-        p = [int(f[0]), i0, i1]
-        if p not in pozn: pozn.append(p)
+        return [min(int(-(-i0 // 1)), len(zast) - 1), max(int(i1 // 1), 0)]
+    kal = {}
+    for nsp in root.iter("NetworkSpecificParameter"):
+        if nsp.findtext("Name") != "CZCalendarPTTNote": continue
+        f = (nsp.findtext("Value") or "").split("|")
+        if len(f) >= 4 and f[0].strip() and "1" in f[3] and re.fullmatch(r"\d{8}", f[1].strip()):
+            d = f[1].strip(); kal[f[0].strip()] = [f"{d[:4]}-{d[4:6]}-{d[6:]}", format(int(f[3].strip()[::-1], 2), "x")]
+    def kalendar(cid):
+        cid = (cid or "").strip()
+        if cid and cid != "0":
+            stat["pozn_kal"] = stat.get("pozn_kal", 0) + 1
+            if cid in kal: return kal[cid]
+            stat["pozn_kal_chybi"] = stat.get("pozn_kal_chybi", 0) + 1
+        return []
+    pozn, texty = [], []
+    for nsp in root.iter("NetworkSpecificParameter"):
+        nm = nsp.findtext("Name")
+        f = (nsp.findtext("Value") or "").split("|")
+        if nm == "CZCentralPTTNote":
+            if len(f) < 4 or not f[0].isdigit(): continue
+            p = [int(f[0])] + usek(f[1], f[3]) + kalendar(f[6] if len(f) > 6 else "")
+            if p not in pozn: pozn.append(p)
+        elif nm == "CZNonCentralPTTNote":
+            if len(f) < 5 or not f[4].strip(): continue
+            cid = next((x for x in reversed(f[5:]) if x.strip()), "")
+            q = [f[4].strip()] + usek(f[0], f[2]) + kalendar(cid)
+            if q not in texty: texty.append(q)
     stat["druhy"][druh] = stat["druhy"].get(druh, 0) + 1
     stat["dopravci"][ru] = stat["dopravci"].get(ru, 0) + 1
     v = {"c": cislo, "d": druh, "r": ru, "o": start,
@@ -145,6 +168,7 @@ def parse(data, stanice, stat):
          "n": len(bitmap), "z": zast, "_t": created}
     if linky: v["l"] = max(linky, key=linky.get)
     if pozn: v["p"] = pozn
+    if texty: v["q"] = texty
     return ("pa", key, v)
 
 # ---- názvy stanic: zkrácené názvy z XML převést na názvy z číselníku KJŘ (src/data.js) ----
@@ -218,7 +242,7 @@ def main():
     # roční JŘ vs. aktuální stav: b0 = dny podle ročního JŘ, když se liší
     stat["zmeneno"] = stat["jen_zmena"] = stat["jen_rocni"] = 0
     extra = []
-    same = lambda x, y: x["z"] == y["z"] and x.get("p") == y.get("p") and x["c"] == y["c"] and x["d"] == y["d"]
+    same = lambda x, y: x["z"] == y["z"] and x.get("p") == y.get("p") and x.get("q") == y.get("q") and x["c"] == y["c"] and x["d"] == y["d"]
     for key, v in vlaky.items():
         b0 = base.get(key)
         if not b0:
@@ -239,6 +263,11 @@ def main():
         return any(x and x != "0" and int(x, 16) >> max(k, 0) != 0 for x in (v["b"], v.get("b0")))
     live = [v for v in allv if plati(v)]
     for v in live: del v["_t"]
+    # texty poznámek do společného seznamu (vlak má jen index): q = [[i_textu, od, do(, od data, bitmapa)], …]
+    tx = {}
+    for v in live:
+        if "q" in v: v["q"] = [[tx.setdefault(q[0], len(tx))] + q[1:] for q in v["q"]]
+    stat["texty_poznamek"] = len(tx)
     used = sorted({z[0] for v in live for z in v["z"]})
     remap = {old: i for i, old in enumerate(used)}
     for v in live: v["z"] = [[remap[z[0]]] + z[1:] for z in v["z"]]
@@ -251,7 +280,7 @@ def main():
         st.append([cc + code, k or name] if k == name or not k else [cc + code, k, name])
     res = {"vytvoreno": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
            "zdroj": "CIS JŘ – portal.cisjr.cz/pub/draha/celostatni/szdc (Ministerstvo dopravy / SŽ)",
-           "stanice": st, "vlaky": live}
+           "stanice": st, "vlaky": live, "texty": list(tx)}
     if os.environ.get("LINKY") and os.path.exists(os.environ["LINKY"]):
         lk = json.load(open(os.environ["LINKY"], encoding="utf-8"))
         res["linky"] = {k: lk[k] for k in sorted({v["l"] for v in live if v.get("l")}) if k in lk}

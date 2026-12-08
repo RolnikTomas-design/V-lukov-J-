@@ -47,10 +47,17 @@ function jrDayTokens(dates, jede, extra) {
   // nepravidelně: vlastní značka (číslo 90, 91, …) s výčtem dnů do vysvětlivek
   const ne = dates.filter((_, i) => !jede[i]), rok = dates[dates.length - 1].slice(0, 4);
   const t = ne.length < S.length ? `nejede ${ne.map(jrDM).join(', ')} ${rok}` : `jede ${S.map(jrDM).join(', ')} ${rok}`;
+  return [jrExtraKey(t, extra)];
+}
+/* Vlastní značka (číslo 90, 91, …) pro text vysvětlivky; stejný text = stejná značka */
+function jrExtraKey(t, extra) {
   let k = extra.byText.get(t);
   if (!k) { let n = 90; while (extra.used.has(String(n))) n++; k = String(n); extra.used.add(k); extra.byText.set(t, k); extra.def[k] = t; }
-  return [k];
+  return k;
 }
+/* Kalendář poznámky [od data, bitmapa hex]: platí v den (ISO)? */
+const jrKal = (c, iso) => { const d = jrDays(c[0], iso); return d >= 0 && ((BigInt('0x' + c[1]) >> BigInt(d)) & 1n) === 1n; };
+const jrIsoAdd = (iso, k) => new Date(Date.parse(iso + 'T12:00:00Z') + k * 864e5).toISOString().slice(0, 10);
 /* Najde vlaky ze stanice a do stanice b, které jedou aspoň v jeden ze zadaných dnů (podle odjezdu z první stanice úseku).
    o = {dates: [ISO…], casOd, casDo (minuty), cast: i vlaky po části úseku, odboc: i vlaky přijíždějící z jiné trati / odbočující, pres, stav: 'rocni'|'aktualni'} */
 function jrFind(a, b, o) {
@@ -124,9 +131,25 @@ function jrOrder(list) {
 }
 /* Značky KJŘ z poznámek vlaku (CIS JŘ: kód poznámky = kód značky KJŘ) v úseku zastávek i0–i1 vlaku */
 const JR_ZN = new Map(ZNACKY.filter(z => z.kjr && z.k !== 'bus').map(z => [z.kjr, z.k]));
-function jrZnacky(v, i0, i1) {
-  const set = new Set((v.p || []).filter(([k, a, b]) => a < i1 && b > i0 || (a === b && a >= i0 && a <= i1)).map(([k]) => JR_ZN.get(k)).filter(Boolean));
+const jrVUseku = (a, b, i0, i1) => a < i1 && b > i0 || (a === b && a >= i0 && a <= i1);
+/* dny = dny jízdy vlaku (ISO, podle kalendáře vlaku); poznámka s vlastním kalendářem platí jen v ty z nich, které kalendář obsahuje */
+function jrZnacky(v, i0, i1, dny) {
+  const set = new Set((v.p || []).filter(([k, a, b, ...c]) => jrVUseku(a, b, i0, i1) && (!c.length || !dny?.length || dny.some(d => jrKal(c, d)))).map(([k]) => JR_ZN.get(k)).filter(Boolean));
   return ZNACKY.map(z => z.k).filter(k => set.has(k));
+}
+/* Textové poznámky vlaku z CIS JŘ (omezení jízdy, tarif, nástup…) v úseku i0–i1 → vlastní značky s vysvětlivkou.
+   Poznámka s vlastním kalendářem, která v zadané dny neplatí, se vynechá; platí-li jen v některé, doplní se výčet dnů. */
+function jrPozn(v, i0, i1, dny, extra) {
+  const out = [];
+  for (const [ti, a, b, ...c] of v.q || []) {
+    let t = JR.texty?.[ti]; if (!t || !jrVUseku(a, b, i0, i1)) continue;
+    if (c.length && dny?.length) {
+      const on = dny.filter(d => jrKal(c, d)); if (!on.length) continue;
+      if (on.length < dny.length) t += ` (platí ${on.map(jrDM).join(', ')} ${on[on.length - 1].slice(0, 4)})`;
+    }
+    const k = jrExtraKey(t, extra); if (!out.includes(k)) out.push(k);
+  }
+  return out;
 }
 const jrLinka = v => (v.l && JR.linky?.[v.l]) || '';
 /* Sestaví směr z vybraných vlaků. vyl = [stanice od, stanice do] úseku výluky: tabulka se rozdělí na pásma
@@ -165,6 +188,7 @@ function jrDirection(list, a, b, vyl, dates, extra) {
     const zk = JR_RU[v.r]; let dop = '';
     if (zk && KJR_DOPRAVCI.some(d => d.zkratka === zk)) dop = carrierKey(zk); else unknown.add(v.r);
     const dny = r.jede ? jrDayTokens(dates, r.jede, extra) : [];
+    const posun = Math.floor((v.z[r.ia][2] ?? v.z[r.ia][1] ?? 0) / 1440), dnyVlaku = dates.filter((_, k) => !r.jede || r.jede[k]).map(d => jrIsoAdd(d, -posun));
     const mode = r.mode || (vyl ? 'vyl' : 'vlak');
     const spoje = segs.map(([s0, s1, typ], bi) => {
       const bus = mode === 'cela' || (typ === 'bus' && mode === 'vyl');
@@ -180,7 +204,7 @@ function jrDirection(list, a, b, vyl, dates, extra) {
       if (n < 2) return null;
       return bus
         ? { typ: 'bus', druh: '', cislo: v.c || '', dopravce: dop, znacky: [...dny, 'bus'].join(' '), barva: '', casy }
-        : { typ: 'vlak', druh: v.d || '', cislo: v.c || '', linka: jrLinka(v), dopravce: dop, znacky: [...dny, ...jrZnacky(v, i0, i1)].join(' '), barva: '', casy };
+        : { typ: 'vlak', druh: v.d || '', cislo: v.c || '', linka: jrLinka(v), dopravce: dop, znacky: [...dny, ...jrZnacky(v, i0, i1, dnyVlaku), ...(extra.pozn === false ? [] : jrPozn(v, i0, i1, dnyVlaku, extra))].join(' '), barva: '', casy };
     });
     const origin = stName(v.z[0][0]), dest = stName(v.z[v.z.length - 1][0]);
     return { id: uid('c'), ze: r.ia > 0 && !r.zeJine ? origin : '', do: r.ib < v.z.length - 1 && !r.doJine ? dest : '', spoje };
@@ -192,7 +216,7 @@ function jrRender() {
   const modes = r.vyl ? [['vyl', 'vlak, ve výluce NAD'], ['cela', 'NAD celá trasa'], ['vlak', 'jen vlak (bez NAD)']] : [['vlak', 'vlak'], ['cela', 'NAD celá trasa']];
   const zmTxt = x => !x.zm ? '' : r.stav === 'rocni' ? (x.zm === 'odr' ? ' <i class="warn">(podle aktuálního stavu v zadané dny nejede nebo je změněn)</i>' : ' <i>(aktuální stav se liší)</i>') : ' <i>(změna proti ročnímu JŘ)</i>';
   const dnyTxt = x => r.dates.length > 1 && !x.jede.every(Boolean) ? ` <i>(jede ${x.jede.filter(Boolean).length} z ${r.dates.length} dnů)</i>` : '';
-  const row = (x, i, smer) => `<tr><td><input type="checkbox" data-jr="${smer}:${i}" ${x.off ? '' : 'checked'} aria-label="vložit vlak"></td><td><select data-jrm="${smer}:${i}" aria-label="vložit jako" style="width:auto;padding:1px 2px">${modes.map(([k, t]) => `<option value="${k}" ${(x.mode || modes[0][0]) === k ? 'selected' : ''}>${t}</option>`).join('')}</select></td><td>${esc([x.v.d, x.v.c].filter(Boolean).join(' '))}${jrLinka(x.v) ? ' <small>' + esc(jrLinka(x.v)) + '</small>' : ''}</td><td>${esc(JR_RU[x.v.r] || JR_RU_CIZI[x.v.r] || 'kód ' + x.v.r)}</td><td class="t">${jrHM(x.v.z[x.ia][2] ?? x.v.z[x.ia][1])}</td><td class="t">${jrHM(x.v.z[x.ib][1] ?? x.v.z[x.ib][2])}</td><td>${esc(JR.stanice[x.v.z[0][0]][1])} → ${esc(JR.stanice[x.v.z[x.v.z.length - 1][0]][1])}${x.odb ? ' <i>(přijíždí z jiné trati / odbočuje)</i>' : x.cast ? ' <i>(jen část úseku)</i>' : ''}${dnyTxt(x)}${zmTxt(x)}</td></tr>`;
+  const row = (x, i, smer) => `<tr><td><input type="checkbox" data-jr="${smer}:${i}" ${x.off ? '' : 'checked'} aria-label="vložit vlak"></td><td><select data-jrm="${smer}:${i}" aria-label="vložit jako" style="width:auto;padding:1px 2px">${modes.map(([k, t]) => `<option value="${k}" ${(x.mode || modes[0][0]) === k ? 'selected' : ''}>${t}</option>`).join('')}</select></td><td>${esc([x.v.d, x.v.c].filter(Boolean).join(' '))}${jrLinka(x.v) ? ' <small>' + esc(jrLinka(x.v)) + '</small>' : ''}</td><td>${esc(JR_RU[x.v.r] || JR_RU_CIZI[x.v.r] || 'kód ' + x.v.r)}</td><td class="t">${jrHM(x.v.z[x.ia][2] ?? x.v.z[x.ia][1])}</td><td class="t">${jrHM(x.v.z[x.ib][1] ?? x.v.z[x.ib][2])}</td><td>${esc(JR.stanice[x.v.z[0][0]][1])} → ${esc(JR.stanice[x.v.z[x.v.z.length - 1][0]][1])}${x.odb ? ' <i>(přijíždí z jiné trati / odbočuje)</i>' : x.cast ? ' <i>(jen část úseku)</i>' : ''}${dnyTxt(x)}${zmTxt(x)}${x.v.q?.length && JR.texty ? ` <i title="${esc(x.v.q.map(q => JR.texty[q[0]]).join(' · '))}">(poznámky CIS: ${x.v.q.length})</i>` : ''}</td></tr>`;
   const tbl = (list, smer, t) => `<h3 style="margin:12px 0 4px">${esc(t)} – ${list.length} vlaků</h3><table><tr><th></th><th>Vložit jako</th><th>Vlak</th><th>Dopravce</th><th>Odjezd</th><th>Příjezd</th><th>Celá trasa vlaku</th></tr>${list.map((x, i) => row(x, i, smer)).join('')}</table>`;
   $('#jrList').innerHTML = tbl(r.tam, 'tam', `${r.a} → ${r.b}`) + (r.zpet ? tbl(r.zpet, 'zpet', `${r.b} → ${r.a}`) : '');
   $('#jrGo').disabled = !(r.tam.length || r.zpet?.length);
@@ -212,7 +236,7 @@ $('#btnJr').onclick = async () => {
 $('#jrCancel').onclick = () => { $('#jrDlg').close(); };
 /* Vynulování okna předvyplnění (při „Vynulovat formulář“) */
 function jrReset() {
-  $('#jrStav').value = 'rocni'; $('#jrOdboc').checked = true;
+  $('#jrStav').value = 'rocni'; $('#jrOdboc').checked = true; $('#jrPozn').checked = true;
   for (const id of ['#jrOd', '#jrKam', '#jrPres', '#jrDen', '#jrDenDo', '#jrCasOd', '#jrCasDo', '#jrVOd', '#jrVDo']) $(id).value = '';
   $('#jrZpet').checked = true; $('#jrCast').checked = true;
   JR_RES = null; jrRender(); $('#jrStatus').textContent = '';
@@ -243,7 +267,7 @@ $('#jrList').addEventListener('change', e => {
 $('#jrGo').onclick = () => {
   const r = JR_RES; if (!r) return;
   const out = [], unknown = new Set(), warns = [];
-  const extra = { used: new Set([...Object.keys(P.meta.znacky || {}), ...P.smery.flatMap(d => d.sloupce.flatMap(c => c.spoje.flatMap(s => String(s?.znacky || '').split(/\s+/))))]), byText: new Map(Object.entries(P.meta.znacky || {}).map(([k, t]) => [t, k])), def: {} };
+  const extra = { used: new Set([...Object.keys(P.meta.znacky || {}), ...P.smery.flatMap(d => d.sloupce.flatMap(c => c.spoje.flatMap(s => String(s?.znacky || '').split(/\s+/))))]), byText: new Map(Object.entries(P.meta.znacky || {}).map(([k, t]) => [t, k])), def: {}, pozn: $('#jrPozn').checked };
   for (const [list, a, b] of [[r.tam, r.a, r.b], [r.zpet, r.b, r.a]]) {
     const sel = (list || []).filter(x => !x.off); if (!sel.length) continue;
     const { d, unknown: u, warn: w } = jrDirection(sel, a, b, r.vyl, r.dates, extra); u.forEach(x => unknown.add(x)); if (w) warns.push(w); out.push(d);

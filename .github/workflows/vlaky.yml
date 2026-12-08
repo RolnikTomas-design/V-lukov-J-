@@ -4,7 +4,7 @@ on:
   schedule:
     - cron: '41 3 * * *'   # každý den ráno
   push:
-    branches: [main]
+    branches: [main, claude/project-thread-rk7w2x]   # dočasně: první převod poznámek na větvi vlny 3
     paths: ['nastroje/vlaky.py', 'nastroje/linky.py', '.github/workflows/vlaky.yml']
 permissions:
   contents: write
