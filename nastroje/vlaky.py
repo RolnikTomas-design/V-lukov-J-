@@ -71,7 +71,7 @@ def parse(data, stanice, stat):
     root = ET.fromstring(data)
     tag = root.tag
     key = pa_key(root)
-    created = txt(root, "CZPTTCreation") or ""
+    created = txt(root, "CZPTTCreation") or txt(root, "CZPTTCancelation") or ""
     if tag != "CZPTTCISMessage":
         if tag == "CZCanceledPTTMessage":
             cal = root.find(".//PlannedCalendar")

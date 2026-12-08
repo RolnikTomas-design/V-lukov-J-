@@ -7,8 +7,8 @@ txt = open(sys.argv[1], encoding="utf-8", errors="ignore").read().splitlines()
 out, on = {}, False
 ZN = re.compile(r"^[A-Za-z]{1,3}\d{1,3}[A-Za-z]?$")
 for l in txt:
-    if re.match(r"^\s*2\.17\.?\s+Linky", l): on = True; continue
-    if on and re.match(r"^\s*2\.18\.?\s", l): break
+    if re.match(r"^\s*2\.17\.?\s+Linky\s*$", l): on = True; continue
+    if on and re.match(r"^\s*2\.18\.?\s+\S+\s*$", l): break
     if not on: continue
     m = re.match(r"^\s*(\d{1,5})\s+(\S+)\s+(\S+)(?:\s+(.*))?$", l)
     if not m: continue
