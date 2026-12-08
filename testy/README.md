@@ -12,9 +12,9 @@ Výsledek testu se zapisuje do [../CHANGELOG.md](../CHANGELOG.md) k dané verzi.
 | T-ČD | 38 PDF ČD (regresní korpus `Test_VJR/pdf`, prefix `cz-`) + nová PDF ČD z hlídání (`zy-`) | `import/` níže |
 | T-Dopravci | Arriva, GW Train, KŽC, Länderbahn, Railway Capital (prefix `zz-`) | `import/` níže |
 | T-Organizátoři | PID, IDSOK, DÚK, IDZK, Vysočina, IDS JMK, IDOL, KODIS (prefix `zo-`) | `import/` níže |
-| T-Editor | 19 automatických scénářů ovládání editoru (posun zastávek, mazání časů, posuvníky, tmavý režim, uložení a otevření projektu, PDF) | `node testy/t-editor.js index.html [složka na snímky]` |
+| T-Editor | 22 automatických scénářů ovládání editoru (posun zastávek, mazání časů, posuvníky, tmavý režim, smíšené pásmo, uložení a otevření projektu, PDF) | `node testy/t-editor.js index.html [složka na snímky]` |
 | T-Výstup | obrázky stran výstupu z běhů importu, porovnání bajt po bajtu | `python3 cmp-vystup.py out-base out-new` |
-| T-CIS | 14 pevných dotazů předvyplnění z JŘ vlaků nad zmrazenou kopií dat (`Test_VJR/kolo4/vlaky-jr-zmrazeno-2026-12-08.json`): roční JŘ / aktuální stav, odbočující vlaky, rozpětí dnů, NAD celá trasa, linka a značky, seznam náhradních zastávek | `node testy/t-cis.js <zmrazená data> [složka na snímky]` |
+| T-CIS | 14 pevných dotazů (+ 3 kontroly poznámek CIS nad daty od 1.3.0: `Test_VJR/kolo5/vlaky-jr-zmrazeno-2026-12-08b.json`) předvyplnění z JŘ vlaků nad zmrazenou kopií dat (`Test_VJR/kolo4/vlaky-jr-zmrazeno-2026-12-08.json`): roční JŘ / aktuální stav, odbočující vlaky, rozpětí dnů, NAD celá trasa, linka a značky, seznam náhradních zastávek | `node testy/t-cis.js <zmrazená data> [složka na snímky]` |
 
 ## Import (T-ČD, T-Dopravci, T-Organizátoři)
 
