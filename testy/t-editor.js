@@ -75,6 +75,17 @@ const res = []; const ok = (name, cond, info = '') => { res.push([cond ? 'OK ' :
   // 9 PDF A4 vznikne
   const [pdf] = await Promise.all([page.waitForEvent('download', { timeout: 60000 }), page.click('#btnPdf')]);
   ok('export PDF', (fs.statSync(await pdf.path()).size) > 50000);
+  // 20 smíšené pásmo (vlak i NAD v jednom řádku): symbol autobusu u stanice, kde zastavuje i NAD
+  await page.click('#btnDemo'); await page.click('#btnDemo'); await page.waitForTimeout(200);
+  const busy = () => page.evaluate(() => __vjr.buildPages().join('').split('<g transform').length);
+  const nb0 = await busy();
+  await page.selectOption('[data-btyp="0"]', 'smis'); p = await P();
+  ok('smíšené pásmo: volba v editoru', p.smery[0].pasma[0].typ === 'vlak' && p.smery[0].pasma[0].smis === true);
+  await page.evaluate(() => { const d = __vjr.P.smery[0], b = d.pasma[0], c = d.sloupce.find(c => c.spoje[0]); c.spoje[0].typ = 'bus'; c.spoje[0].casy[b.zastavky[1].id] ||= '5:55'; });
+  const nb1 = await busy();
+  ok('smíšené pásmo: symbol autobusu u stanic s NAD', nb1 > nb0, `${nb0} → ${nb1}`);
+  await page.selectOption('[data-btyp="0"]', 'vlak'); p = await P();
+  ok('smíšené pásmo: zpět na vlak', !p.smery[0].pasma[0].smis);
   ok('bez chyb v konzoli', !errs.length, errs.join(' | '));
   await br.close();
   for (const r of res) console.log(r[0], r[1], r[2] ? '– ' + r[2] : '');

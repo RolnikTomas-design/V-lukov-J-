@@ -73,6 +73,31 @@ const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.spl
     ok('linka se přenese do dalšího pásma vlaku', P2.smery[P2.smery.length - 1].sloupce[col].spoje[2]?.linka === 'R99', P2.smery[P2.smery.length - 1].sloupce[col].spoje.map(s => s?.linka).join(','));
     if (shots) { await page.locator(`[data-sp="${col}:0:linka"]`).scrollIntoViewIfNeeded(); await page.screenshot({ path: path.join(shots, 'linka-znacky.png') }); }
   } else ok('linka se přenese do dalšího pásma vlaku', false, 'žádný vlak ve dvou pásmech');
+  // poznámky CIS JŘ (omezení jízdy, tarif, nástup) → vysvětlivky; poznámka s vlastním kalendářem jen v dny, kdy platí (data od verze 1.3.0)
+  const pz = await page.evaluate(() => {
+    const J = window.__vjr.jrData(); if (!J?.texty) return null;
+    const iso = (o, d) => new Date(Date.parse(o + 'T12:00:00Z') + d * 864e5).toISOString().slice(0, 10), dnes = new Date().toISOString().slice(0, 10);
+    const runs = (v, d) => ((BigInt('0x' + v.b) >> BigInt(d)) & 1n) === 1n, kal = (c, x) => { const d = Math.round((Date.parse(x) - Date.parse(c[0])) / 864e5); return d >= 0 && ((BigInt('0x' + c[1]) >> BigInt(d)) & 1n) === 1n; };
+    const days = v => { const out = []; for (let d = 0; d < v.n && out.length < 400; d++) if (runs(v, d) && iso(v.o, d) >= dnes) out.push(iso(v.o, d)); return out; };
+    const zkus = (v, x, pozn) => {
+      const a = J.stanice[v.z[0][0]][1], b = J.stanice[v.z[v.z.length - 1][0]][1];
+      const r = window.__vjr.jrFind(a, b, { dates: [x], cast: false, odboc: false, stav: 'aktualni' }).find(y => y.v === v || (y.v.c === v.c && y.ia === 0));
+      if (!r) return null; const extra = { used: new Set(), byText: new Map(), def: {}, pozn };
+      window.__vjr.jrDirection([r], a, b, null, [x], extra); return Object.values(extra.def);
+    };
+    const res = {};
+    const v1 = J.vlaky.find(v => v.q?.some(q => q.length === 3 && /Poláky/.test(J.texty[q[0]])) && days(v).length) || J.vlaky.find(v => v.q?.some(q => q.length === 3) && days(v).length);
+    if (v1) { const t = J.texty[v1.q.find(q => q.length === 3)[0]], x = days(v1)[0]; res.text = t; res.vlak = v1.d + ' ' + v1.c + ' ' + x; res.s = (zkus(v1, x, true) || []).includes(t); res.bez = !(zkus(v1, x, false) || []).includes(t); }
+    for (const v of J.vlaky) { const q = v.q?.find(q => q.length > 3); if (!q) continue; const ds = days(v), on = ds.find(x => kal(q.slice(3), x)), off = ds.find(x => !kal(q.slice(3), x)); if (!on || !off) continue;
+      const t = J.texty[q[0]]; res.kal = v.d + ' ' + v.c + ' ' + on + '/' + off; res.kalOn = (zkus(v, on, true) || []).some(y => y.startsWith(t)); res.kalOff = !(zkus(v, off, true) || []).some(y => y.startsWith(t)); break; }
+    return res;
+  });
+  if (pz) {
+    out.push('poznámky CIS: ' + JSON.stringify(pz));
+    ok('poznámka CIS jako vysvětlivka', pz.s, pz.vlak + ': ' + pz.text);
+    ok('poznámky CIS lze vypnout', pz.bez);
+    if (pz.kal) ok('poznámka s kalendářem jen v dny platnosti', pz.kalOn && pz.kalOff, pz.kal);
+  }
   ok('bez chyb v konzoli', !errs.length, errs.join(' | '));
   await br.close(); srv.close();
   for (const l of out) console.log(l);

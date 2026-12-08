@@ -31,7 +31,9 @@ Po výběru PDF se otevře okno, kde aplikace ukáže, co z PDF přečetla. Než
 1. Kolik tabulek se našlo. Naskenované PDF bez textu převést nejde, takové přepište do šablony XLSX.
 2. Údaje o výluce přečtené z PDF (platnost, místo). Zaškrtnutím je převezmete do sekce Výluka.
 3. U každé tabulky zkontrolujte **dopravce**, **směr** (TAM / ZPĚT) a **pásmo**. Pod tím jdou opravit stanice, čísla spojů a časy; křížkem ✕ vynecháte řádek nebo sloupec.
-4. **Převzít do projektu** vloží spoje do tabulky a seřadí je podle času. Data dalšího dopravce přidáte stejně, spoje se sloučí.
+4. **Úseky vlak / NAD – rozdělit podle stanic**: když je ve stejné tabulce vlak i náhradní autobus a import to sám nepozná, klikněte na tlačítko a u každé stanice zvolte vlak, nebo NAD. Tabulka se při převzetí rozdělí na pásma. Tlačítkem **zrušit rozdělení** se vrátíte k jednomu pásmu.
+5. Import umí i stránku se **dvěma tabulkami vedle sebe** (Trilex, PID) a **linkový JŘ autobusu** (IDZK, Zlínský kraj); ten jde celý do pásma NAD i se značkami dnů a vysvětlivkami z legendy.
+6. **Převzít do projektu** vloží spoje do tabulky a seřadí je podle času. Data dalšího dopravce přidáte stejně, spoje se sloučí.
 
 ## 3. Předvyplnit z jízdního řádu vlaků
 
@@ -49,6 +51,7 @@ Když podklad od dopravce nemáte, aplikace umí tabulku předvyplnit z celostá
 8. **Najít vlaky**: ukáže seznam. Zaškrtávátko „i vlaky, které na trasu přijíždějí nebo z ní odbočují“ přidá vlaky jiných tratí, které po trase jedou aspoň mezi dvěma zastávkami (v seznamu jsou označené). Vlaky, které nechcete, odškrtněte.
 9. **Vložit jako**: u každého vlaku: **vlak, ve výluce NAD** (běžně), **NAD celá trasa** (autobus ve všech pásmech) nebo **jen vlak** (v pásmu NAD bez spoje).
 10. **Vložit do projektu**: vyplní tabulku včetně linky (R10, V4 …) a značek vlaku (1.2., vozík, kolo …) ve všech pásmech, při zaškrtnutí „Vyplnit i směr ZPĚT“ i opačný směr. Časy autobusů NAD pak doplníte ručně.
+11. **Poznámky k vlakům z CIS JŘ** (zaškrtávátko vedle „Vyplnit i směr ZPĚT“, zapnuté): omezení a podmínky jízdy z jízdního řádu (např. „nástup a výstup pouze u prvního vozu“, „v úseku Kadaň – Poláky … autobusová linka 415“, „neplatí tarif PID“) se vloží jako značka 90, 91 … s textem ve vysvětlivkách, jen v úseku, kde platí. Poznámka s vlastním kalendářem se vloží, jen když platí v zadané dny. Počet poznámek je u vlaku v seznamu, text se ukáže po najetí myší.
 
 ## 4. Úpravy tabulky
 
@@ -89,6 +92,12 @@ Levá část se stanicemi zůstává při vodorovném posunu na místě, posouva
 3. **za stanici**: u zastávky NAD napište, kterou stanici vlaku nahrazuje (po předvyplnění z JŘ vlaků je vyplněná sama). Pod poslední tabulkou se pak vytiskne seznam náhradních zastávek; stanice bez náhradní zastávky má „není obsluhována náhradní dopravou“. Seznam lze vypnout zaškrtávátkem pod poznámkou.
 
 ![Seznam náhradních zastávek ve výstupu](docs/navod/12-nahradni-vystup.png)
+
+### Smíšené pásmo: vlak i NAD v jednom řádku
+
+Když část vlaků jede a část je nahrazena autobusy po stejné trase, nemusíte zakládat zvláštní pásmo NAD. V záhlaví pásma zvolte typ **vlak i NAD v jednom řádku (smíšené)** a u autobusových spojů nastavte v řádku **Vlak / bus** hodnotu *bus*. Časy vlaků se tisknou černě, časy NAD červeně a u stanice, kde v řádku zastavuje i NAD, se vytiskne malý červený autobus.
+
+![Smíšené pásmo ve výstupu](docs/navod/13-smisene-pasmo.png)
 
 ## 5. Zastávky náhradní dopravy
 

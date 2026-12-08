@@ -2377,7 +2377,7 @@ $('#jrGo').onclick = () => {
 
 /* ============ Vzhled aplikace a verze ============
    Verze aplikace: zvyšuje se s každou změnou podle CHANGELOG.md (oprava 1.1.x, nová funkce 1.x.0). */
-const VERZE = '1.2.0';
+const VERZE = '1.3.0';
 $('#appVer').textContent = 'verze ' + VERZE;
 /* Tmavý režim: Automaticky (podle systému) / Světlý / Tmavý; volba se pamatuje v prohlížeči.
    Náhled stránky a PDF zůstávají vždy bílé (tisk). */
@@ -2390,7 +2390,7 @@ document.querySelectorAll('[data-theme-set]').forEach(b => b.addEventListener('c
 { let v = 'auto'; try { v = localStorage.getItem('vjr-vzhled') || 'auto'; } catch (e) { } setTheme(v); }
 
 function renderAll() { closeZnPicker(); fillLogos(); renderMeta(); renderFormat(); renderCarriers(); renderTabs(); renderEditor(); renderPreview(); }
-window.__vjr = { get P() { return P; }, buildPages, svgToJpeg, rowsToDirection, mergeDirection, parseCSV, directionToRows, rowsToCSV, demoProject, reset: () => { P = demoProject(); cur = 0; renderAll(); }, emptyProject: emptyProject2, syncMirrors, pdfPages, loadJr, jrFind, jrDirection, renderEditor };
+window.__vjr = { get P() { return P; }, buildPages, svgToJpeg, rowsToDirection, mergeDirection, parseCSV, directionToRows, rowsToCSV, demoProject, reset: () => { P = demoProject(); cur = 0; renderAll(); }, emptyProject: emptyProject2, syncMirrors, pdfPages, loadJr, jrFind, jrDirection, jrData: () => JR, renderEditor };
 window.__jrRes = () => JR_RES;
 renderAll();
 }

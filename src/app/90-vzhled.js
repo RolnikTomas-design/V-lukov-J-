@@ -1,6 +1,6 @@
 /* ============ Vzhled aplikace a verze ============
    Verze aplikace: zvyšuje se s každou změnou podle CHANGELOG.md (oprava 1.1.x, nová funkce 1.x.0). */
-const VERZE = '1.2.0';
+const VERZE = '1.3.0';
 $('#appVer').textContent = 'verze ' + VERZE;
 /* Tmavý režim: Automaticky (podle systému) / Světlý / Tmavý; volba se pamatuje v prohlížeči.
    Náhled stránky a PDF zůstávají vždy bílé (tisk). */

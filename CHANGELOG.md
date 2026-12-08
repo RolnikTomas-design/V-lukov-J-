@@ -8,6 +8,40 @@ uložené projekty nepřečtou, první (2.0.0). Každá verze je v historii GitH
 (značky `vX.Y.Z` z pracovního prostředí Claude nejdou nahrát, proto se návrat řídí číslem commitu).
 Denní aktualizace dat (JŘ vlaků, zastávky) se sem nepíšou, jsou v historii GitHubu.
 
+## 1.3.0 – 2026-12-09
+
+### Přidáno
+- Import PDF: **dvě tabulky vedle sebe** na jedné stránce (Trilex, PID R24, IDOL) se rozdělí podle opakovaného sloupce „km“; každá tabulka dostane svá čísla spojů.
+- Import PDF: **linkové JŘ autobusů** (IDZK, Zlínský kraj): čísla spojů z řádku „číslo spoje“, značky dnů (X = ⚒, 6, 7, + = †) a vlastní značky z legendy (např. „ib – jede jen 5.12.26“), zastávky na znamení, „J“ = spoj zastávkou projíždí, zastávky objížděné všemi spoji („K“) tabulku nepřeruší. Tabulka jde celá do pásma NAD.
+- Import PDF: v dialogu u tabulky tlačítko **„rozdělit podle stanic“** – ruční rozdělení tabulky na úseky vlak / NAD tam, kde to import sám nepozná (u každé stanice se pak volí vlak, nebo bus).
+- Předvyplnění z JŘ vlaků: **poznámky k vlakům z CIS JŘ** (omezení a podmínky jízdy, např. „v úseku Kadaň – Poláky … využijí autobusovou linku 415“, „nástup a výstup pouze u prvního vozu“, „neplatí tarif PID“) se převezmou jako vlastní značky 90, 91 … s textem ve vysvětlivkách, jen v úseku, kde platí. Poznámka nebo značka s vlastním kalendářem se vloží jen tehdy, když platí v zadané dny (platí-li jen v některé, doplní se výčet dnů). Lze vypnout zaškrtávátkem v okně předvyplnění.
+- Editor + výstup: typ pásma **„vlak i NAD v jednom řádku (smíšené)“** – vlaky černě, autobusy NAD červeně v týchž řádcích, u stanice, kde v řádku zastavuje i NAD, se vytiskne malý červený autobus (schválená varianta B).
+
+### Opraveno
+- Import PDF: číslo spoje u sloupce, kde spoj v dané části nejede (dvě čísla v jednom řádku nad jedním sloupcem časů) – platí to bližší. Zlepšilo čísla u ČD k260 (101751, 4763, 861, 1755, 304765 místo sousedních čísel) a IDOL.
+- Import PDF: když chybí popisek „km“ nad záhlavím, čísla spojů se najdou v řádku „Vlak / Bus“ přesně nad sloupci (ČD k031, 2 tabulky NAD dřív bez čísel).
+- Import PDF: dva sloupce km linkového JŘ („20 22 D Poteč“) se už nečtou jako čas 20:22.
+- Import PDF: „Číslo spoje NAD“ + legenda „X“ u ČD k244 dají tabulce typ NAD a značku ⚒ (dřív bez značky).
+
+### Data (`nastroje/vlaky.py`)
+- `vlaky-jr.json` nově: `q` = textové poznámky vlaku `[index textu, od zastávky, do zastávky(, od data, bitmapa)]`, `texty` = seznam textů poznámek; `p` může mít vlastní kalendář (od data, bitmapa). Texty „dopravce …“, „linka …“ a samotné názvy firem se nepřebírají (mají vlastní pole).
+
+### Dotčené moduly
+- M1 + M2 Import PDF (`60-import-pdf.js`) – komplexní test
+- M6 CIS JŘ (`80-cisjr.js`, `nastroje/vlaky.py`, `src/app.html`)
+- M5 Sazba (`20-sazba.js`: symbol autobusu ve smíšeném pásmu – jen u pásma zvoleného jako smíšené), M4 Editor (`40-editor.js`)
+
+### Testy (před = verze 1.2.0, po = 1.3.0)
+- Import 105 PDF: 93 souborů beze změny. Změněno 12 – všechna zlepšení: ČD k031, k244, k260 (+ kopie v nových PDF ČD), IDOL, IDZK 101/102/501/502, PID 743 (dvě poloviny tabulky spojeny, 13 čísel místo 10), PID R24 (dvě tabulky vedle sebe). Souhrn: ČD časy 12 013 = 12 013, čísla spojů 1 615 → 1 642; dopravci beze změny; organizátoři časy 15 187 → 17 220, čísla 1 550 → 1 723, nesmyslné časy 7 → 0.
+- T-Výstup: 165 ze 180 stran beze změny, jiné jen strany 12 souborů výše.
+- T-Editor: 22 z 22 (nově smíšené pásmo).
+- T-CIS: 14 z 14 nad zmrazenými daty 8. 12. 2026; nad daty s poznámkami 17 z 17 (poznámka jako vysvětlivka, vypnutí, poznámka s kalendářem jen v dny platnosti).
+
+### Návrat
+- celá verze: vrátit kód na commit `c15a3b9` (verze 1.2.0); data s novými poli verze 1.2.0 ignoruje
+- jen import PDF: vrátit soubor `src/app/60-import-pdf.js` z `c15a3b9` a spustit `python3 build.py`
+- jen poznámky CIS: zaškrtávátko v okně předvyplnění (bez zásahu do kódu)
+
 ## 1.2.0 – 2026-12-09
 
 ### Přidáno
