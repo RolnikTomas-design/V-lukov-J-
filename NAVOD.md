@@ -2,6 +2,21 @@
 
 Aplikace sloučí výlukové jízdní řády dopravců do jednoho tiskového PDF ve vizuálu Správy železnic. Běží v prohlížeči na adrese https://rolniktomas-design.github.io/V-lukov-J-/, nic se neinstaluje. Červená čísla na obrázcích odpovídají bodům pod nimi.
 
+## Co je nového ve verzi 1.4.0 (9. 12. 2026)
+
+- Záhlaví spoje v tabulce je ve výchozím stavu sbalené: vidět je jen číslo spoje, ostatní řádky zobrazíte tlačítkem **▸ celé záhlaví spoje** (viz bod 4).
+- Předvyplnění z JŘ vlaků: vlaky, které na trasu jen přijíždějí nebo z ní odbočují, se přidávají až po zaškrtnutí (ve výchozím stavu vypnuté).
+- Předvyplnění: širší pole pro názvy stanic, čitelné jsou i dlouhé názvy.
+- Kratší název typu pásma „vlak + NAD (smíšené)“.
+
+Předchozí verze:
+
+- **1.3.0**: import dvou tabulek vedle sebe (Trilex, PID) a linkových JŘ autobusů (IDZK), ruční rozdělení tabulky na vlak / NAD, poznámky k vlakům z CIS JŘ jako vysvětlivky, smíšené pásmo vlak + NAD.
+- **1.2.0**: předvyplnění na rozpětí dnů, roční JŘ / aktuální stav, volba „Vložit jako“, linka a značky vlaků, pole „za stanici“ a seznam náhradních zastávek ve výstupu.
+- **1.1.0**: lepší import (zóny, druh vlaku, platnost), posuvníky v každém pásmu, posun a vkládání zastávek, mazání časů v pásmu, tmavý režim, číslo verze v záhlaví.
+
+Podrobný seznam všech změn je v [deníku změn](https://github.com/RolnikTomas-design/V-lukov-J-/blob/main/CHANGELOG.md).
+
 ## 1. Začátek: hlavní lišta
 
 Po otevření je formulář vždy prázdný. Všechny hlavní akce jsou v liště nahoře.
@@ -32,8 +47,9 @@ Po výběru PDF se otevře okno, kde aplikace ukáže, co z PDF přečetla. Než
 2. Údaje o výluce přečtené z PDF (platnost, místo). Zaškrtnutím je převezmete do sekce Výluka.
 3. U každé tabulky zkontrolujte **dopravce**, **směr** (TAM / ZPĚT) a **pásmo**. Pod tím jdou opravit stanice, čísla spojů a časy; křížkem ✕ vynecháte řádek nebo sloupec.
 4. **Úseky vlak / NAD – rozdělit podle stanic**: když je ve stejné tabulce vlak i náhradní autobus a import to sám nepozná, klikněte na tlačítko a u každé stanice zvolte vlak, nebo NAD. Tabulka se při převzetí rozdělí na pásma. Tlačítkem **zrušit rozdělení** se vrátíte k jednomu pásmu.
-5. Import umí i stránku se **dvěma tabulkami vedle sebe** (Trilex, PID) a **linkový JŘ autobusu** (IDZK, Zlínský kraj); ten jde celý do pásma NAD i se značkami dnů a vysvětlivkami z legendy.
-6. **Převzít do projektu** vloží spoje do tabulky a seřadí je podle času. Data dalšího dopravce přidáte stejně, spoje se sloučí.
+5. **Převzít do projektu** vloží spoje do tabulky a seřadí je podle času. Data dalšího dopravce přidáte stejně, spoje se sloučí.
+
+Import umí i stránku se **dvěma tabulkami vedle sebe** (Trilex, PID) a **linkový JŘ autobusu** (IDZK, Zlínský kraj); ten jde celý do pásma NAD i se značkami dnů a vysvětlivkami z legendy.
 
 ## 3. Předvyplnit z jízdního řádu vlaků
 
@@ -61,18 +77,19 @@ Levá část se stanicemi zůstává při vodorovném posunu na místě, posouva
 
 ![Editor tabulky s nástroji](docs/navod/04-tabulka.png)
 
-**Záhlaví spoje**: v každém pásmu je ve výchozím stavu vidět jen řádek **Číslo spoje**. Ostatní řádky záhlaví (dopravce, vlak / bus, druh, linka, značky, tabule, smazat časy, barvy) zobrazíte tlačítkem **▸ celé záhlaví spoje** v záhlaví pásma a skryjete tlačítkem **▾ skrýt záhlaví spoje**. Aplikace si volbu pamatuje i po zavření (podobně jako připnutí pásu karet).
-
-![Tlačítko celé záhlaví spoje](docs/navod/14-zahlavi-spoje.png)
-
 1. **Směr TAM / ZPĚT**: záložky směrů. Směr ZPĚT přebírá zastávky v obráceném pořadí.
 2. **Předvyplnit z JŘ vlaků…** (viz bod 3 návodu).
 3. **+ Spoj (sloupec)** přidá prázdný spoj. Vedle je **+ Pásmo** pro další úsek vlak / bus.
 4. **Seřadit spoje podle času** srovná sloupce podle prvního odjezdu.
 5. **⧉◀** zkopíruje spoj doleva.
 6. **▶⧉** zkopíruje spoj doprava. Kopii pak jen přepíšete (číslo, časy). Šipky ◀ ▶ spoj posunou, ✕ ho smaže.
-7. **Pásmo**: v rozbalovacím seznamu zvolíte vlak nebo náhradní autobusovou dopravu, tlačítkem **+ zastávka** přidáte řádek.
-8. **Vypsat na tabuli**: ANO znamená, že se spoj ukazuje na informační tabuli ve stanici. Ve výstupu se u něj vytiskne šedé kolečko.
+7. **Pásmo**: v rozbalovacím seznamu zvolíte vlak, náhradní autobusovou dopravu nebo vlak + NAD (smíšené), tlačítkem **+ zastávka** přidáte řádek.
+8. **Vypsat na tabuli**: ANO znamená, že se spoj ukazuje na informační tabuli ve stanici. Ve výstupu se u něj vytiskne šedé kolečko. Řádek je vidět po rozbalení záhlaví spoje (níže).
+
+**Záhlaví spoje** (obrázek výše je rozbalený): v každém pásmu je ve výchozím stavu vidět jen řádek **Číslo spoje**. Ostatní řádky záhlaví (dopravce, vlak / bus, druh, linka, značky, tabule, smazat časy, barvy) zobrazíte tlačítkem **▸ celé záhlaví spoje** v záhlaví pásma a skryjete tlačítkem **▾ skrýt záhlaví spoje**. Aplikace si volbu pamatuje i po zavření (podobně jako připnutí pásu karet).
+
+![Tlačítko celé záhlaví spoje](docs/navod/14-zahlavi-spoje.png)
+
 ### Zastávky a časy v pásmu
 
 ![Pásmo s posuvníkem, posunem zastávek a mazáním časů](docs/navod/08-pasma-zastavky.png)
@@ -132,4 +149,4 @@ Vpravo vidíte přesně to, co se vytiskne. Zkontrolujte platnost, místo výluk
 3. Projekt si uložte tlačítkem **Uložit projekt**, abyste mohli výluku později upravit.
 > Data zůstávají jen ve vašem prohlížeči a v souborech, které stáhnete. Nic se neodesílá na server.
 
-_Snímky obrazovky jsou z aplikace k 5. 12. 2026 s ukázkovými daty. Podrobný popis formátů a šablony je v [README](README.md)._
+_Návod odpovídá verzi 1.4.0 (9. 12. 2026). Snímky obrazovky jsou z aplikace s ukázkovými daty. Podrobný popis formátů a šablony je v [README](README.md)._

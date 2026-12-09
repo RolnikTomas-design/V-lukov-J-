@@ -43,9 +43,26 @@ footer{padding:26px 0 40px;color:var(--muted);font-size:14px}
   <p class="lead">Aplikace sloučí výlukové jízdní řády dopravců do jednoho tiskového PDF ve vizuálu Správy železnic. Běží v prohlížeči na adrese <a href="./">rolniktomas-design.github.io/V-lukov-J-</a>, nic se neinstaluje. Červená čísla na obrázcích odpovídají bodům pod nimi.</p>
 </header>
 <nav class="wrap" aria-label="Obsah">
-  <a href="#zacatek">1. Začátek</a><a href="#import">2. Import PDF, XLSX, CSV</a><a href="#predvyplnit">3. Předvyplnit z JŘ vlaků</a><a href="#tabulka">4. Úpravy tabulky</a><a href="#nad">5. Zastávky NAD</a><a href="#dopravci">6. Dopravci a loga</a><a href="#vystup">7. Náhled a PDF</a>
+  <a href="#novinky">Co je nového</a><a href="#zacatek">1. Začátek</a><a href="#import">2. Import PDF, XLSX, CSV</a><a href="#predvyplnit">3. Předvyplnit z JŘ vlaků</a><a href="#tabulka">4. Úpravy tabulky</a><a href="#nad">5. Zastávky NAD</a><a href="#dopravci">6. Dopravci a loga</a><a href="#vystup">7. Náhled a PDF</a>
 </nav>
 <main class="wrap">
+
+<section id="novinky">
+  <h2>Co je nového ve verzi 1.4.0 <small style="font-weight:400;font-size:15px">(9. 12. 2026)</small></h2>
+  <ul>
+    <li>Záhlaví spoje v tabulce je ve výchozím stavu sbalené: vidět je jen číslo spoje, ostatní řádky zobrazíte tlačítkem <b>▸ celé záhlaví spoje</b> (viz bod 4).</li>
+    <li>Předvyplnění z JŘ vlaků: vlaky, které na trasu jen přijíždějí nebo z ní odbočují, se přidávají až po zaškrtnutí (ve výchozím stavu vypnuté).</li>
+    <li>Předvyplnění: širší pole pro názvy stanic, čitelné jsou i dlouhé názvy.</li>
+    <li>Kratší název typu pásma „vlak + NAD (smíšené)“.</li>
+  </ul>
+  <p>Předchozí verze:</p>
+  <ul>
+    <li><b>1.3.0</b>: import dvou tabulek vedle sebe (Trilex, PID) a linkových JŘ autobusů (IDZK), ruční rozdělení tabulky na vlak / NAD, poznámky k vlakům z CIS JŘ jako vysvětlivky, smíšené pásmo vlak + NAD.</li>
+    <li><b>1.2.0</b>: předvyplnění na rozpětí dnů, roční JŘ / aktuální stav, volba „Vložit jako“, linka a značky vlaků, pole „za stanici“ a seznam náhradních zastávek ve výstupu.</li>
+    <li><b>1.1.0</b>: lepší import (zóny, druh vlaku, platnost), posuvníky v každém pásmu, posun a vkládání zastávek, mazání časů v pásmu, tmavý režim, číslo verze v záhlaví.</li>
+  </ul>
+  <p>Podrobný seznam všech změn je v <a href="https://github.com/RolnikTomas-design/V-lukov-J-/blob/main/CHANGELOG.md">deníku změn</a>.</p>
+</section>
 
 <section id="zacatek">
   <h2>1. Začátek: hlavní lišta</h2>
@@ -69,15 +86,15 @@ footer{padding:26px 0 40px;color:var(--muted);font-size:14px}
 <section id="import">
   <h2>2. Import jízdního řádu dopravce</h2>
   <p>Po výběru PDF se otevře okno, kde aplikace ukáže, co z PDF přečetla. Než data převezmete, zkontrolujte je.</p>
-  <figure><img src="docs/navod/02-import.png" alt="Okno Import jízdních řádů z PDF" width="2320" height="1409"></figure>
+  <figure><img src="docs/navod/02-import.png" alt="Okno Import jízdních řádů z PDF" width="1920" height="1180"></figure>
   <ol class="k">
     <li><b class="n">1</b><span>Kolik tabulek se našlo. Naskenované PDF bez textu převést nejde, takové přepište do šablony XLSX.</span></li>
     <li><b class="n">2</b><span>Údaje o výluce přečtené z PDF (platnost, místo). Zaškrtnutím je převezmete do sekce Výluka.</span></li>
     <li><b class="n">3</b><span>U každé tabulky zkontrolujte <b>dopravce</b>, <b>směr</b> (TAM / ZPĚT) a <b>pásmo</b>. Pod tím jdou opravit stanice, čísla spojů a časy; křížkem ✕ vynecháte řádek nebo sloupec.</span></li>
     <li><b class="n">4</b><span><b>Úseky vlak / NAD – rozdělit podle stanic</b>: když je ve stejné tabulce vlak i náhradní autobus a import to sám nepozná, klikněte na tlačítko a u každé stanice zvolte vlak, nebo NAD. Tabulka se při převzetí rozdělí na pásma. Tlačítkem <b>zrušit rozdělení</b> se vrátíte k jednomu pásmu.</span></li>
-    <li><b class="n">5</b><span>Import umí i stránku se <b>dvěma tabulkami vedle sebe</b> (Trilex, PID) a <b>linkový JŘ autobusu</b> (IDZK, Zlínský kraj); ten jde celý do pásma NAD i se značkami dnů a vysvětlivkami z legendy.</span></li>
-    <li><b class="n">6</b><span><b>Převzít do projektu</b> vloží spoje do tabulky a seřadí je podle času. Data dalšího dopravce přidáte stejně, spoje se sloučí.</span></li>
+    <li><b class="n">5</b><span><b>Převzít do projektu</b> vloží spoje do tabulky a seřadí je podle času. Data dalšího dopravce přidáte stejně, spoje se sloučí.</span></li>
   </ol>
+  <p>Import umí i stránku se <b>dvěma tabulkami vedle sebe</b> (Trilex, PID) a <b>linkový JŘ autobusu</b> (IDZK, Zlínský kraj); ten jde celý do pásma NAD i se značkami dnů a vysvětlivkami z legendy.</p>
 </section>
 
 <section id="predvyplnit">
@@ -103,9 +120,7 @@ footer{padding:26px 0 40px;color:var(--muted);font-size:14px}
   <h2>4. Úpravy tabulky</h2>
   <p>Každý sloupec je jeden spoj, každý řádek zastávka. Tabulka je rozdělená do pásem: modré pásmo je vlak, červené náhradní autobusová doprava. Náhled vpravo se překresluje hned po každé změně.</p>
   <p>Levá část se stanicemi zůstává při vodorovném posunu na místě, posouvají se jen sloupce spojů. Posuvník je pod tabulkou, nahoře pod tlačítkem <b>Smazat směr</b> a v záhlaví každého pásma. Dokud není spodní posuvník vidět, drží se další posuvník u spodního okraje okna. Všechny se pohybují spolu, takže při práci v pásmu ho nemusíte opouštět.</p>
-  <figure><img src="docs/navod/04-tabulka.png" alt="Editor tabulky s nástroji" width="1651" height="1826"></figure>
-  <p><b>Záhlaví spoje</b>: v každém pásmu je ve výchozím stavu vidět jen řádek <b>Číslo spoje</b>. Ostatní řádky záhlaví (dopravce, vlak / bus, druh, linka, značky, tabule, smazat časy, barvy) zobrazíte tlačítkem <b>▸ celé záhlaví spoje</b> v záhlaví pásma a skryjete tlačítkem <b>▾ skrýt záhlaví spoje</b>. Aplikace si volbu pamatuje i po zavření (podobně jako připnutí pásu karet).</p>
-  <figure><img src="docs/navod/14-zahlavi-spoje.png" alt="Tlačítko celé záhlaví spoje" width="1358" height="660"></figure>
+  <figure><img src="docs/navod/04-tabulka.png" alt="Editor tabulky s rozbaleným záhlavím spoje" width="1724" height="1208"></figure>
   <ol class="k">
     <li><b class="n">1</b><span><b>Směr TAM / ZPĚT</b>: záložky směrů. Směr ZPĚT přebírá zastávky v obráceném pořadí.</span></li>
     <li><b class="n">2</b><span><b>Předvyplnit z JŘ vlaků…</b> (viz bod 3 návodu).</span></li>
@@ -113,9 +128,11 @@ footer{padding:26px 0 40px;color:var(--muted);font-size:14px}
     <li><b class="n">4</b><span><b>Seřadit spoje podle času</b> srovná sloupce podle prvního odjezdu.</span></li>
     <li><b class="n">5</b><span><b>⧉◀</b> zkopíruje spoj doleva.</span></li>
     <li><b class="n">6</b><span><b>▶⧉</b> zkopíruje spoj doprava. Kopii pak jen přepíšete (číslo, časy). Šipky ◀ ▶ spoj posunou, ✕ ho smaže.</span></li>
-    <li><b class="n">7</b><span><b>Pásmo</b>: v rozbalovacím seznamu zvolíte vlak nebo náhradní autobusovou dopravu, tlačítkem <b>+ zastávka</b> přidáte řádek.</span></li>
-    <li><b class="n">8</b><span><b>Vypsat na tabuli</b>: ANO znamená, že se spoj ukazuje na informační tabuli ve stanici. Ve výstupu se u něj vytiskne šedé kolečko.</span></li>
+    <li><b class="n">7</b><span><b>Pásmo</b>: v rozbalovacím seznamu zvolíte vlak, náhradní autobusovou dopravu nebo vlak + NAD (smíšené), tlačítkem <b>+ zastávka</b> přidáte řádek.</span></li>
+    <li><b class="n">8</b><span><b>Vypsat na tabuli</b>: ANO znamená, že se spoj ukazuje na informační tabuli ve stanici. Ve výstupu se u něj vytiskne šedé kolečko. Řádek je vidět po rozbalení záhlaví spoje (níže).</span></li>
   </ol>
+  <p><b>Záhlaví spoje</b> (obrázek výše je rozbalený): v každém pásmu je ve výchozím stavu vidět jen řádek <b>Číslo spoje</b>. Ostatní řádky záhlaví (dopravce, vlak / bus, druh, linka, značky, tabule, smazat časy, barvy) zobrazíte tlačítkem <b>▸ celé záhlaví spoje</b> v záhlaví pásma a skryjete tlačítkem <b>▾ skrýt záhlaví spoje</b>. Aplikace si volbu pamatuje i po zavření (podobně jako připnutí pásu karet).</p>
+  <figure><img src="docs/navod/14-zahlavi-spoje.png" alt="Tlačítko celé záhlaví spoje" width="1358" height="660"></figure>
   <h3>Zastávky a časy v pásmu</h3>
   <figure><img src="docs/navod/08-pasma-zastavky.png" alt="Pásmo s posuvníkem, posunem zastávek a mazáním časů" width="1970" height="1006"></figure>
   <ol class="k">
@@ -174,6 +191,6 @@ footer{padding:26px 0 40px;color:var(--muted);font-size:14px}
   <p class="tip">Data zůstávají jen ve vašem prohlížeči a v souborech, které stáhnete. Nic se neodesílá na server.</p>
 </section>
 </main>
-<footer class="wrap">Snímky obrazovky jsou z aplikace k 5. 12. 2026 s ukázkovými daty. Podrobný popis formátů a šablony je v souboru README v repozitáři aplikace.</footer>
+<footer class="wrap">Návod odpovídá verzi 1.4.0 (9. 12. 2026). Snímky obrazovky jsou z aplikace s ukázkovými daty. Podrobný popis formátů a šablony je v souboru README v repozitáři aplikace.</footer>
 </body>
 </html>
