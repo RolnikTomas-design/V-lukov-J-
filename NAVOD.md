@@ -2,6 +2,21 @@
 
 Aplikace sloučí výlukové jízdní řády dopravců do jednoho tiskového PDF ve vizuálu Správy železnic. Běží v prohlížeči na adrese https://rolniktomas-design.github.io/V-lukov-J-/, nic se neinstaluje. Červená čísla na obrázcích odpovídají bodům pod nimi.
 
+## Co je nového ve verzi 1.4.0 (9. 12. 2026)
+
+- Záhlaví spoje v tabulce je ve výchozím stavu sbalené: vidět je jen číslo spoje, ostatní řádky zobrazíte tlačítkem **▸ celé záhlaví spoje** (viz bod 4).
+- Předvyplnění z JŘ vlaků: vlaky, které na trasu jen přijíždějí nebo z ní odbočují, se přidávají až po zaškrtnutí (ve výchozím stavu vypnuté).
+- Předvyplnění: širší pole pro názvy stanic, čitelné jsou i dlouhé názvy.
+- Kratší název typu pásma „vlak + NAD (smíšené)“.
+
+Předchozí verze:
+
+- **1.3.0**: import dvou tabulek vedle sebe (Trilex, PID) a linkových JŘ autobusů (IDZK), ruční rozdělení tabulky na vlak / NAD, poznámky k vlakům z CIS JŘ jako vysvětlivky, smíšené pásmo vlak + NAD.
+- **1.2.0**: předvyplnění na rozpětí dnů, roční JŘ / aktuální stav, volba „Vložit jako“, linka a značky vlaků, pole „za stanici“ a seznam náhradních zastávek ve výstupu.
+- **1.1.0**: lepší import (zóny, druh vlaku, platnost), posuvníky v každém pásmu, posun a vkládání zastávek, mazání časů v pásmu, tmavý režim, číslo verze v záhlaví.
+
+Podrobný seznam všech změn je v [deníku změn](https://github.com/RolnikTomas-design/V-lukov-J-/blob/main/CHANGELOG.md).
+
 ## 1. Začátek: hlavní lišta
 
 Po otevření je formulář vždy prázdný. Všechny hlavní akce jsou v liště nahoře.
