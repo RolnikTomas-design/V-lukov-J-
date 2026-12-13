@@ -2149,7 +2149,51 @@ addEventListener('resize', () => { if (!busSug.hidden) busSugHide(); });
 // Kódy dopravců v datech SŽ (ResponsibleRU) → zkratka v číselníku dopravců KJŘ. Neznámý kód zůstane bez dopravce.
 const JR_RU = { '1154': 'ČD', '3189': 'ARRIVA', '3246': 'RegioJet', '3752': 'RJ ÚK', '3288': 'GWTR', '3736': 'DLB CZ', '3616': 'LE', '3332': 'KŽC' };
 const JR_RU_CIZI = { '1156': 'ZSSK', '1181': 'ÖBB', '1251': 'PKP Intercity' }; // zahraniční dopravci (jen pro seznam vlaků)
-let JR = null, JR_P = null, JR_RES = null;
+let JR = null, JR_P = null, JR_RES = null, KMT = null, KM_P = null;
+/* Km poloha stanic po tratích z traťových tabulek knižního JŘ (km-trati.json, nastroje/km.py): {trať: {stanice: [km hlavní, km odbočka]}}.
+   Nepovinné: když se soubor nenačte, km zůstanou prázdné. */
+const kmKey = s => norm(s).replace(/ /g, '');
+function loadKm() {
+  return KM_P ||= fetch('km-trati.json').then(r => r.ok ? r.json() : null).then(j => {
+    if (!j) return null;
+    KMT = {};
+    for (const [t, st] of Object.entries(j.trate || {})) KMT[t] = Object.entries(st).map(([n, v]) => ({ k: kmKey(n), w: norm(n).split(' '), m: v[0], b: v[1] }));
+    return KMT;
+  }).catch(() => null);
+}
+/* Stanice v tabulce tratě: přesná shoda názvu, jinak zkratky (KJŘ „Hrušovany n.J.-Šanov“ = CIS „Hrušovany nad Jevišovkou-Šanov“) */
+function kmFind(rows, name) {
+  const k = kmKey(name), x = rows.find(r => r.k === k); if (x) return x;
+  const w = norm(name).split(' ');
+  return rows.find(r => r.w.length === w.length && r.w.every((p, i) => w[i].startsWith(p))) || null;
+}
+/* Km pro stanice trasy (pořadí jízdy) na trati t. Jen hlavní sloupec, nebo jen sloupec odbočky → hodnoty z tabulky;
+   trasa přes odbočku → km hlavní trati v místě odbočení + vzdálenost po odbočce. Neznámé stanice zůstanou prázdné. */
+function jrKm(names, t) {
+  const rows = KMT?.[t]; if (!rows) return names.map(() => '');
+  const v = names.map(n => kmFind(rows, n));
+  const has = v.filter(Boolean); if (has.length < 2) return names.map(() => '');
+  if (has.every(r => r.m != null)) return v.map(r => r ? String(r.m) : '');
+  if (has.every(r => r.b != null)) return v.map(r => r ? String(r.b) : '');
+  // smíšená trasa: vzdálenost od začátku po úsecích hlavní trať / odbočka, přechod jen přes stanici s oběma km
+  const c = names.map(() => null); let prev = null, col = null, d = 0;
+  for (let i = 0; i < v.length; i++) {
+    const r = v[i]; if (!r) continue;
+    if (!prev) { col = r.m != null ? 'm' : 'b'; c[i] = 0; prev = r; continue; }
+    if (r[col] == null) { const o = col === 'm' ? 'b' : 'm'; if (prev[o] == null || r[o] == null) break; col = o; }
+    if (prev[col] == null) break;
+    d += Math.abs(r[col] - prev[col]); c[i] = d; prev = r;
+  }
+  const idx = c.map((x, i) => x == null ? -1 : i).filter(i => i >= 0); if (idx.length < 2) return names.map(() => '');
+  const i0 = idx[0], iN = idx[idx.length - 1], C = c[iN];
+  let km;
+  const mNext = (from, step) => { for (let i = from + step; i >= 0 && i < v.length; i += step) if (v[i]?.m != null && c[i] != null) return v[i].m; return null; };
+  if (v[i0].m != null) { const n = mNext(i0, 1), s = n == null || n >= v[i0].m ? 1 : -1; km = c.map(x => x == null ? null : v[i0].m + s * x); }
+  else if (v[iN].m != null) { const n = mNext(iN, -1), s = n == null || n >= v[iN].m ? 1 : -1; km = c.map(x => x == null ? null : v[iN].m + s * (C - x)); }
+  else km = c;
+  if (km.some(x => x != null && x < 0)) km = c;
+  return km.map(x => x == null ? '' : String(x));
+}
 function loadJr() {
   return JR_P ||= fetch('vlaky-jr.json').then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => {
     j.byName = new Map();
@@ -2310,6 +2354,10 @@ function jrDirection(list, a, b, vyl, dates, extra) {
   // trať: číslo, které sdílí nejvíc stanic úseku (číselník KJŘ)
   const cnt = {}; for (const i of order) for (const t of (KJR_STANICE.find(o => norm(o.n) === norm(stName(i)))?.t || [])) cnt[t] = (cnt[t] || 0) + 1;
   const trat = Object.entries(cnt).sort((x, y) => y[1] - x[1])[0]?.[0] || '';
+  // km poloha (traťové tabulky KJŘ): trať s nejvíc nalezenými stanicemi, při shodě trať podle číselníku KJŘ
+  let kmT = trat, kmBest = -1;
+  if (KMT) for (const t of [trat, ...Object.keys(cnt)]) { if (!KMT[t]) continue; const n = order.filter(i => kmFind(KMT[t], stName(i))).length; if (n > kmBest) { kmBest = n; kmT = t; } }
+  const kmArr = jrKm(order.map(stName), kmT);
   // úseky (pásma) jako rozsahy indexů v order
   let segs = [[0, order.length - 1, 'vlak']], warn = '';
   if (vyl) {
@@ -2325,7 +2373,7 @@ function jrDirection(list, a, b, vyl, dates, extra) {
     }
   }
   const bands = segs.map(([s0, s1, typ]) => {
-    const zast = order.slice(s0, s1 + 1).map((i, k) => ({ id: uid('z'), km: '', nazev: stName(i), tucne: k === 0 || k === s1 - s0, nad: typ === 'bus', ...(typ === 'bus' ? { za: stName(i) } : {}) }));
+    const zast = order.slice(s0, s1 + 1).map((i, k) => ({ id: uid('z'), km: typ === 'vlak' ? kmArr[s0 + k] : '', nazev: stName(i), tucne: k === 0 || k === s1 - s0, nad: typ === 'bus', ...(typ === 'bus' ? { za: stName(i) } : {}) }));
     if (typ === 'vlak') for (const z of zast) z.trate = autoTrate(z.nazev, trat) || '';
     return { id: uid('p'), typ, zastavky: zast, ...(typ === 'vlak' ? { trat } : { stanice: zast.map(z => z.nazev) }) };
   });
@@ -2374,7 +2422,7 @@ $('#btnJr').onclick = async () => {
   if (!$('#jrDen').value) $('#jrDen').value = P.meta.od || '';
   if (!JR) {
     $('#jrStatus').textContent = 'Načítám jízdní řády vlaků (asi 1–2 MB)…';
-    const j = await loadJr();
+    const [j] = await Promise.all([loadJr(), loadKm()]);
     if (!j) { $('#jrStatus').textContent = 'Jízdní řády vlaků se nepodařilo načíst (soubor vlaky-jr.json). Zkuste to později.'; return; }
     $('#jrStanice').innerHTML = [...new Set(j.stanice.map(s => s[1]))].sort((x, y) => x.localeCompare(y, 'cs')).map(n => `<option value="${esc(n)}">`).join('');
   }
@@ -2489,7 +2537,7 @@ $('#jrGo').onclick = () => {
 for (const id of ['#jrOd', '#jrKam', '#jrPres', '#jrVOd', '#jrVDo']) $(id).addEventListener('input', e => { e.target.title = e.target.value; });
 /* ============ Vzhled aplikace a verze ============
    Verze aplikace: zvyšuje se s každou změnou podle CHANGELOG.md (oprava 1.1.x, nová funkce 1.x.0). */
-const VERZE = '1.6.0';
+const VERZE = '1.7.0';
 $('#appVer').textContent = 'verze ' + VERZE;
 /* Tmavý režim: Automaticky (podle systému) / Světlý / Tmavý; volba se pamatuje v prohlížeči.
    Náhled stránky a PDF zůstávají vždy bílé (tisk). */

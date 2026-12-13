@@ -8,6 +8,25 @@ uložené projekty nepřečtou, první (2.0.0). Každá verze je v historii GitH
 (značky `vX.Y.Z` z pracovního prostředí Claude nejdou nahrát, proto se návrat řídí číslem commitu).
 Denní aktualizace dat (JŘ vlaků, zastávky) se sem nepíšou, jsou v historii GitHubu.
 
+## 1.7.0 – 2026-12-13
+
+### Přidáno
+- Předvyplnění z JŘ vlaků: **km poloha stanic** v pásmech vlaku z traťových tabulek knižního JŘ 2027 (Správa železnic; PDF tratí na www.cd.cz). Data `km-trati.json` (178 tratí, 2 823 stanic, u každé km hlavní trati a km odbočky), převod `nastroje/km.py` + `nastroje/km-stahnout.sh`, měsíční aktualizace workflow `.github/workflows/km.yml` (zapíše jen při změně).
+- Volba tratě: trať s nejvíc nalezenými stanicemi trasy (při shodě trať podle číselníku KJŘ). Trasa jen po hlavní trati nebo jen po odbočce = km z tabulky; trasa přes odbočku = km hlavní trati v místě odbočení + vzdálenost po odbočce. Názvy se párují i přes zkratky KJŘ („Hrušovany n.J.-Šanov“). Stanice, které tabulka neuvádí, zůstanou bez km. Pásmo NAD km nedostává.
+- Pokrytí: 2 740 z 2 841 dvojic stanice–trať číselníku KJŘ (96 %); chybí hlavně zahraniční stanice a zastávky, které rychlíkové tabulky (001, 002 …) neuvádějí. Bez tabulky jsou tratě 082 a 313.
+
+### Dotčené moduly
+- M6 CIS JŘ (`80-cisjr.js`, `km-trati.json`, `nastroje/km.py`, `nastroje/km-stahnout.sh`, `.github/workflows/km.yml`)
+
+### Testy (před = verze 1.6.0, po = 1.7.0)
+- Import 129 PDF: 129 ze 129 beze změny. T-Výstup: 233 ze 233 stran beze změny.
+- T-Editor: 30 z 30.
+- T-CIS: 18 z 18, 21 z 21 (nově: km Pardubice hl. n. – Hradec Králové hl. n. TAM 1 … 23, ZPĚT 23 … 1); ostatní výsledky dotazů shodné s 1.6.0.
+- Ruční kontrola tras Pardubice – Hradec Králové, Hradec Králové – Jaroměř / Trutnov, Praha – Kladno / Rakovník, Kolín – Ledečko, Brno – Ivančice (odbočka Moravské Bránice), Brno – Hrušovany n. J., Olomouc – Lipník n. B.; v rychlíkových tabulkách (např. HK – Trutnov, Olomouc – Přerov) zůstávají zastávky bez km.
+
+### Návrat
+- celá verze: vrátit kód na commit `916ea03` (verze 1.6.0)
+
 ## 1.6.0 – 2026-12-13
 
 ### Přidáno
