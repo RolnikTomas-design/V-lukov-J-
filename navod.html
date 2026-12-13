@@ -48,15 +48,16 @@ footer{padding:26px 0 40px;color:var(--muted);font-size:14px}
 <main class="wrap">
 
 <section id="novinky">
-  <h2>Co je nového ve verzi 1.4.0 <small style="font-weight:400;font-size:15px">(9. 12. 2026)</small></h2>
+  <h2>Co je nového ve verzi 1.5.0 <small style="font-weight:400;font-size:15px">(13. 12. 2026)</small></h2>
   <ul>
-    <li>Záhlaví spoje v tabulce je ve výchozím stavu sbalené: vidět je jen číslo spoje, ostatní řádky zobrazíte tlačítkem <b>▸ celé záhlaví spoje</b> (viz bod 4).</li>
-    <li>Předvyplnění z JŘ vlaků: vlaky, které na trasu jen přijíždějí nebo z ní odbočují, se přidávají až po zaškrtnutí (ve výchozím stavu vypnuté).</li>
-    <li>Předvyplnění: širší pole pro názvy stanic, čitelné jsou i dlouhé názvy.</li>
-    <li>Kratší název typu pásma „vlak + NAD (smíšené)“.</li>
+    <li>Spoje náhradní autobusové dopravy jsou ve výchozím stavu celé <b>červené</b> (časy i svislé čáry). Dřív dostávala každá linka NAD jinou barvu, což vypadalo jako náhodné barvy. Rozlišení linek barvami zapnete zaškrtávátkem <b>Barevně rozlišit linky NAD</b> v sekci Výluka, barvu jednotlivého spoje lze dál změnit ručně (viz bod 7).</li>
+    <li>Sekce Výluka: když je <b>Platí do</b> dřív než <b>Platí od</b>, aplikace to červeně ohlásí a nabídne tlačítko <b>Prohodit data</b>. V kalendáři „Platí do“ už nejdou vybrat dny před datem „od“.</li>
+    <li>Předvyplnění z JŘ vlaků místo „nejede žádný vlak“ řekne důvod: obrácená data (tlačítko Prohodit data), datum mimo období, pro které má aplikace jízdní řády vlaků, vlaky jezdí jen opačným směrem (tlačítko Prohodit Odkud a Kam), nebo vlaky jezdí, ale ne v zadané dny a čas. Při chybě zmizí starý seznam vlaků, aby nešel omylem vložit.</li>
+    <li>Předvyplnění upozorní, když je zadaný směr Odkud → Kam opačný než tabulky, které už v projektu jsou, a nabídne <b>Otočit směr</b>.</li>
   </ul>
   <p>Předchozí verze:</p>
   <ul>
+    <li><b>1.4.0</b>: sbalené záhlaví spoje, odbočující vlaky v předvyplnění ve výchozím stavu vypnuté, širší pole stanic, kratší název smíšeného pásma.</li>
     <li><b>1.3.0</b>: import dvou tabulek vedle sebe (Trilex, PID) a linkových JŘ autobusů (IDZK), ruční rozdělení tabulky na vlak / NAD, poznámky k vlakům z CIS JŘ jako vysvětlivky, smíšené pásmo vlak + NAD.</li>
     <li><b>1.2.0</b>: předvyplnění na rozpětí dnů, roční JŘ / aktuální stav, volba „Vložit jako“, linka a značky vlaků, pole „za stanici“ a seznam náhradních zastávek ve výstupu.</li>
     <li><b>1.1.0</b>: lepší import (zóny, druh vlaku, platnost), posuvníky v každém pásmu, posun a vkládání zastávek, mazání časů v pásmu, tmavý režim, číslo verze v záhlaví.</li>
@@ -114,6 +115,7 @@ footer{padding:26px 0 40px;color:var(--muted);font-size:14px}
     <li><b class="n">10</b><span><b>Vložit do projektu</b>: vyplní tabulku včetně linky (R10, V4 …) a značek vlaku (1.2., vozík, kolo …) ve všech pásmech, při zaškrtnutí „Vyplnit i směr ZPĚT“ i opačný směr. Časy autobusů NAD pak doplníte ručně.</span></li>
     <li><b class="n">11</b><span><b>Poznámky k vlakům z CIS JŘ</b> (zaškrtávátko vedle „Vyplnit i směr ZPĚT“, zapnuté): omezení a podmínky jízdy z jízdního řádu (např. „nástup a výstup pouze u prvního vozu“, „v úseku Kadaň – Poláky … autobusová linka 415“, „neplatí tarif PID“) se vloží jako značka 90, 91 … s textem ve vysvětlivkách, jen v úseku, kde platí. Poznámka s vlastním kalendářem se vloží, jen když platí v zadané dny. Počet poznámek je u vlaku v seznamu, text se ukáže po najetí myší.</span></li>
   </ol>
+  <p>Když aplikace žádný vlak nenajde, napíše proč: obrácená data, datum mimo období dat (jízdní řády vlaků platí vždy pro jeden jízdní řád, např. od 13. 12. 2026), vlaky jen v opačném směru, nebo vlaky v jiné dny či čas. U obrácených dat a směru nabídne tlačítko, které údaje prohodí a hledá znovu. Je-li zadaný směr opačný než tabulky, které už v projektu jsou, upozorní a nabídne <b>Otočit směr</b>.</p>
 </section>
 
 <section id="tabulka">
@@ -188,9 +190,11 @@ footer{padding:26px 0 40px;color:var(--muted);font-size:14px}
     <li><b class="n">2</b><span>Klikněte na <b>Stáhnout PDF</b>. Soubor najdete ve složce Stažené soubory.</span></li>
     <li><b class="n">3</b><span>Projekt si uložte tlačítkem <b>Uložit projekt</b>, abyste mohli výluku později upravit.</span></li>
   </ol>
+  <p><b>Barvy NAD:</b> ve výchozím stavu jsou všechny spoje náhradní dopravy červené. Chcete-li linky NAD rozlišit barvami (každá linka vlastní barvu čáry), zaškrtněte v sekci <b>Výluka</b> volbu <b>Barevně rozlišit linky NAD</b>. Barvu jednoho spoje změníte v rozbaleném záhlaví spoje (řádky Barva čísla a časů, Barva čáry linky).</p>
+  <p>Když je v sekci Výluka datum <b>Platí do</b> dřív než <b>Platí od</b>, objeví se pod poli červené upozornění s tlačítkem <b>Prohodit data</b>.</p>
   <p class="tip">Data zůstávají jen ve vašem prohlížeči a v souborech, které stáhnete. Nic se neodesílá na server.</p>
 </section>
 </main>
-<footer class="wrap">Návod odpovídá verzi 1.4.0 (9. 12. 2026). Snímky obrazovky jsou z aplikace s ukázkovými daty. Podrobný popis formátů a šablony je v souboru README v repozitáři aplikace.</footer>
+<footer class="wrap">Návod odpovídá verzi 1.5.0 (13. 12. 2026). Snímky obrazovky jsou z aplikace s ukázkovými daty. Podrobný popis formátů a šablony je v souboru README v repozitáři aplikace.</footer>
 </body>
 </html>

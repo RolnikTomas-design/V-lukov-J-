@@ -93,6 +93,17 @@ const res = []; const ok = (name, cond, info = '') => { res.push([cond ? 'OK ' :
   ok('smíšené pásmo: symbol autobusu u stanic s NAD', nb1 > nb0, `${nb0} → ${nb1}`);
   await page.selectOption('[data-btyp="0"]', 'vlak'); p = await P();
   ok('smíšené pásmo: zpět na vlak', !p.smery[0].pasma[0].smis);
+  // 1.5.0: barvy NAD – výchozí vše červené, barevné linky jen s volbou
+  const cary = () => page.evaluate(() => [...new Set((__vjr.buildPages().join('').match(/<line [^>]*stroke="(#[0-9a-f]{6})"/gi) || []).map(x => x.match(/stroke="(#[0-9a-f]{6})"/i)[1].toLowerCase()))]);
+  await page.evaluate(() => { const d = __vjr.P.smery[0]; d.sloupce.forEach((c, i) => c.spoje.forEach(s => { if (s && s.typ === 'bus') { s.cislo = '7001' + i; s.druh = ''; } })); });
+  const c0 = await cary();
+  ok('barvy NAD: ve výchozím stavu jen červená', c0.length && c0.every(c => c === '#e52121'), c0.join(' '));
+  await page.check('#fBarvyLinek'); const c1 = await cary();
+  ok('barvy NAD: volba „barevně rozlišit linky“', c1.length > 1, c1.join(' ')); await page.uncheck('#fBarvyLinek');
+  // 1.5.0: obráceně zadané datum výluky – upozornění a prohození
+  await page.fill('#fOd', '2027-03-20'); await page.fill('#fDo', '2027-03-14');
+  const dw = await page.isVisible('#fDatWarn'); await page.click('#fDatSwap'); p = await P();
+  ok('obrácené datum: upozornění a prohození', dw && p.meta.od === '2027-03-14' && p.meta.do === '2027-03-20' && !(await page.isVisible('#fDatWarn')));
   ok('bez chyb v konzoli', !errs.length, errs.join(' | '));
   await br.close();
   for (const r of res) console.log(r[0], r[1], r[2] ? '– ' + r[2] : '');

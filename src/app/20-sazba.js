@@ -34,7 +34,7 @@ function drawTokens(tokens, xRight, y, fs, col) {
   }
   return out;
 }
-function spColor(s) { if (!s) return INK; if (s.barva) return s.barva; return s.typ === 'bus' ? (BUS_COLORS[s.druh] || RED) : INK; }
+function spColor(s) { if (!s) return INK; if (s.barva) return s.barva; return s.typ === 'bus' ? (barvyLinek() && BUS_COLORS[s.druh] || RED) : INK; }
 function spTitle(s) { return s.typ === 'bus' ? s.cislo : [s.druh && s.druh !== 'Os' ? s.druh : '', s.cislo].filter(Boolean).join(' '); }
 
 function headerLines(s) {

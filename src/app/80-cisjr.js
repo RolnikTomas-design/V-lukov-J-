@@ -10,6 +10,10 @@ function loadJr() {
   return JR_P ||= fetch('vlaky-jr.json').then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => {
     j.byName = new Map();
     j.stanice.forEach((s, i) => { const k = norm(s[1]); if (!j.byName.has(k)) j.byName.set(k, []); j.byName.get(k).push(i); if (s[2]) { const k2 = norm(s[2]); if (!j.byName.has(k2)) j.byName.set(k2, [i]); } });
+    // období, pro které data platí (první a poslední den kalendářů vlaků)
+    let o0 = '9999', o1 = '';
+    for (const v of j.vlaky) { if (v.o < o0) o0 = v.o; const e = jrIsoAdd(v.o, v.n - 1); if (e > o1) o1 = e; }
+    j.rozsah = [o0, o1];
     return (JR = j);
   }).catch(() => { JR_P = null; return null; });
 }
@@ -231,6 +235,7 @@ $('#btnJr').onclick = async () => {
     $('#jrStanice').innerHTML = [...new Set(j.stanice.map(s => s[1]))].sort((x, y) => x.localeCompare(y, 'cs')).map(n => `<option value="${esc(n)}">`).join('');
   }
   if (!$('#jrDenDo').value && P.meta.do && P.meta.do !== $('#jrDen').value) $('#jrDenDo').value = P.meta.do;
+  $('#jrDenDo').min = $('#jrDen').value;
   $('#jrStatus').textContent = `Data CIS JŘ (Ministerstvo dopravy, JŘ vlaků Správy železnic), stažena ${JR.vytvoreno.slice(0, 10).split('-').reverse().map(Number).join('. ')}.` + (JR.vlaky.some(v => v.b0 != null) ? ' Ve výchozím stavu se hledá podle ročního JŘ (bez pozdějších změn); přepnout lze v poli „Stav jízdního řádu“.' : '');
 };
 $('#jrCancel').onclick = () => { $('#jrDlg').close(); };
@@ -250,15 +255,66 @@ $('#jrFind').onclick = () => {
   const od = jrMin($('#jrCasOd').value), doo = jrMin($('#jrCasDo').value);
   const cast = $('#jrCast').checked, pres = $('#jrPres').value.trim(), vod = $('#jrVOd').value.trim(), vdo = $('#jrVDo').value.trim();
   if ((vod && !vdo) || (!vod && vdo)) { $('#jrStatus').textContent = 'Úsek výluky: vyplňte obě stanice (od i do), nebo nechte obě prázdné.'; return; }
-  if (denDo && denDo < den) { $('#jrStatus').textContent = 'Datum do je dřív než datum od.'; return; }
+  if (denDo && denDo < den) { jrChyba(`Datum do (${jrDMY(denDo)}) je dřív než datum od (${jrDMY(den)}). <button class="small" data-jrfix="data">Prohodit data</button>`); return; }
   const dates = jrDates(den, denDo);
-  if (dates.length > 62) { $('#jrStatus').textContent = 'Rozpětí dnů může být nejvýše 62 dnů. U delší výluky zadejte typický týden nebo ji rozdělte.'; return; }
+  if (dates.length > 62) { jrChyba('Rozpětí dnů může být nejvýše 62 dnů. U delší výluky zadejte typický týden nebo ji rozdělte.'); return; }
+  const [r0, r1] = JR.rozsah || [];
+  if (r0 && (dates[0] < r0 || dates[dates.length - 1] > r1)) { jrChyba(`Jízdní řády vlaků v aplikaci platí od ${jrDMY(r0)} do ${jrDMY(r1)}. ${dates[0] > r1 || dates[dates.length - 1] < r0 ? 'Zadané datum' : 'Část zadaných dnů'} je mimo toto období${(dates[0] < r0 ? jrDays(dates[0], r0) : jrDays(r1, dates[dates.length - 1])) > 300 ? ' (není zadán špatný rok?)' : ''}. Zadejte dny v tomto období.`); return; }
   const stav = $('#jrStav').value, o = { dates, casOd: od, casDo: doo, cast, pres, odboc: $('#jrOdboc').checked, stav };
   JR_RES = { a, b, den, denDo: dates[dates.length - 1], dates, stav, pres, vyl: vod ? [vod, vdo] : null, tam: jrFind(a, b, o), zpet: $('#jrZpet').checked ? jrFind(b, a, o) : null };
   const n = JR_RES.tam.length + (JR_RES.zpet?.length || 0);
-  $('#jrStatus').textContent = n ? `Nalezeno ${n} vlaků (${stav === 'rocni' ? 'podle ročního JŘ' : 'podle aktuálního stavu'}). Zkontrolujte seznam, nepotřebné vlaky odškrtněte, u každého zvolte, jak se vloží, a klikněte na „Vložit do projektu“.` : 'V zadané dny a čas nejede v tomto úseku žádný vlak.';
+  const smer = n ? jrSmerProjektu(a, b, [vod, pres, vdo]) : null;
+  $('#jrStatus').innerHTML = n ? `Nalezeno ${n} vlaků (${stav === 'rocni' ? 'podle ročního JŘ' : 'podle aktuálního stavu'}). Zkontrolujte seznam, nepotřebné vlaky odškrtněte, u každého zvolte, jak se vloží, a klikněte na „Vložit do projektu“.`
+    + (!JR_RES.tam.length ? ` <b class="jrwarn">Ve směru ${esc(a)} → ${esc(b)} v zadané dny nejede žádný vlak, nalezené vlaky jedou opačně.</b> <button class="small" data-jrfix="smer">Prohodit Odkud a Kam</button>` : '')
+    + (smer ? ` <b class="jrwarn">Pozor: zadaný směr ${esc(a)} → ${esc(b)} je opačný než základní směr tabulek v projektu (${esc(smer)}). Tabulka TAM by vznikla obráceně.</b> <button class="small" data-jrfix="smer">Otočit směr</button>` : '')
+    : jrProcNic(a, b, o);
+  if (!n) JR_RES = null;
   jrRender();
 };
+/* Chybové hlášení v okně: zvýrazněné, starý seznam vlaků zmizí (aby nešel omylem vložit) */
+const jrDMY = iso => `${+iso.slice(8)}. ${+iso.slice(5, 7)}. ${iso.slice(0, 4)}`;
+function jrChyba(html) { JR_RES = null; jrRender(); $('#jrStatus').innerHTML = `<b class="jrwarn">${html}</b>`; }
+/* Proč se nenašel žádný vlak: jezdí vlaky mezi stanicemi vůbec? Jen opačně? Jen v jiné dny nebo čas? */
+function jrProcNic(a, b, o) {
+  const tam = jrPrimy(a, b, o.pres), zpet = jrPrimy(b, a, o.pres);
+  if (!tam && zpet) return `<b class="jrwarn">Ve směru ${esc(a)} → ${esc(b)} nejede žádný přímý vlak, vlaky jezdí jen opačně (${esc(b)} → ${esc(a)}).</b> <button class="small" data-jrfix="smer">Prohodit Odkud a Kam</button>`;
+  if (!tam) return `<b class="jrwarn">Mezi stanicemi ${esc(a)} a ${esc(b)} nejede žádný přímý vlak${o.pres ? ` přes ${esc(o.pres)}` : ''}.</b> Zkontrolujte stanice${o.pres ? ' a pole Přes' : ''}, případně zadejte kratší úsek na jedné trati.`;
+  const casy = o.casOd != null || o.casDo != null;
+  return `<b class="jrwarn">Mezi stanicemi vlaky jezdí, ale ne v zadané dny${casy ? ' a čas odjezdu' : ''}.</b> Zkontrolujte datum (${jrDMY(o.dates[0])}${o.dates.length > 1 ? ' – ' + jrDMY(o.dates[o.dates.length - 1]) : ''})${casy ? ', čas odjezdu od / do' : ''}${o.stav === 'aktualni' ? ' a zkuste stav „roční JŘ“ (v aktuálním stavu mohou být vlaky výlukou odřeknuté)' : ''}.`;
+}
+/* Počet vlaků, které (v kterýkoli den) jedou ze stanice a do stanice b, případně přes stanici pres */
+function jrPrimy(a, b, pres) {
+  const A = new Set(JR.byName.get(norm(a)) || []), B = new Set(JR.byName.get(norm(b)) || []), V = pres ? new Set(JR.byName.get(norm(pres)) || []) : null;
+  let n = 0;
+  for (const v of JR.vlaky) {
+    const ia = v.z.findIndex(z => A.has(z[0])); if (ia < 0) continue;
+    const ib = v.z.findIndex((z, i) => i > ia && B.has(z[0])); if (ib < 0) continue;
+    if (V && !v.z.some((z, i) => i > ia && i < ib && V.has(z[0]))) continue;
+    n++;
+  }
+  return n;
+}
+/* Je zadaný směr a → b opačný než základní směr projektu (první tabulka s vlastními zastávkami)? Vrátí popis základního směru, jinak null. */
+function jrSmerProjektu(a, b, mezi) {
+  const d = P.smery.find(s => !s.zrcadlo && s.sloupce.length && s.pasma.some(p => p.zastavky.length)); if (!d) return null;
+  const k = s => norm(s).replace(/ /g, ''), names = d.pasma.flatMap(p => p.zastavky.map(z => k(z.za || z.nazev)));
+  const idx = [a, ...mezi, b].filter(Boolean).map(s => names.indexOf(k(s))).filter(i => i >= 0);
+  if (idx.length < 2) return null;
+  let up = 0, down = 0; for (let i = 1; i < idx.length; i++) { if (idx[i] > idx[i - 1]) up++; else if (idx[i] < idx[i - 1]) down++; }
+  if (down <= up) return null;
+  const st = d.pasma.flatMap(p => p.zastavky);
+  return `${st[0].nazev} → ${st[st.length - 1].nazev}`;
+}
+/* Tlačítka v hlášení: prohodit data / otočit směr a hledat znovu */
+$('#jrStatus').addEventListener('click', e => {
+  const f = e.target.dataset?.jrfix; if (!f) return;
+  const sw = (x, y) => { const v = $(x).value; $(x).value = $(y).value; $(y).value = v; $(x).title = $(x).value; $(y).title = $(y).value; };
+  if (f === 'data') sw('#jrDen', '#jrDenDo');
+  if (f === 'smer') { sw('#jrOd', '#jrKam'); if ($('#jrVOd').value && $('#jrVDo').value) sw('#jrVOd', '#jrVDo'); }
+  $('#jrFind').click();
+});
+/* V kalendáři „Datum do“ nejdou vybrat dny před „Datum od“ */
+$('#jrDen').addEventListener('input', () => { $('#jrDenDo').min = $('#jrDen').value; });
 $('#jrList').addEventListener('change', e => {
   const k = e.target.dataset.jr, m = e.target.dataset.jrm;
   if (k) { const [smer, i] = k.split(':'); JR_RES[smer][+i].off = !e.target.checked; }

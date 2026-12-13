@@ -94,6 +94,8 @@ textarea{min-height:60px;resize:vertical}
 .note{font-size:13px;color:var(--muted);margin:6px 0 0}
 .msg{font-size:14px;padding:8px 12px;border-radius:6px;background:light-dark(#fff4ec,#2b1d14);border:1px solid var(--acc);margin-top:10px}
 .msg[hidden]{display:none}
+.datwarn,.jrwarn{color:var(--red);font-weight:600}.datwarn{margin:0;font-size:13px}.datwarn[hidden]{display:none}.datwarn button{margin-left:6px}
+input.chyba{outline:2px solid var(--red);outline-offset:-1px}
 .tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;align-items:center}
 .tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .scroll{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--field);scroll-padding-left:var(--l3,0px)}
@@ -174,11 +176,12 @@ table.ed input[type=color]{width:100%;height:26px;padding:0 2px}
       <div class="grid2">
         <div><label for="fOd">Platí od</label><input id="fOd" type="date"></div>
         <div><label for="fDo">Platí do</label><input id="fDo" type="date"></div>
+        <p id="fDatWarn" class="datwarn" style="grid-column:1/-1" hidden role="alert"></p>
         <div><label for="fCas">Čas výluky (nepovinné)</label><input id="fCas" type="text" placeholder="např. 8:05 – 16:55"></div>
         <div style="grid-column:1/-1"><label for="fTrasa">Místo / trasa výluky</label><input id="fTrasa" type="text"></div>
         <div style="grid-column:1/-1"><label for="fUvod">Text nad tabulkou</label><textarea id="fUvod"></textarea><p class="note" style="margin-top:2px">Ve vzoru má dva řádky; delší text tabulku posune níž. Nový řádek (Enter) = zalomení.</p></div>
               </div>
-      <p class="note"><label style="display:inline"><input id="fTrate" type="checkbox"> Uvádět u stanic přestupní tratě (číselník stanic KJŘ 2027)</label><br><label style="display:inline"><input id="fUkazka" type="checkbox"> Označit výstup jako ukázková data</label></p>
+      <p class="note"><label style="display:inline"><input id="fTrate" type="checkbox"> Uvádět u stanic přestupní tratě (číselník stanic KJŘ 2027)</label><br><label style="display:inline"><input id="fUkazka" type="checkbox"> Označit výstup jako ukázková data</label><br><label style="display:inline" title="Vypnuto: všechny spoje NAD (časy i svislé čáry) jsou červené. Zapnuto: každá linka NAD dostane vlastní barvu čáry (červená, modrá, oranžová, fialová…), autobusy druhu J modře, Z zeleně. Barvu jednotlivého spoje lze vždy změnit ručně v záhlaví spoje."><input id="fBarvyLinek" type="checkbox"> Barevně rozlišit linky NAD (jinak vše červeně)</label></p>
     </section>
 
     <section class="card">
