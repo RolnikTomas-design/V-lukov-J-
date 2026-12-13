@@ -8,6 +8,30 @@ uložené projekty nepřečtou, první (2.0.0). Každá verze je v historii GitH
 (značky `vX.Y.Z` z pracovního prostředí Claude nejdou nahrát, proto se návrat řídí číslem commitu).
 Denní aktualizace dat (JŘ vlaků, zastávky) se sem nepíšou, jsou v historii GitHubu.
 
+## 1.6.0 – 2026-12-13
+
+### Přidáno
+- Sekce Výluka: nepovinná pole **ROV** (rozkaz o výluce, 5 číslic) a **etapa** (písmeno s nepovinným číselným indexem, např. A1), uložená v projektu jako `meta.rov`, `meta.etapa`. Vyplněné ROV je předvolbou názvu souborů: PDF `VJR_35001_A1_15-2.pdf`, projekt `VJR_35001_A1_15-2.json`, šablona `sablona-VJR_35001_A1_15-2.csv/xlsx` (ROV, etapa, den-měsíc platnosti od). Chybný formát ROV / etapy se ohlásí pod poli. Bez ROV zůstávají dosavadní názvy.
+- Sekce Tabulka: pole **text za směrem** vedle „+ Směr ZPĚT“ (např. linky). Je to stejný údaj jako pole „linky“ v prvním řádku editoru (`smer.linky`); tiskne se netučně v závorce za popisem směru, prázdné se netiskne.
+
+### Opraveno
+- Hlavička spoje: zalomení symbolů počítá i mezery mezi symboly. Dřív řádek se 4–6 symboly (složitý kalendář, služby ve vlaku) mohl přetéct až o 6 pt do sousedního sloupce. V testovacích projektech bylo takových řádků 1012 (A4 + A3), teď 0; dotčené hlavičky mají o řádek víc.
+
+### Prověřeno, nezapracováno
+- Km poloha z CIS JŘ: data JŘ vlaků (CZPTTCISMessage) km polohu stanic neobsahují – u stanice je jen kód SR70, název, časy a úkony. Sloupec km zůstává ručně vyplňovaný (nebo z importu PDF).
+
+### Dotčené moduly
+- M4 Formulář (`30-formular.js`, `src/app.html`), M4 Editor (`40-editor.js`), M3 Soubory (`50-soubory.js`), M5 Sazba (`20-sazba.js` – `headerLines`), M5 Výstup PDF (`65-vystup-pdf.js`)
+
+### Testy (před = verze 1.5.0, po = 1.6.0)
+- Import 129 PDF: 129 ze 129 beze změny.
+- T-Výstup: 166 stran beze změny, 67 stran se liší jen zalomením přetékajících hlaviček spojů (22 dokumentů, např. ČD k178, k280, IDSOK). Kontrola: přetékajících řádků hlavičky 1012 → 0.
+- T-Editor: 30 z 30 (nově: ROV a název souboru, text za směrem).
+- T-CIS: 17 z 17, 20 z 20; výsledky dotazů shodné s 1.5.0.
+
+### Návrat
+- celá verze: vrátit kód na commit `a228974` (verze 1.5.0)
+
 ## 1.5.0 – 2026-12-13
 
 Podněty testera aplikace (barvy NAD, obráceně zadané datum, směr trasy).

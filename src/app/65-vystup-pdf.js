@@ -15,7 +15,7 @@ $('#btnPdf').onclick = async () => {
     const pdf = new jspdf.jsPDF({ unit: 'mm', format: f.toLowerCase(), orientation: 'portrait', compress: true });
     for (let i = 0; i < pages.length; i++) { if (i) pdf.addPage(f.toLowerCase(), 'portrait'); pdf.addImage(await svgToJpeg(pages[i], F.px), 'JPEG', 0, 0, F.w, F.h); }
     pdf.setProperties({ title: `Výlukový jízdní řád ${P.meta.trasa || ''}`, creator: 'Výlukové JŘ – prototyp SŽ' });
-    await saveFile(`vylukovy-jr-${slug(P.meta.trasa)}-${f}.pdf`, pdf.output('blob'), 'application/pdf');
+    await saveFile(rovName() ? `${rovName()}.pdf` : `vylukovy-jr-${slug(P.meta.trasa)}-${f}.pdf`, pdf.output('blob'), 'application/pdf');
   } catch (e) { msg('PDF se nepodařilo vytvořit: ' + e.message); }
   b.disabled = false; b.textContent = `Stáhnout PDF (${fmt()})`;
 };
