@@ -2,14 +2,13 @@
 
 Aplikace sloučí výlukové jízdní řády dopravců do jednoho tiskového PDF ve vizuálu Správy železnic. Běží v prohlížeči na adrese https://rolniktomas-design.github.io/V-lukov-J-/, nic se neinstaluje. Červená čísla na obrázcích odpovídají bodům pod nimi.
 
-## Co je nového ve verzi 1.6.0 (13. 12. 2026)
+## Co je nového ve verzi 1.7.0 (13. 12. 2026)
 
-- Sekce Výluka: nové nepovinné pole **ROV a etapa** (rozkaz o výluce, 5 číslic; etapa = písmeno, případně s číselným indexem, např. A1). Když je ROV vyplněné, stažené PDF i uložený projekt dostanou název **VJR_35001_A1_15-2** (ROV, etapa, den a měsíc platnosti od). Chybně zadané číslo nebo etapu aplikace ohlásí.
-- Sekce Tabulka: vedle tlačítka **+ Směr ZPĚT** je pole **text za směrem**, např. linky S5, R45. Vyplněný text se vytiskne netučně za popisem směru nad tabulkou, prázdné pole se netiskne. Je to stejný údaj jako pole „linky“ v prvním řádku editoru.
-- Hlavička vlaku: symboly se zalamují správně i u vlaků se složitým kalendářem a mnoha značkami (dřív mohl dlouhý řádek přetéct do sousedního sloupce).
+- Předvyplnění z JŘ vlaků vyplní i **sloupec km** u stanic vlaku. Km polohy pocházejí z traťových tabulek knižního JŘ 2027 (Správa železnic), v pásmu NAD zůstává km prázdné. Ve směru ZPĚT jsou km v obráceném pořadí, u trasy přes odbočku se km počítají dál od místa odbočení. Stanice, kterou tabulka tratě neuvádí (např. u rychlíkových tabulek jen hlavní stanice), zůstane bez km a doplníte ji ručně.
 
 Předchozí verze:
 
+- **1.6.0**: pole ROV a etapa (název souborů VJR_35001_A1_15-2), text za směrem v sekci Tabulka, opravené zalomení symbolů v hlavičce vlaku.
 - **1.5.0**: spoje NAD ve výchozím stavu červeně, upozornění na obrácené datum a opačný směr trasy, srozumitelná hlášení předvyplnění.
 - **1.4.0**: sbalené záhlaví spoje, odbočující vlaky v předvyplnění ve výchozím stavu vypnuté, širší pole stanic, kratší název smíšeného pásma.
 - **1.3.0**: import dvou tabulek vedle sebe (Trilex, PID) a linkových JŘ autobusů (IDZK), ruční rozdělení tabulky na vlak / NAD, poznámky k vlakům z CIS JŘ jako vysvětlivky, smíšené pásmo vlak + NAD.
@@ -67,7 +66,7 @@ Když podklad od dopravce nemáte, aplikace umí tabulku předvyplnit z celostá
 7. **Výluka v úseku od / do**: tabulka se sama rozdělí na pásma vlak – náhradní autobusová doprava – vlak.
 8. **Najít vlaky**: ukáže seznam. Zaškrtávátko „i vlaky, které na trasu přijíždějí nebo z ní odbočují“ přidá vlaky jiných tratí, které po trase jedou aspoň mezi dvěma zastávkami (v seznamu jsou označené). Ve výchozím stavu je vypnuté, zapněte ho, jen když takové vlaky opravdu chcete. Vlaky, které nechcete, odškrtněte.
 9. **Vložit jako**: u každého vlaku: **vlak, ve výluce NAD** (běžně), **NAD celá trasa** (autobus ve všech pásmech) nebo **jen vlak** (v pásmu NAD bez spoje).
-10. **Vložit do projektu**: vyplní tabulku včetně linky (R10, V4 …) a značek vlaku (1.2., vozík, kolo …) ve všech pásmech, při zaškrtnutí „Vyplnit i směr ZPĚT“ i opačný směr. Časy autobusů NAD pak doplníte ručně.
+10. **Vložit do projektu**: vyplní tabulku včetně km polohy stanic (z traťových tabulek knižního JŘ), linky (R10, V4 …) a značek vlaku (1.2., vozík, kolo …) ve všech pásmech, při zaškrtnutí „Vyplnit i směr ZPĚT“ i opačný směr. Časy autobusů NAD pak doplníte ručně.
 11. **Poznámky k vlakům z CIS JŘ** (zaškrtávátko vedle „Vyplnit i směr ZPĚT“, zapnuté): omezení a podmínky jízdy z jízdního řádu (např. „nástup a výstup pouze u prvního vozu“, „v úseku Kadaň – Poláky … autobusová linka 415“, „neplatí tarif PID“) se vloží jako značka 90, 91 … s textem ve vysvětlivkách, jen v úseku, kde platí. Poznámka s vlastním kalendářem se vloží, jen když platí v zadané dny. Počet poznámek je u vlaku v seznamu, text se ukáže po najetí myší.
 
 Když aplikace žádný vlak nenajde, napíše proč: obrácená data, datum mimo období dat (jízdní řády vlaků platí vždy pro jeden jízdní řád, např. od 13. 12. 2026), vlaky jen v opačném směru, nebo vlaky v jiné dny či čas. U obrácených dat a směru nabídne tlačítko, které údaje prohodí a hledá znovu. Je-li zadaný směr opačný než tabulky, které už v projektu jsou, upozorní a nabídne **Otočit směr**.
@@ -159,4 +158,4 @@ Když je v sekci Výluka datum **Platí do** dřív než **Platí od**, objeví 
 Vyplníte-li v sekci **Výluka** pole **ROV a etapa** (např. 35001 a A1), stažené PDF i uložený projekt se pojmenují **VJR_35001_A1_15-2** (VJR = výlukový jízdní řád, číslo ROV, etapa, den a měsíc platnosti od). Bez ROV zůstávají dosavadní názvy souborů.
 > Data zůstávají jen ve vašem prohlížeči a v souborech, které stáhnete. Nic se neodesílá na server.
 
-_Návod odpovídá verzi 1.6.0 (13. 12. 2026). Snímky obrazovky jsou z aplikace s ukázkovými daty. Podrobný popis formátů a šablony je v [README](README.md)._
+_Návod odpovídá verzi 1.7.0 (13. 12. 2026). Snímky obrazovky jsou z aplikace s ukázkovými daty. Podrobný popis formátů a šablony je v [README](README.md)._

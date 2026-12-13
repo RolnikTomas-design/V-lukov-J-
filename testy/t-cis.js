@@ -100,6 +100,18 @@ const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.spl
     ok('poznámky CIS lze vypnout', pz.bez);
     if (pz.kal) ok('poznámka s kalendářem jen v dny platnosti', pz.kalOn && pz.kalOff, pz.kal);
   }
+  // 1.7.0: km poloha z traťových tabulek KJŘ (km-trati.json)
+  const km = await page.evaluate(() => {
+    const s = (k, v) => { document.querySelector(k).value = v; };
+    s('#jrOd', 'Pardubice hl.n.'); s('#jrKam', 'Hradec Králové hl.n.'); s('#jrPres', ''); s('#jrDen', '2027-01-12'); s('#jrDenDo', ''); s('#jrVOd', ''); s('#jrVDo', ''); s('#jrCasOd', ''); s('#jrCasDo', ''); document.querySelector('#jrZpet').checked = true;
+    document.querySelector('#jrFind').click(); if (!window.__jrRes()) return null;
+    const P0 = JSON.stringify(__vjr.P), n0 = __vjr.P.smery.filter(x => x.sloupce.length).length; document.querySelector('#jrGo').click();
+    const d = __vjr.P.smery.slice(n0 ? -2 : 0).map(x => x.pasma.flatMap(b => b.zastavky.map(z => z.km)));
+    Object.assign(__vjr.P, JSON.parse(P0)); return d;
+  });
+  out.push(`km Pardubice–HK: ${JSON.stringify(km)}`);
+  const mono = (a, up) => a.every((x, i) => !i || (up ? +x >= +a[i - 1] : +x <= +a[i - 1]));
+  ok('km poloha z traťových tabulek: TAM vzestupně, ZPĚT sestupně', km && km[0].every(x => x !== '') && mono(km[0], true) && mono(km[1], false) && km[0][km[0].length - 1] === km[1][0], JSON.stringify(km));
   // 1.5.0: srozumitelná hlášení místo „nejede žádný vlak“
   const e1 = await find({ ...base, '#jrDen': '2027-01-20', '#jrDenDo': '2027-01-12' });
   ok('obrácené datum: hlášení s tlačítkem Prohodit data', /dřív než datum od/.test(e1.err || '') && /Prohodit data/.test(e1.err), e1.err);
