@@ -181,6 +181,8 @@ table.ed input[type=color]{width:100%;height:26px;padding:0 2px}
         <div><label for="fDo">Platí do</label><input id="fDo" type="date"></div>
         <p id="fDatWarn" class="datwarn" style="grid-column:1/-1" hidden role="alert"></p>
         <div><label for="fCas">Čas výluky (nepovinné)</label><input id="fCas" type="text" placeholder="např. 8:05 – 16:55"></div>
+        <div><label for="fRov">ROV a etapa (nepovinné)</label><div style="display:flex;gap:6px"><input id="fRov" type="text" inputmode="numeric" maxlength="5" placeholder="ROV, např. 35001" title="Číslo rozkazu o výluce (5 číslic). Vyplněné ROV slouží jako předvolba názvu souborů: VJR_35001_A1_15-2 (ROV, etapa, den a měsíc platnosti od)."><input id="fEtapa" type="text" maxlength="4" placeholder="etapa, např. A1" title="Etapa výluky: písmeno, případně s číselným indexem (A, B1, C12)" style="width:110px;flex:none"></div></div>
+        <p id="fRovWarn" class="datwarn" style="grid-column:1/-1" hidden role="alert"></p>
         <div style="grid-column:1/-1"><label for="fTrasa">Místo / trasa výluky</label><input id="fTrasa" type="text"></div>
         <div style="grid-column:1/-1"><label for="fUvod">Text nad tabulkou</label><textarea id="fUvod"></textarea><p class="note" style="margin-top:2px">Ve vzoru má dva řádky; delší text tabulku posune níž. Nový řádek (Enter) = zalomení.</p></div>
               </div>
@@ -203,6 +205,7 @@ table.ed input[type=color]{width:100%;height:26px;padding:0 2px}
         <button id="btnAddBand" class="small">+ Pásmo</button>
         <button id="btnSort" class="small">Seřadit spoje podle času</button>
         <button id="btnAddBack" class="small">+ Směr ZPĚT</button>
+        <input id="fDirText" type="text" aria-label="Text za směrem" placeholder="text za směrem, např. linky (nepovinné)" title="Nepovinný text, který se vytiskne za směrem v nadpisu tabulky (netučně v závorce), např. linky S5, R45. Prázdné = nic se netiskne. Platí pro zobrazený směr." style="width:260px;display:inline-block;padding:4px 8px;font-size:13px">
         <button id="btnAddDir" class="small">+ Prázdný směr</button>
         <button id="btnDelDir" class="small danger">Smazat směr</button>
       </div>
@@ -707,9 +710,10 @@ function headerLines(s) {
   const tok = String(s.znacky || '').split(/\s+/).filter(Boolean);
   const line2 = s.typ === 'bus' ? [s.druh, ...tok].filter(Boolean) : tok;
   const max = L.colW - 4;
-  const lines = [[]]; let w = 0;
+  const lines = [[]];
   if (String(s.linka || '').trim()) { lines.unshift([String(s.linka).trim()]); }
-  for (const k of line2) { const kw = tokensWidth([k], L.fs * HS); if (w + kw > max && lines[lines.length - 1].length) { lines.push([]); w = 0; } lines[lines.length - 1].push(k); w += kw; }
+  // šířka řádku včetně mezer mezi symboly (dřív se mezery nepočítaly a dlouhý řádek přetékal do sousedního sloupce)
+  for (const k of line2) { const cur = lines[lines.length - 1]; if (cur.length && tokensWidth([...cur, k], L.fs * HS) > max) lines.push([]); lines[lines.length - 1].push(k); }
   return lines.filter(l => l.length);
 }
 
@@ -1078,11 +1082,11 @@ function renderPreview() {
 /* ============ Formulář výluky a dopravci ============ */
 function renderMeta() {
   $('#fOd').value = P.meta.od || ''; $('#fDo').value = P.meta.do || '';
-  $('#fTrasa').value = P.meta.trasa || ''; $('#fCas').value = P.meta.cas || ''; $('#fUvod').value = P.meta.uvod ?? UVOD;
+  $('#fTrasa').value = P.meta.trasa || ''; $('#fCas').value = P.meta.cas || ''; $('#fRov').value = P.meta.rov || ''; $('#fEtapa').value = P.meta.etapa || ''; $('#fUvod').value = P.meta.uvod ?? UVOD;
   $('#fUkazka').checked = !!P.meta.ukazka;
   $('#fTrate').checked = P.meta.trateUStanic !== false;
   $('#fBarvyLinek').checked = !!P.meta.barvyLinek;
-  checkDates();
+  checkDates(); checkRov();
 }
 const dmy = iso => `${+iso.slice(8)}. ${+iso.slice(5, 7)}. ${iso.slice(0, 4)}`;
 /* Obráceně zadané datum výluky (od je později než do): upozornit a nabídnout prohození */
@@ -1092,6 +1096,20 @@ function checkDates() {
   const w = $('#fDatWarn'); w.hidden = !bad;
   if (bad) w.innerHTML = `Datum „Platí do“ (${dmy(doo)}) je dřív než „Platí od“ (${dmy(od)}). Výluka by se vytiskla s obráceným obdobím a předvyplnění z JŘ vlaků nenajde vlaky. <button class="small" id="fDatSwap">Prohodit data</button>`;
 }
+/* ROV = rozkaz o výluce (5 číslic), etapa = písmeno s nepovinným číselným indexem (A, A1, B12) */
+function checkRov() {
+  const rov = String(P.meta.rov || '').trim(), et = String(P.meta.etapa || '').trim();
+  const badR = !!rov && !/^\d{5}$/.test(rov), badE = !!et && !/^[A-Za-z]\d*$/.test(et);
+  $('#fRov').classList.toggle('chyba', badR); $('#fEtapa').classList.toggle('chyba', badE);
+  const w = $('#fRovWarn'), t = [badR && 'Číslo ROV má mít 5 číslic (např. 35001).', badE && 'Etapa se značí písmenem, případně s číselným indexem (např. A, A1, B12).'].filter(Boolean);
+  w.hidden = !t.length; w.textContent = t.join(' ');
+}
+/* Předvolba názvu souboru z ROV: VJR_35001_A1_15-2 (ROV, etapa, den-měsíc platnosti od); bez ROV null */
+function rovName() {
+  const rov = String(P.meta.rov || '').replace(/[^0-9A-Za-z]/g, ''); if (!rov) return null;
+  const et = String(P.meta.etapa || '').replace(/[^0-9A-Za-z]/g, '').toUpperCase(), od = P.meta.od || '';
+  return ['VJR', rov, et, /^\d{4}-\d\d-\d\d$/.test(od) ? `${+od.slice(8)}-${+od.slice(5, 7)}` : ''].filter(Boolean).join('_');
+}
 $('#fDatWarn').addEventListener('click', e => {
   if (e.target.id !== 'fDatSwap') return;
   [P.meta.od, P.meta.do] = [P.meta.do, P.meta.od]; $('#fOd').value = P.meta.od; $('#fDo').value = P.meta.do;
@@ -1099,7 +1117,7 @@ $('#fDatWarn').addEventListener('click', e => {
   if ($('#jrDen').value === P.meta.do && $('#jrDenDo').value === P.meta.od) { $('#jrDen').value = P.meta.od; $('#jrDenDo').value = P.meta.do; }
   checkDates(); renderPreview();
 });
-[['#fOd', 'od'], ['#fDo', 'do'], ['#fCas', 'cas'], ['#fTrasa', 'trasa'], ['#fUvod', 'uvod']].forEach(([s, k]) => $(s).addEventListener('input', e => { P.meta[k] = e.target.value; if (k === 'od' || k === 'do') checkDates(); renderPreview(); }));
+[['#fOd', 'od'], ['#fDo', 'do'], ['#fCas', 'cas'], ['#fRov', 'rov'], ['#fEtapa', 'etapa'], ['#fTrasa', 'trasa'], ['#fUvod', 'uvod']].forEach(([s, k]) => $(s).addEventListener('input', e => { P.meta[k] = e.target.value; if (k === 'od' || k === 'do') checkDates(); if (k === 'rov' || k === 'etapa') checkRov(); renderPreview(); }));
 $('#fUkazka').addEventListener('change', e => { P.meta.ukazka = e.target.checked; renderPreview(); });
 $('#fTrate').addEventListener('change', e => { P.meta.trateUStanic = e.target.checked; renderPreview(); });
 $('#fBarvyLinek').addEventListener('change', e => { P.meta.barvyLinek = e.target.checked; renderPreview(); renderEditor(); });
@@ -1159,8 +1177,10 @@ function renderNote() {
   const own = !!d.vlastniPozn;
   $('#fPozn').value = own ? (d.poznamka || '') : (P.meta.poznamka || '');
   $('#fPoznVlastni').checked = own;
+  $('#fDirText').value = d.linky || '';
   $('#poznInfo').textContent = P.smery.length < 2 ? 'Text se tiskne pod tabulkou. Přidáte-li další směr, poznámka se k němu zkopíruje.' : own ? 'Vlastní poznámka jen pro tento směr.' : 'Společná poznámka – stejný text se tiskne pod tabulkami všech směrů, které nemají vlastní.';
 }
+$('#fDirText').addEventListener('input', e => { const d = dir(); if (!d) return; d.linky = e.target.value; const f = $('[data-dirlinky]'); if (f) f.value = d.linky; renderPreview(); });
 $('#fPozn').addEventListener('input', e => { const d = dir(); if (d.vlastniPozn) d.poznamka = e.target.value; else P.meta.poznamka = e.target.value; renderPreview(); });
 $('#fPoznVlastni').addEventListener('change', e => { const d = dir(); if (e.target.checked) { d.vlastniPozn = true; d.poznamka = P.meta.poznamka || ''; } else { d.vlastniPozn = false; } renderNote(); renderPreview(); });
 $('#dirTabs').addEventListener('click', e => { const i = e.target.dataset.dir; if (i == null) return; cur = +i; renderTabs(); renderEditor(); });
@@ -1235,7 +1255,7 @@ $('#ed').addEventListener('input', e => {
   const t = e.target, d = dir();
   if (t.dataset.dirname != null) { d.nazev = t.value; renderTabs(); }
   else if (t.dataset.dirtrat != null) { d.trat = t.value; }
-  else if (t.dataset.dirlinky != null) { d.linky = t.value; }
+  else if (t.dataset.dirlinky != null) { d.linky = t.value; $('#fDirText').value = t.value; }
   else if (t.dataset.btrat) { d.pasma[+t.dataset.btrat].trat = t.value; return; }
   else if (t.dataset.chain) { const [j, f] = t.dataset.chain.split(':'); d.sloupce[+j][f] = t.value; }
   else if (t.dataset.sp) {
@@ -1320,7 +1340,7 @@ async function saveFile(filename, data, mime) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); return true;
 }
 const slug = s => norm(s).replace(/ /g, '-') || 'vyluka';
-$('#btnSave').onclick = () => { P.meta.verzeAplikace = VERZE; saveFile(`vyluka-${slug(P.meta.trasa)}.json`, JSON.stringify(P, null, 1), 'application/json'); };
+$('#btnSave').onclick = () => { P.meta.verzeAplikace = VERZE; saveFile(rovName() ? `${rovName()}.json` : `vyluka-${slug(P.meta.trasa)}.json`, JSON.stringify(P, null, 1), 'application/json'); };
 $('#btnTpl').onclick = () => {
   const d = dir();
   const tpl = { ...d, sloupce: [{ id: 'x', ze: '', do: '', spoje: d.pasma.map(b => ({ typ: b.typ, druh: '', cislo: '', dopravce: '', znacky: b.typ === 'bus' ? 'bus' : '', barva: '', casy: {} })) }] };
@@ -1331,8 +1351,8 @@ $('#btnTpl').onclick = () => {
     const help = [['Jak vyplnit šablonu výlukového JŘ'], ['Každý sloupec vpravo od „zastavka“ je jeden spoj (vlak nebo autobus NAD). Přidávejte sloupce doprava.'], ['Řádky začínající # jsou vlastnosti spoje: #dopravce (zkratka), #typ (vlak/bus), #druh (vlak: Os, Sp, R, …; autobus: označení spoje podle dopravce, např. P, J, Z), #cislo, #znacky (1.2. vozik kolo bus bistro R D), #tabule (ano = spoj se vypisuje na informační tabuli), #barva (#RRGGBB).'], ['Nahoře: #smer = nadpis tabulky (odkud - kam), #trat = číslo tratě v nadpisu; dole #poznamka = vlastní poznámka pod tabulkou tohoto směru.'], ['Časy pište 8:05; na znamení x8:47; projíždí |.'], ['Vlastní značka dnů provozu: do #znacky napište např. 90 a pod tabulku přidejte řádek #vysvetlivka; 90; jede dne 3. 12. 2026 (značka do sloupce spoj 1, vysvětlení do spoj 2).'], ['Hvězdička před názvem zastávky = tučně (hlavní stanice), vykřičník = zastávka NAD (červeně) i v pásmu vlaku.'], ['Druhý směr dejte na další list.']];
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(help), 'Návod');
     const buf = XLSX.write(wb, { type: 'array', bookType: 'xlsx' });
-    saveFile(`sablona-vyluky-${slug(P.meta.trasa)}.xlsx`, new Blob([buf]), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-  } else saveFile(`sablona-vyluky-${slug(P.meta.trasa)}.csv`, rowsToCSV(rows), 'text/csv');
+    saveFile(`sablona-${rovName() || `vyluky-${slug(P.meta.trasa)}`}.xlsx`, new Blob([buf]), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  } else saveFile(`sablona-${rovName() || `vyluky-${slug(P.meta.trasa)}`}.csv`, rowsToCSV(rows), 'text/csv');
 };
 $('#fileIn').addEventListener('change', async e => {
   const files = [...e.target.files]; e.target.value = '';
@@ -2006,7 +2026,7 @@ $('#btnPdf').onclick = async () => {
     const pdf = new jspdf.jsPDF({ unit: 'mm', format: f.toLowerCase(), orientation: 'portrait', compress: true });
     for (let i = 0; i < pages.length; i++) { if (i) pdf.addPage(f.toLowerCase(), 'portrait'); pdf.addImage(await svgToJpeg(pages[i], F.px), 'JPEG', 0, 0, F.w, F.h); }
     pdf.setProperties({ title: `Výlukový jízdní řád ${P.meta.trasa || ''}`, creator: 'Výlukové JŘ – prototyp SŽ' });
-    await saveFile(`vylukovy-jr-${slug(P.meta.trasa)}-${f}.pdf`, pdf.output('blob'), 'application/pdf');
+    await saveFile(rovName() ? `${rovName()}.pdf` : `vylukovy-jr-${slug(P.meta.trasa)}-${f}.pdf`, pdf.output('blob'), 'application/pdf');
   } catch (e) { msg('PDF se nepodařilo vytvořit: ' + e.message); }
   b.disabled = false; b.textContent = `Stáhnout PDF (${fmt()})`;
 };
@@ -2469,7 +2489,7 @@ $('#jrGo').onclick = () => {
 for (const id of ['#jrOd', '#jrKam', '#jrPres', '#jrVOd', '#jrVDo']) $(id).addEventListener('input', e => { e.target.title = e.target.value; });
 /* ============ Vzhled aplikace a verze ============
    Verze aplikace: zvyšuje se s každou změnou podle CHANGELOG.md (oprava 1.1.x, nová funkce 1.x.0). */
-const VERZE = '1.5.0';
+const VERZE = '1.6.0';
 $('#appVer').textContent = 'verze ' + VERZE;
 /* Tmavý režim: Automaticky (podle systému) / Světlý / Tmavý; volba se pamatuje v prohlížeči.
    Náhled stránky a PDF zůstávají vždy bílé (tisk). */

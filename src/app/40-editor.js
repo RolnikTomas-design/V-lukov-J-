@@ -11,8 +11,10 @@ function renderNote() {
   const own = !!d.vlastniPozn;
   $('#fPozn').value = own ? (d.poznamka || '') : (P.meta.poznamka || '');
   $('#fPoznVlastni').checked = own;
+  $('#fDirText').value = d.linky || '';
   $('#poznInfo').textContent = P.smery.length < 2 ? 'Text se tiskne pod tabulkou. Přidáte-li další směr, poznámka se k němu zkopíruje.' : own ? 'Vlastní poznámka jen pro tento směr.' : 'Společná poznámka – stejný text se tiskne pod tabulkami všech směrů, které nemají vlastní.';
 }
+$('#fDirText').addEventListener('input', e => { const d = dir(); if (!d) return; d.linky = e.target.value; const f = $('[data-dirlinky]'); if (f) f.value = d.linky; renderPreview(); });
 $('#fPozn').addEventListener('input', e => { const d = dir(); if (d.vlastniPozn) d.poznamka = e.target.value; else P.meta.poznamka = e.target.value; renderPreview(); });
 $('#fPoznVlastni').addEventListener('change', e => { const d = dir(); if (e.target.checked) { d.vlastniPozn = true; d.poznamka = P.meta.poznamka || ''; } else { d.vlastniPozn = false; } renderNote(); renderPreview(); });
 $('#dirTabs').addEventListener('click', e => { const i = e.target.dataset.dir; if (i == null) return; cur = +i; renderTabs(); renderEditor(); });
@@ -87,7 +89,7 @@ $('#ed').addEventListener('input', e => {
   const t = e.target, d = dir();
   if (t.dataset.dirname != null) { d.nazev = t.value; renderTabs(); }
   else if (t.dataset.dirtrat != null) { d.trat = t.value; }
-  else if (t.dataset.dirlinky != null) { d.linky = t.value; }
+  else if (t.dataset.dirlinky != null) { d.linky = t.value; $('#fDirText').value = t.value; }
   else if (t.dataset.btrat) { d.pasma[+t.dataset.btrat].trat = t.value; return; }
   else if (t.dataset.chain) { const [j, f] = t.dataset.chain.split(':'); d.sloupce[+j][f] = t.value; }
   else if (t.dataset.sp) {

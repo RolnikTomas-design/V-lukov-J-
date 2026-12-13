@@ -41,9 +41,10 @@ function headerLines(s) {
   const tok = String(s.znacky || '').split(/\s+/).filter(Boolean);
   const line2 = s.typ === 'bus' ? [s.druh, ...tok].filter(Boolean) : tok;
   const max = L.colW - 4;
-  const lines = [[]]; let w = 0;
+  const lines = [[]];
   if (String(s.linka || '').trim()) { lines.unshift([String(s.linka).trim()]); }
-  for (const k of line2) { const kw = tokensWidth([k], L.fs * HS); if (w + kw > max && lines[lines.length - 1].length) { lines.push([]); w = 0; } lines[lines.length - 1].push(k); w += kw; }
+  // šířka řádku včetně mezer mezi symboly (dřív se mezery nepočítaly a dlouhý řádek přetékal do sousedního sloupce)
+  for (const k of line2) { const cur = lines[lines.length - 1]; if (cur.length && tokensWidth([...cur, k], L.fs * HS) > max) lines.push([]); lines[lines.length - 1].push(k); }
   return lines.filter(l => l.length);
 }
 

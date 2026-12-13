@@ -1,11 +1,11 @@
 /* ============ Formulář výluky a dopravci ============ */
 function renderMeta() {
   $('#fOd').value = P.meta.od || ''; $('#fDo').value = P.meta.do || '';
-  $('#fTrasa').value = P.meta.trasa || ''; $('#fCas').value = P.meta.cas || ''; $('#fUvod').value = P.meta.uvod ?? UVOD;
+  $('#fTrasa').value = P.meta.trasa || ''; $('#fCas').value = P.meta.cas || ''; $('#fRov').value = P.meta.rov || ''; $('#fEtapa').value = P.meta.etapa || ''; $('#fUvod').value = P.meta.uvod ?? UVOD;
   $('#fUkazka').checked = !!P.meta.ukazka;
   $('#fTrate').checked = P.meta.trateUStanic !== false;
   $('#fBarvyLinek').checked = !!P.meta.barvyLinek;
-  checkDates();
+  checkDates(); checkRov();
 }
 const dmy = iso => `${+iso.slice(8)}. ${+iso.slice(5, 7)}. ${iso.slice(0, 4)}`;
 /* Obráceně zadané datum výluky (od je později než do): upozornit a nabídnout prohození */
@@ -15,6 +15,20 @@ function checkDates() {
   const w = $('#fDatWarn'); w.hidden = !bad;
   if (bad) w.innerHTML = `Datum „Platí do“ (${dmy(doo)}) je dřív než „Platí od“ (${dmy(od)}). Výluka by se vytiskla s obráceným obdobím a předvyplnění z JŘ vlaků nenajde vlaky. <button class="small" id="fDatSwap">Prohodit data</button>`;
 }
+/* ROV = rozkaz o výluce (5 číslic), etapa = písmeno s nepovinným číselným indexem (A, A1, B12) */
+function checkRov() {
+  const rov = String(P.meta.rov || '').trim(), et = String(P.meta.etapa || '').trim();
+  const badR = !!rov && !/^\d{5}$/.test(rov), badE = !!et && !/^[A-Za-z]\d*$/.test(et);
+  $('#fRov').classList.toggle('chyba', badR); $('#fEtapa').classList.toggle('chyba', badE);
+  const w = $('#fRovWarn'), t = [badR && 'Číslo ROV má mít 5 číslic (např. 35001).', badE && 'Etapa se značí písmenem, případně s číselným indexem (např. A, A1, B12).'].filter(Boolean);
+  w.hidden = !t.length; w.textContent = t.join(' ');
+}
+/* Předvolba názvu souboru z ROV: VJR_35001_A1_15-2 (ROV, etapa, den-měsíc platnosti od); bez ROV null */
+function rovName() {
+  const rov = String(P.meta.rov || '').replace(/[^0-9A-Za-z]/g, ''); if (!rov) return null;
+  const et = String(P.meta.etapa || '').replace(/[^0-9A-Za-z]/g, '').toUpperCase(), od = P.meta.od || '';
+  return ['VJR', rov, et, /^\d{4}-\d\d-\d\d$/.test(od) ? `${+od.slice(8)}-${+od.slice(5, 7)}` : ''].filter(Boolean).join('_');
+}
 $('#fDatWarn').addEventListener('click', e => {
   if (e.target.id !== 'fDatSwap') return;
   [P.meta.od, P.meta.do] = [P.meta.do, P.meta.od]; $('#fOd').value = P.meta.od; $('#fDo').value = P.meta.do;
@@ -22,7 +36,7 @@ $('#fDatWarn').addEventListener('click', e => {
   if ($('#jrDen').value === P.meta.do && $('#jrDenDo').value === P.meta.od) { $('#jrDen').value = P.meta.od; $('#jrDenDo').value = P.meta.do; }
   checkDates(); renderPreview();
 });
-[['#fOd', 'od'], ['#fDo', 'do'], ['#fCas', 'cas'], ['#fTrasa', 'trasa'], ['#fUvod', 'uvod']].forEach(([s, k]) => $(s).addEventListener('input', e => { P.meta[k] = e.target.value; if (k === 'od' || k === 'do') checkDates(); renderPreview(); }));
+[['#fOd', 'od'], ['#fDo', 'do'], ['#fCas', 'cas'], ['#fRov', 'rov'], ['#fEtapa', 'etapa'], ['#fTrasa', 'trasa'], ['#fUvod', 'uvod']].forEach(([s, k]) => $(s).addEventListener('input', e => { P.meta[k] = e.target.value; if (k === 'od' || k === 'do') checkDates(); if (k === 'rov' || k === 'etapa') checkRov(); renderPreview(); }));
 $('#fUkazka').addEventListener('change', e => { P.meta.ukazka = e.target.checked; renderPreview(); });
 $('#fTrate').addEventListener('change', e => { P.meta.trateUStanic = e.target.checked; renderPreview(); });
 $('#fBarvyLinek').addEventListener('change', e => { P.meta.barvyLinek = e.target.checked; renderPreview(); renderEditor(); });

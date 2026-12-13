@@ -104,6 +104,16 @@ const res = []; const ok = (name, cond, info = '') => { res.push([cond ? 'OK ' :
   await page.fill('#fOd', '2027-03-20'); await page.fill('#fDo', '2027-03-14');
   const dw = await page.isVisible('#fDatWarn'); await page.click('#fDatSwap'); p = await P();
   ok('obrácené datum: upozornění a prohození', dw && p.meta.od === '2027-03-14' && p.meta.do === '2027-03-20' && !(await page.isVisible('#fDatWarn')));
+  // 1.6.0: ROV a etapa – kontrola a název souboru
+  await page.fill('#fRov', '3500'); const rw = await page.isVisible('#fRovWarn');
+  await page.fill('#fRov', '35001'); await page.fill('#fEtapa', 'A1'); await page.fill('#fOd', '2027-02-15');
+  const [dlr] = await Promise.all([page.waitForEvent('download'), page.click('#btnSave')]);
+  ok('ROV: upozornění na 4 číslice, název souboru VJR_35001_A1_15-2', rw && !(await page.isVisible('#fRovWarn')) && dlr.suggestedFilename() === 'VJR_35001_A1_15-2.json', dlr.suggestedFilename());
+  await page.fill('#fRov', ''); await page.fill('#fEtapa', '');
+  // 1.6.0: text za směrem z panelu Tabulka
+  await page.fill('#fDirText', 'S5, R45'); p = await P();
+  ok('text za směrem (linky) z panelu Tabulka', p.smery[0].linky === 'S5, R45' && (await page.inputValue('[data-dirlinky]')) === 'S5, R45');
+  await page.fill('#fDirText', '');
   ok('bez chyb v konzoli', !errs.length, errs.join(' | '));
   await br.close();
   for (const r of res) console.log(r[0], r[1], r[2] ? '– ' + r[2] : '');

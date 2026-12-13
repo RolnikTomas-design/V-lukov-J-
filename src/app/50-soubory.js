@@ -10,7 +10,7 @@ async function saveFile(filename, data, mime) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); return true;
 }
 const slug = s => norm(s).replace(/ /g, '-') || 'vyluka';
-$('#btnSave').onclick = () => { P.meta.verzeAplikace = VERZE; saveFile(`vyluka-${slug(P.meta.trasa)}.json`, JSON.stringify(P, null, 1), 'application/json'); };
+$('#btnSave').onclick = () => { P.meta.verzeAplikace = VERZE; saveFile(rovName() ? `${rovName()}.json` : `vyluka-${slug(P.meta.trasa)}.json`, JSON.stringify(P, null, 1), 'application/json'); };
 $('#btnTpl').onclick = () => {
   const d = dir();
   const tpl = { ...d, sloupce: [{ id: 'x', ze: '', do: '', spoje: d.pasma.map(b => ({ typ: b.typ, druh: '', cislo: '', dopravce: '', znacky: b.typ === 'bus' ? 'bus' : '', barva: '', casy: {} })) }] };
@@ -21,8 +21,8 @@ $('#btnTpl').onclick = () => {
     const help = [['Jak vyplnit šablonu výlukového JŘ'], ['Každý sloupec vpravo od „zastavka“ je jeden spoj (vlak nebo autobus NAD). Přidávejte sloupce doprava.'], ['Řádky začínající # jsou vlastnosti spoje: #dopravce (zkratka), #typ (vlak/bus), #druh (vlak: Os, Sp, R, …; autobus: označení spoje podle dopravce, např. P, J, Z), #cislo, #znacky (1.2. vozik kolo bus bistro R D), #tabule (ano = spoj se vypisuje na informační tabuli), #barva (#RRGGBB).'], ['Nahoře: #smer = nadpis tabulky (odkud - kam), #trat = číslo tratě v nadpisu; dole #poznamka = vlastní poznámka pod tabulkou tohoto směru.'], ['Časy pište 8:05; na znamení x8:47; projíždí |.'], ['Vlastní značka dnů provozu: do #znacky napište např. 90 a pod tabulku přidejte řádek #vysvetlivka; 90; jede dne 3. 12. 2026 (značka do sloupce spoj 1, vysvětlení do spoj 2).'], ['Hvězdička před názvem zastávky = tučně (hlavní stanice), vykřičník = zastávka NAD (červeně) i v pásmu vlaku.'], ['Druhý směr dejte na další list.']];
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(help), 'Návod');
     const buf = XLSX.write(wb, { type: 'array', bookType: 'xlsx' });
-    saveFile(`sablona-vyluky-${slug(P.meta.trasa)}.xlsx`, new Blob([buf]), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-  } else saveFile(`sablona-vyluky-${slug(P.meta.trasa)}.csv`, rowsToCSV(rows), 'text/csv');
+    saveFile(`sablona-${rovName() || `vyluky-${slug(P.meta.trasa)}`}.xlsx`, new Blob([buf]), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  } else saveFile(`sablona-${rovName() || `vyluky-${slug(P.meta.trasa)}`}.csv`, rowsToCSV(rows), 'text/csv');
 };
 $('#fileIn').addEventListener('change', async e => {
   const files = [...e.target.files]; e.target.value = '';

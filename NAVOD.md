@@ -2,15 +2,15 @@
 
 Aplikace sloučí výlukové jízdní řády dopravců do jednoho tiskového PDF ve vizuálu Správy železnic. Běží v prohlížeči na adrese https://rolniktomas-design.github.io/V-lukov-J-/, nic se neinstaluje. Červená čísla na obrázcích odpovídají bodům pod nimi.
 
-## Co je nového ve verzi 1.5.0 (13. 12. 2026)
+## Co je nového ve verzi 1.6.0 (13. 12. 2026)
 
-- Spoje náhradní autobusové dopravy jsou ve výchozím stavu celé **červené** (časy i svislé čáry). Dřív dostávala každá linka NAD jinou barvu, což vypadalo jako náhodné barvy. Rozlišení linek barvami zapnete zaškrtávátkem **Barevně rozlišit linky NAD** v sekci Výluka, barvu jednotlivého spoje lze dál změnit ručně (viz bod 7).
-- Sekce Výluka: když je **Platí do** dřív než **Platí od**, aplikace to červeně ohlásí a nabídne tlačítko **Prohodit data**. V kalendáři „Platí do“ už nejdou vybrat dny před datem „od“.
-- Předvyplnění z JŘ vlaků místo „nejede žádný vlak“ řekne důvod: obrácená data (tlačítko Prohodit data), datum mimo období, pro které má aplikace jízdní řády vlaků, vlaky jezdí jen opačným směrem (tlačítko Prohodit Odkud a Kam), nebo vlaky jezdí, ale ne v zadané dny a čas. Při chybě zmizí starý seznam vlaků, aby nešel omylem vložit.
-- Předvyplnění upozorní, když je zadaný směr Odkud → Kam opačný než tabulky, které už v projektu jsou, a nabídne **Otočit směr**.
+- Sekce Výluka: nové nepovinné pole **ROV a etapa** (rozkaz o výluce, 5 číslic; etapa = písmeno, případně s číselným indexem, např. A1). Když je ROV vyplněné, stažené PDF i uložený projekt dostanou název **VJR_35001_A1_15-2** (ROV, etapa, den a měsíc platnosti od). Chybně zadané číslo nebo etapu aplikace ohlásí.
+- Sekce Tabulka: vedle tlačítka **+ Směr ZPĚT** je pole **text za směrem**, např. linky S5, R45. Vyplněný text se vytiskne netučně za popisem směru nad tabulkou, prázdné pole se netiskne. Je to stejný údaj jako pole „linky“ v prvním řádku editoru.
+- Hlavička vlaku: symboly se zalamují správně i u vlaků se složitým kalendářem a mnoha značkami (dřív mohl dlouhý řádek přetéct do sousedního sloupce).
 
 Předchozí verze:
 
+- **1.5.0**: spoje NAD ve výchozím stavu červeně, upozornění na obrácené datum a opačný směr trasy, srozumitelná hlášení předvyplnění.
 - **1.4.0**: sbalené záhlaví spoje, odbočující vlaky v předvyplnění ve výchozím stavu vypnuté, širší pole stanic, kratší název smíšeného pásma.
 - **1.3.0**: import dvou tabulek vedle sebe (Trilex, PID) a linkových JŘ autobusů (IDZK), ruční rozdělení tabulky na vlak / NAD, poznámky k vlakům z CIS JŘ jako vysvětlivky, smíšené pásmo vlak + NAD.
 - **1.2.0**: předvyplnění na rozpětí dnů, roční JŘ / aktuální stav, volba „Vložit jako“, linka a značky vlaků, pole „za stanici“ a seznam náhradních zastávek ve výstupu.
@@ -93,6 +93,8 @@ Levá část se stanicemi zůstává při vodorovném posunu na místě, posouva
 
 ![Tlačítko celé záhlaví spoje](docs/navod/14-zahlavi-spoje.png)
 
+**Text za směrem:** do pole vedle tlačítka **+ Směr ZPĚT** (sekce Tabulka) můžete napsat např. linky (S5, R45). Vytiskne se netučně za popisem směru nad tabulkou; když pole necháte prázdné, nic se netiskne. Platí pro směr, který je právě zobrazený.
+
 ### Zastávky a časy v pásmu
 
 ![Pásmo s posuvníkem, posunem zastávek a mazáním časů](docs/navod/08-pasma-zastavky.png)
@@ -153,6 +155,8 @@ Vpravo vidíte přesně to, co se vytiskne. Zkontrolujte platnost, místo výluk
 4. Barvy NAD: ve výchozím stavu jsou všechny spoje náhradní dopravy červené. Chcete-li linky NAD rozlišit barvami (každá linka vlastní barvu čáry), zaškrtněte v sekci **Výluka** volbu **Barevně rozlišit linky NAD**. Barvu jednoho spoje změníte v rozbaleném záhlaví spoje (řádky Barva čísla a časů, Barva čáry linky).
 
 Když je v sekci Výluka datum **Platí do** dřív než **Platí od**, objeví se pod poli červené upozornění s tlačítkem **Prohodit data**.
+
+Vyplníte-li v sekci **Výluka** pole **ROV a etapa** (např. 35001 a A1), stažené PDF i uložený projekt se pojmenují **VJR_35001_A1_15-2** (VJR = výlukový jízdní řád, číslo ROV, etapa, den a měsíc platnosti od). Bez ROV zůstávají dosavadní názvy souborů.
 > Data zůstávají jen ve vašem prohlížeči a v souborech, které stáhnete. Nic se neodesílá na server.
 
-_Návod odpovídá verzi 1.5.0 (13. 12. 2026). Snímky obrazovky jsou z aplikace s ukázkovými daty. Podrobný popis formátů a šablony je v [README](README.md)._
+_Návod odpovídá verzi 1.6.0 (13. 12. 2026). Snímky obrazovky jsou z aplikace s ukázkovými daty. Podrobný popis formátů a šablony je v [README](README.md)._
