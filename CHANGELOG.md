@@ -8,6 +8,33 @@ uložené projekty nepřečtou, první (2.0.0). Každá verze je v historii GitH
 (značky `vX.Y.Z` z pracovního prostředí Claude nejdou nahrát, proto se návrat řídí číslem commitu).
 Denní aktualizace dat (JŘ vlaků, zastávky) se sem nepíšou, jsou v historii GitHubu.
 
+## 1.5.0 – 2026-12-13
+
+Podněty testera aplikace (barvy NAD, obráceně zadané datum, směr trasy).
+
+### Změněno
+- Výstup + editor: spoje NAD jsou ve výchozím stavu **celé červené** (časy, čísla i svislé čáry linek). Dřív dostala každá linka NAD jinou barvu čáry z palety (červená, modrá, oranžová, fialová, růžová, zelená) a druh J / Z modrá / zelená, což u nových spojů vypadalo jako náhodné barvy. Původní barevné rozlišení linek se zapne volbou **„Barevně rozlišit linky NAD“** v sekci Výluka (uloží se do projektu jako `meta.barvyLinek`). Ruční barva spoje (`barva`, `cara`) platí vždy.
+
+### Přidáno
+- Sekce Výluka: datum **Platí do** dřív než **Platí od** se zvýrazní červeně, pod poli je upozornění s tlačítkem **Prohodit data**; kalendář „Platí do“ nenabízí dny před „od“.
+- Předvyplnění z JŘ vlaků: místo „nejede žádný vlak“ konkrétní důvod – obrácená data (tlačítko Prohodit data), datum mimo období dat CIS JŘ (s obdobím a upozorněním na možný špatný rok), vlaky jedou jen opačným směrem (tlačítko Prohodit Odkud a Kam), mezi stanicemi nejede přímý vlak, vlaky jedou, ale ne v zadané dny / čas.
+- Předvyplnění: upozornění, když je zadaný směr Odkud → Kam opačný než základní směr tabulek v projektu, s tlačítkem **Otočit směr** (prohodí Odkud / Kam i úsek výluky a hledá znovu).
+
+### Opraveno
+- Předvyplnění: po chybném zadání (např. obrácené datum) zůstával na obrazovce starý seznam vlaků a tlačítko „Vložit do projektu“ ho vložilo. Při chybě se seznam teď smaže.
+
+### Dotčené moduly
+- M0 Základ (`00-zaklad.js` – barvy linek), M5 Sazba (`20-sazba.js` – barva spoje NAD), M4 Formulář (`30-formular.js`, `src/app.html`), M6 CIS JŘ (`80-cisjr.js`)
+
+### Testy (před = verze 1.4.0, po = 1.5.0)
+- Import 129 PDF (38 ČD, 15 nových ČD, 18 dopravci, 58 organizátoři): 129 ze 129 beze změny.
+- T-Výstup: 52 stran beze změny, 181 stran se liší jen barvou čar NAD. Kontrola: všech 121 projektů z importu dá v 1.5.0 se zapnutou volbou „Barevně rozlišit linky NAD“ výstup shodný znak po znaku s 1.4.0; bez volby nemá žádný výstup jinou barvu čar než červenou.
+- T-Editor: 28 z 28 (nově: barvy NAD výchozí / s volbou, obrácené datum a prohození).
+- T-CIS: 17 z 17 (data 8. 12.), 20 z 20 (data s poznámkami); výsledky dotazů shodné s 1.4.0, nově kontrola hlášení obráceného data a data mimo období.
+
+### Návrat
+- celá verze: vrátit kód na commit `f8f154a` (verze 1.4.0 s daty z 13. 12. 2026)
+
 ## 1.4.0 – 2026-12-09
 
 ### Změněno

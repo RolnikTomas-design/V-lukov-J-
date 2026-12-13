@@ -14,10 +14,13 @@ function applyDensity() { Object.assign(L, DENSITY[fmt()]); }
 const TFONT = 'Arial, "Liberation Sans", Helvetica, sans-serif';
 const HFONT = 'Verdana, "DejaVu Sans", sans-serif';
 const BUS_COLORS = { P: RED, R: RED, J: '#2a3e91', Z: '#25a951' };
-// Barevné pruhování: svislé čáry linek NAD mají podle vzoru vlastní barvu, střídanou v rámci druhu spoje
+// Barevné pruhování: svislé čáry linek NAD mají podle vzoru vlastní barvu, střídanou v rámci druhu spoje.
+// Od 1.5.0 jen se zapnutou volbou „Barevně rozlišit linky NAD“ (P.meta.barvyLinek); ve výchozím stavu je celé NAD červené.
+const barvyLinek = () => !!P.meta.barvyLinek;
 const LINE_PALETTE = { R: ['#e52121', '#f18522', '#e8318a', '#f6a544'], J: ['#2a3e91', '#7d4f9e'], P: ['#e52121'], Z: ['#25a951'], '*': ['#e52121', '#2a3e91', '#f18522', '#7d4f9e', '#e8318a', '#25a951'] };
 let LINE_COLORS = new WeakMap();
 function assignLineColors(d) {
+  if (!barvyLinek()) { d.sloupce.forEach(c => c.spoje.forEach(s => s && LINE_COLORS.delete(s))); return; }  // výchozí stav: čára = barva spoje (červená)
   const seen = {}, byNum = {};
   d.sloupce.forEach(c => c.spoje.forEach(s => {
     if (!s || s.typ !== 'bus') return;

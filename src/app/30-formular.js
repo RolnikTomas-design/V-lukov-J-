@@ -4,10 +4,28 @@ function renderMeta() {
   $('#fTrasa').value = P.meta.trasa || ''; $('#fCas').value = P.meta.cas || ''; $('#fUvod').value = P.meta.uvod ?? UVOD;
   $('#fUkazka').checked = !!P.meta.ukazka;
   $('#fTrate').checked = P.meta.trateUStanic !== false;
+  $('#fBarvyLinek').checked = !!P.meta.barvyLinek;
+  checkDates();
 }
-[['#fOd', 'od'], ['#fDo', 'do'], ['#fCas', 'cas'], ['#fTrasa', 'trasa'], ['#fUvod', 'uvod']].forEach(([s, k]) => $(s).addEventListener('input', e => { P.meta[k] = e.target.value; renderPreview(); }));
+const dmy = iso => `${+iso.slice(8)}. ${+iso.slice(5, 7)}. ${iso.slice(0, 4)}`;
+/* Obráceně zadané datum výluky (od je později než do): upozornit a nabídnout prohození */
+function checkDates() {
+  const od = P.meta.od || '', doo = P.meta.do || '', bad = !!(od && doo && doo < od);
+  $('#fDo').min = od; $('#fOd').classList.toggle('chyba', bad); $('#fDo').classList.toggle('chyba', bad);
+  const w = $('#fDatWarn'); w.hidden = !bad;
+  if (bad) w.innerHTML = `Datum „Platí do“ (${dmy(doo)}) je dřív než „Platí od“ (${dmy(od)}). Výluka by se vytiskla s obráceným obdobím a předvyplnění z JŘ vlaků nenajde vlaky. <button class="small" id="fDatSwap">Prohodit data</button>`;
+}
+$('#fDatWarn').addEventListener('click', e => {
+  if (e.target.id !== 'fDatSwap') return;
+  [P.meta.od, P.meta.do] = [P.meta.do, P.meta.od]; $('#fOd').value = P.meta.od; $('#fDo').value = P.meta.do;
+  // okno předvyplnění převzalo obrácená data: vyprázdnit, při otevření se doplní znovu
+  if ($('#jrDen').value === P.meta.do && $('#jrDenDo').value === P.meta.od) { $('#jrDen').value = P.meta.od; $('#jrDenDo').value = P.meta.do; }
+  checkDates(); renderPreview();
+});
+[['#fOd', 'od'], ['#fDo', 'do'], ['#fCas', 'cas'], ['#fTrasa', 'trasa'], ['#fUvod', 'uvod']].forEach(([s, k]) => $(s).addEventListener('input', e => { P.meta[k] = e.target.value; if (k === 'od' || k === 'do') checkDates(); renderPreview(); }));
 $('#fUkazka').addEventListener('change', e => { P.meta.ukazka = e.target.checked; renderPreview(); });
 $('#fTrate').addEventListener('change', e => { P.meta.trateUStanic = e.target.checked; renderPreview(); });
+$('#fBarvyLinek').addEventListener('change', e => { P.meta.barvyLinek = e.target.checked; renderPreview(); renderEditor(); });
 { const dlist = $('#kjrStanice'); const frag = document.createDocumentFragment(); for (const o of KJR_STANICE) { const op = document.createElement('option'); op.value = o.n; frag.appendChild(op); } dlist.appendChild(frag); }
 
 function renderCarriers() {

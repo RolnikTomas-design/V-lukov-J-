@@ -100,6 +100,11 @@ const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.spl
     ok('poznámky CIS lze vypnout', pz.bez);
     if (pz.kal) ok('poznámka s kalendářem jen v dny platnosti', pz.kalOn && pz.kalOff, pz.kal);
   }
+  // 1.5.0: srozumitelná hlášení místo „nejede žádný vlak“
+  const e1 = await find({ ...base, '#jrDen': '2027-01-20', '#jrDenDo': '2027-01-12' });
+  ok('obrácené datum: hlášení s tlačítkem Prohodit data', /dřív než datum od/.test(e1.err || '') && /Prohodit data/.test(e1.err), e1.err);
+  const e2 = await find({ ...base, '#jrDen': '2020-01-12' });
+  ok('datum mimo období dat: hlášení s obdobím', /platí od .* do /.test(e2.err || '') && /špatný rok/.test(e2.err), e2.err);
   ok('bez chyb v konzoli', !errs.length, errs.join(' | '));
   await br.close(); srv.close();
   for (const l of out) console.log(l);
