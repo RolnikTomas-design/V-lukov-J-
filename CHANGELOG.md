@@ -8,6 +8,32 @@ uložené projekty nepřečtou, první (2.0.0). Každá verze je v historii GitH
 (značky `vX.Y.Z` z pracovního prostředí Claude nejdou nahrát, proto se návrat řídí číslem commitu).
 Denní aktualizace dat (JŘ vlaků, zastávky) se sem nepíšou, jsou v historii GitHubu.
 
+## 1.10.0 – 2026-12-14
+
+### Přidáno
+- **Skupina vlaků: dopravce a linka.** V seznamu nalezených vlaků jsou vedle druhu a číselné řady nabídky Dopravce a Linka (např. jen vlaky Leo Express nebo jen linka R9). Pole číselné řady má nápovědu přímo v poli, počet vlaků ve skupině má pevnou šířku (lišta se při změně neposouvá).
+- **Kopie s posunem čísluje spoje po řadě**: kopie dostane číslo zvýšené o krok (výchozí 2: 305504 → 305506 → 305508), u všech spojů ve sloupci (vlak i bus). Krok lze změnit, 0 = čísla ponechat.
+- **Pásmo NAD nevyplňovat**: volba v okně předvyplnění. Pásmo NAD se vytvoří jen se stanicemi úseku výluky, bez autobusů; spoje NAD se doplní v dalším kroku importem exportu z ASW JŘ (spárují se s vlaky podle čísla). Vlaky, které by měly jen NAD (celá trasa), se v tom případě nevloží a hlášení je vypíše.
+- **„--“ = ⇔**: v poli linky u směru (a v poli „text za směrem“) a v poli tratí u stanice se dvě krátké pomlčky hned změní na šipku ⇔ (Word: Symbol, znak 219 / F0DB), např. „S5 Praha ⇔ Kladno“. Starší projekty s „--“ se tisknou také se šipkou.
+- **Tlačítko „km“ u pásma vlaku**: doplní km polohu stanic z traťových tabulek KJŘ do hotové tabulky (podle čísla tratě pásma, jinak tratě s nejvíc stanicemi). Přepíše km u nalezených stanic, ostatní nechá a vypíše je.
+
+### Změněno
+- **Řádek pod nadpisem výstupu**: když se místo / trasa výluky nevejde vedle data (a času) v plné velikosti, píše se na samostatný řádek pod datum ve stejném písmu 20 pt místo zmenšování. Úvodní text a tabulka se posunou o řádek níž. Také dlouhé datum se už nezmenšuje.
+- **Čitelnost polí**: názvy stanic a zastávek a pole tratí v tabulce mají šířku podle nejdelšího textu (ukotvené sloupce nejvýš ~75 % šířky tabulky, zbytek zůstane pro časy; v úzkém okně vedle náhledu mají přednost časy, celé názvy jsou vidět s tabulkou na celou šířku – „Náhled v novém okně“), pole času je širší (x10:47), dopravce má na název a kontakt celou šířku, kratší nápovědy v polích (ROV „35001“, etapa „A1“, „trať“, „zastávka NAD“). Pole, ve kterém se text nevejde (hodnota, nápověda nebo vybraná položka nabídky), ukáže po najetí myší celý text v bublině. Okno předvyplnění je širší (1280 px), nabídky úseku NAD bez zkracování.
+- **Km poloha**: traťové tabulky se stahují i podle čísla tratě (stránky ČD na některé tratě neodkazují): přibylo 17 tratí, mj. 041 Hradec Králové – Jičín – Turnov, 320, 330. Trať 091 Praha-Hostivař – Kralupy nad Vltavou (web ČD ji nevydává) je ze složky traťových tabulek KJŘ 2027, kterou dodal uživatel; tratě jiného provozovatele dráhy (313, PKP CARGO INTERNATIONAL) se už také přečtou. Celkem 197 tratí, chybí jen 082 (tabulka „tam a zpět“ se 2 stanicemi). Měsíční aktualizace ponechá tratě, které se nestáhnou. Km z tratě, na které leží jen 1–2 stanice trasy, se už nedoplní (dřív u ROV 53014 km Hradce Králové a Turnova z trati 030).
+
+### Dotčené moduly
+- M6 CIS JŘ (`80-cisjr.js`: skupiny dopravce/linka, pásmo NAD bez spojů, km jen z tratě trasy, `kmFillBand`), M4 Editor (`40-editor.js`: čísla kopií, „--“, km, šířky polí), M1 Základ (`00-zaklad.js`: `dashArrow`), M2 Sazba (`20-sazba.js`: `headerGeom`, šipka v linkách a tratích), M7 (`99-start.js`: bublina s celým textem), `app.html`, `km-trati.json`, `nastroje/km-stahnout.sh`.
+
+### Testy (před = verze 1.9.0, po = 1.10.0)
+- Import 135 PDF: 135 beze změny.
+- T-Výstup: 102 stran beze změny, 139 stran jiných – všechny kvůli řádku pod nadpisem (trasa na samostatném řádku, dřív zmenšené písmo nebo trasa přes ikonu místa); 1 soubor má o stranu víc (PID 020: 3 → 4 strany).
+- T-Editor 30 z 30, T-CIS 24 z 24, T-ASW 17 z 17, T-VlnaB 19 z 19.
+- Nová sada T-1.10: 18 z 18 (čísla kopií, krok 0, „--“ v linkách a tratích i ve výstupu, krátká / dlouhá trasa v záhlaví, celé názvy zastávek, bublina, km tlačítkem v projektu ROV 53014, nabídka a filtr dopravce a linky, pásmo NAD bez spojů a následný import ASW).
+
+### Návrat
+- celá verze: vrátit kód na commit `8664d4a` (verze 1.9.0)
+
 ## 1.9.0 – 2026-12-14
 
 ### Přidáno

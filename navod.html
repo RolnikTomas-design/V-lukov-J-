@@ -48,18 +48,20 @@ footer{padding:26px 0 40px;color:var(--muted);font-size:14px}
 <main class="wrap">
 
 <section id="novinky">
-  <h2>Co je nového ve verzi 1.9.0 <small style="font-weight:400;font-size:15px">(14. 12. 2026)</small></h2>
+  <h2>Co je nového ve verzi 1.10.0 <small style="font-weight:400;font-size:15px">(14. 12. 2026)</small></h2>
   <ul>
-    <li><b>Průjezdné vlaky</b>: Předvyplnění z JŘ vlaků najde i vlaky, které krajní stanicí úseku projíždějí, ale v úseku zastavují (např. rychlíky Brno – Olomouc, které projíždějí Nezamyslice). Pozná je podle km polohy stanic. V seznamu jsou označené oranžově „projíždí …“ a dají se vyřadit (volba „i vlaky, které krajní stanicí projíždějí“ nebo skupina „jen průjezdné“ → Odškrtnout).</li>
-    <li><b>Výběr vlaků po skupinách</b>: Nad seznamem nalezených vlaků vyberte skupinu (druh vlaku, řada čísel jako 47xx nebo 4700-4799, průjezdné) a tlačítky <b>Zaškrtnout</b> / <b>Odškrtnout</b> ji zahrnete nebo vyřadíte najednou.</li>
-    <li><b>Úsek NAD pro každý vlak</b>: Ve sloupci <b>Úsek NAD</b> lze každému vlaku (nebo celé skupině tlačítkem <b>Nastavit</b>) zadat vlastní úsek náhradní dopravy, např. rychlíkům delší než osobním vlakům. Kde mají NAD jen některé vlaky, vznikne smíšené pásmo vlak + NAD.</li>
-    <li><b>Donačtení vlaků do tabulky</b>: Vpravo nahoře v okně předvyplnění zvolte <b>TAM do</b> / <b>ZPĚT do</b>: nové tabulky, nebo tabulku, která už v projektu je. Vlaky se zařadí podle času, vlaky, které v tabulce už jsou, se přeskočí.</li>
-    <li><b>Časy spoje (±)</b>: Tlačítko ± nad sloupcem spoje vytvoří kopie s posunem (např. každou hodinu), posune časy spoje, nebo doplní prázdné časy podle jízdních dob sousedního spoje.</li>
-    <li><b>Export XLSX</b>: Nové tlačítko v horní liště uloží všechny tabulky projektu do Excelu. Soubor jde znovu otevřít v aplikaci. Finální výstup zůstává PDF z aplikace.</li>
+    <li><b>Skupina vlaků podle dopravce a linky</b>: V okně předvyplnění z JŘ vlaků vyberete skupinu vlaků nově i podle <b>dopravce</b> a <b>linky</b> (vedle druhu a číselné řady) a tlačítky <b>Zaškrtnout</b> / <b>Odškrtnout</b> ji zahrnete nebo vyřadíte.</li>
+    <li><b>Pásmo NAD nevyplňovat</b>: Zaškrtnutá volba v okně předvyplnění vytvoří pásmo NAD jen se stanicemi úseku výluky, bez autobusů. Spoje NAD pak doplníte importem exportu z ASW JŘ (tlačítko <b>Otevřít nebo importovat</b>), spárují se s vlaky podle čísla.</li>
+    <li><b>Kopie spoje čísluje po řadě</b>: Tlačítko ± → <b>Kopie s posunem vpravo</b> zvýší u každé kopie i číslo spoje (výchozí krok 2: 305504 → 305506 → 305508). Krok lze změnit, 0 = čísla ponechat.</li>
+    <li><b>Šipka ⇔ v linkách a tratích</b>: Napíšete-li do pole linky u směru nebo do pole tratí u stanice dvě krátké pomlčky „--“, změní se na šipku ⇔ (jako znak 219 písma Symbol ve Wordu), např. „S5 Praha ⇔ Kladno“.</li>
+    <li><b>Trasa na samostatném řádku</b>: Dlouhé místo / trasa výluky se ve výstupu už nezmenšuje: když se nevejde vedle data a času, napíše se na samostatný řádek pod datum ve stejném písmu.</li>
+    <li><b>Km poloha</b>: Doplněny traťové tabulky dalších tratí (mj. 041 a 091, celkem 197). Nové tlačítko <b>km</b> u pásma vlaku doplní km polohu stanic do hotové tabulky. Km z tratě, na které leží jen jedna dvě stanice trasy, se už nedoplní.</li>
+    <li><b>Čitelnost</b>: Pole názvů zastávek a tratí se rozšíří podle nejdelšího textu, kratší nápovědy v polích, a když se text do pole přesto nevejde, ukáže se po najetí myší celý v bublině.</li>
   </ul>
-  <figure><img src="docs/navod/16-skupiny-usek-nad.png" alt="Výběr skupiny vlaků a úsek NAD u každého vlaku" width="2040" height="780"></figure>
+  <figure><img src="docs/navod/18-skupina-dopravce-linka.png" alt="Skupina vlaků podle druhu, dopravce, linky a číselné řady" width="2492" height="136"></figure>
   <p>Předchozí verze:</p>
   <ul>
+    <li><b>1.9.0</b>: průjezdné vlaky, výběr vlaků po skupinách, úsek NAD pro každý vlak, donačtení vlaků do tabulky, časy spoje (kopie s posunem, posun, dopočet), export XLSX.</li>
     <li><b>1.8.0</b>: import NAD z ASW JŘ, nepřetržitá a noční výluka, vlaky po části úseku, barva z palety, seznam všech zastávek NAD s umístěním, stránkování, náhled v novém okně, tlačítko Poslat připomínku.</li>
     <li><b>1.7.0</b>: km poloha stanic z traťových tabulek knižního JŘ při předvyplnění z JŘ vlaků.</li>
     <li><b>1.6.0</b>: pole ROV a etapa (název souborů VJR_35001_A1_15-2), text za směrem v sekci Tabulka, opravené zalomení symbolů v hlavičce vlaku.</li>
@@ -210,6 +212,6 @@ footer{padding:26px 0 40px;color:var(--muted);font-size:14px}
   <p class="tip">Data zůstávají jen ve vašem prohlížeči a v souborech, které stáhnete. Nic se neodesílá na server.</p>
 </section>
 </main>
-<footer class="wrap">Návod odpovídá verzi 1.9.0 (14. 12. 2026). Snímky obrazovky jsou z aplikace s ukázkovými daty. Podrobný popis formátů a šablony je v souboru README v repozitáři aplikace.</footer>
+<footer class="wrap">Návod odpovídá verzi 1.10.0 (14. 12. 2026). Snímky obrazovky jsou z aplikace s ukázkovými daty. Podrobný popis formátů a šablony je v souboru README v repozitáři aplikace.</footer>
 </body>
 </html>

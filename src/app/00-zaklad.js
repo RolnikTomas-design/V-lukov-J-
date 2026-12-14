@@ -259,3 +259,12 @@ function isEmptyProject(p) { return !p.dopravci.length && p.smery.every(s => !s.
 const dir = () => P.smery[Math.min(cur, P.smery.length - 1)];
 const carrier = k => P.dopravci.find(d => d.kod === k);
 
+
+/* Linky a tratě: „--“ (dvě krátké pomlčky) = šipka ⇔ jako ve Wordu (Symbol 219, F0DB), např. „S5 Praha ⇔ Kladno“ (od 1.10.0) */
+const dashToArrow = v => String(v ?? '').replace(/--/g, '⇔');
+function dashArrow(el) {
+  if (!el.value.includes('--')) return;
+  const p = el.selectionStart, before = el.value.slice(0, p ?? el.value.length);
+  el.value = dashToArrow(el.value);
+  if (p != null) { const q = dashToArrow(before).length; el.setSelectionRange(q, q); }
+}
