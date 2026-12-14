@@ -48,19 +48,13 @@ footer{padding:26px 0 40px;color:var(--muted);font-size:14px}
 <main class="wrap">
 
 <section id="novinky">
-  <h2>Co je nového ve verzi 1.10.0 <small style="font-weight:400;font-size:15px">(14. 12. 2026)</small></h2>
+  <h2>Co je nového ve verzi 1.11.0 <small style="font-weight:400;font-size:15px">(14. 12. 2026)</small></h2>
   <ul>
-    <li><b>Skupina vlaků podle dopravce a linky</b>: V okně předvyplnění z JŘ vlaků vyberete skupinu vlaků nově i podle <b>dopravce</b> a <b>linky</b> (vedle druhu a číselné řady) a tlačítky <b>Zaškrtnout</b> / <b>Odškrtnout</b> ji zahrnete nebo vyřadíte.</li>
-    <li><b>Pásmo NAD nevyplňovat</b>: Zaškrtnutá volba v okně předvyplnění vytvoří pásmo NAD jen se stanicemi úseku výluky, bez autobusů. Spoje NAD pak doplníte importem exportu z ASW JŘ (tlačítko <b>Otevřít nebo importovat</b>), spárují se s vlaky podle čísla.</li>
-    <li><b>Kopie spoje čísluje po řadě</b>: Tlačítko ± → <b>Kopie s posunem vpravo</b> zvýší u každé kopie i číslo spoje (výchozí krok 2: 305504 → 305506 → 305508). Krok lze změnit, 0 = čísla ponechat.</li>
-    <li><b>Šipka ⇔ v linkách a tratích</b>: Napíšete-li do pole linky u směru nebo do pole tratí u stanice dvě krátké pomlčky „--“, změní se na šipku ⇔ (jako znak 219 písma Symbol ve Wordu), např. „S5 Praha ⇔ Kladno“.</li>
-    <li><b>Trasa na samostatném řádku</b>: Dlouhé místo / trasa výluky se ve výstupu už nezmenšuje: když se nevejde vedle data a času, napíše se na samostatný řádek pod datum ve stejném písmu.</li>
-    <li><b>Km poloha</b>: Doplněny traťové tabulky dalších tratí (mj. 041 a 091, celkem 197). Nové tlačítko <b>km</b> u pásma vlaku doplní km polohu stanic do hotové tabulky. Km z tratě, na které leží jen jedna dvě stanice trasy, se už nedoplní.</li>
-    <li><b>Čitelnost</b>: Pole názvů zastávek a tratí se rozšíří podle nejdelšího textu, kratší nápovědy v polích, a když se text do pole přesto nevejde, ukáže se po najetí myší celý v bublině.</li>
+    <li><b>Import z ASW JŘ u pásma NAD</b>: Spoje NAD z exportu ASW JŘ načtete novým tlačítkem <b>Import z ASW JŘ…</b> přímo v záhlaví červeného pásma NAD (dosud jen přes <b>Otevřít nebo importovat</b> nahoře, to funguje dál). Postup je popsaný v kapitole 5.</li>
   </ul>
-  <figure><img src="docs/navod/18-skupina-dopravce-linka.png" alt="Skupina vlaků podle druhu, dopravce, linky a číselné řady" width="2492" height="136"></figure>
   <p>Předchozí verze:</p>
   <ul>
+    <li><b>1.10.0</b>: skupina vlaků podle dopravce a linky, pásmo NAD bez spojů, čísla kopií po řadě, „--“ jako ⇔, trasa na samostatném řádku, km poloha 197 tratí a tlačítko km, čitelnost polí.</li>
     <li><b>1.9.0</b>: průjezdné vlaky, výběr vlaků po skupinách, úsek NAD pro každý vlak, donačtení vlaků do tabulky, časy spoje (kopie s posunem, posun, dopočet), export XLSX.</li>
     <li><b>1.8.0</b>: import NAD z ASW JŘ, nepřetržitá a noční výluka, vlaky po části úseku, barva z palety, seznam všech zastávek NAD s umístěním, stránkování, náhled v novém okně, tlačítko Poslat připomínku.</li>
     <li><b>1.7.0</b>: km poloha stanic z traťových tabulek knižního JŘ při předvyplnění z JŘ vlaků.</li>
@@ -184,6 +178,15 @@ footer{padding:26px 0 40px;color:var(--muted);font-size:14px}
     <li><b class="n">1</b><span>Pište název zastávky, diakritika nevadí.</span></li>
     <li><b class="n">2</b><span>Vyberte zastávku ze seznamu. Nabídka je jen pomoc, název můžete vždy napsat nebo upravit ručně; klávesa Esc ji zavře.</span></li>
   </ol>
+  <h3>Spoje NAD z exportu ASW JŘ</h3>
+  <p>Spoje náhradní dopravy naplánované v ASW JŘ nemusíte opisovat. V záhlaví červeného pásma NAD klikněte na <b>Import z ASW JŘ…</b> a vyberte exporty (.xlsx): tam, zpět i celkový, klidně všechny najednou.</p>
+  <figure class="narrow"><img src="docs/navod/19-pasmo-nad-import-asw.png" alt="Tlačítko Import z ASW JŘ v záhlaví pásma NAD" width="1020" height="84"></figure>
+  <ul>
+    <li>Spoje se spárují s vlaky v tabulce podle čísla vlaku v řádku „Náhrada vlak“. Druhý autobus za stejný vlak (např. 305504) dostane vlastní sloupec vedle vlaku, spoj bez vlaku se zařadí podle času.</li>
+    <li>Pásmo NAD dostane zastávky z ASW, „x“ = zastávka na znamení, „K“ = spoj zastávkou projíždí. Z celkového listu se převezme platnost.</li>
+    <li>Před vložením se ukáže kontrolní okno s přehledem, kam se který spoj vloží.</li>
+    <li>Nejjednodušší postup: předvyplňte vlaky z JŘ vlaků s volbou <b>Pásmo NAD nevyplňovat</b> a pak naimportujte export z ASW.</li>
+  </ul>
 </section>
 
 <section id="dopravci">
@@ -212,6 +215,6 @@ footer{padding:26px 0 40px;color:var(--muted);font-size:14px}
   <p class="tip">Data zůstávají jen ve vašem prohlížeči a v souborech, které stáhnete. Nic se neodesílá na server.</p>
 </section>
 </main>
-<footer class="wrap">Návod odpovídá verzi 1.10.0 (14. 12. 2026). Snímky obrazovky jsou z aplikace s ukázkovými daty. Podrobný popis formátů a šablony je v souboru README v repozitáři aplikace.</footer>
+<footer class="wrap">Návod odpovídá verzi 1.11.0 (14. 12. 2026). Snímky obrazovky jsou z aplikace s ukázkovými daty. Podrobný popis formátů a šablony je v souboru README v repozitáři aplikace.</footer>
 </body>
 </html>

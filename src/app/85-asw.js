@@ -189,3 +189,21 @@ $('#aswGo').onclick = () => {
   cur = Math.min(cur, P.smery.length - 1); renderAll(); persist();
   msg(`Import z ASW JŘ: ${r.nPar} spojů NAD doplněno k vlakům` + (r.nExtra ? `, ${r.nExtra} dalších autobusů ve vlastních sloupcích` : '') + (r.nBez ? `, ${r.nBez} spojů bez vlaku zařazeno podle času` : '') + (r.nNove ? `, ${r.nNove} spojů v nových tabulkách` : '') + '. Doplňte u zastávek umístění a zkontrolujte náhled.' + (r.warn.length ? ' ' + r.warn.join(' ') : ''));
 };
+
+/* Tlačítko „Import z ASW JŘ…“ v záhlaví pásma NAD (od 1.11.0): totéž jako import přes „Otevřít nebo importovat“, jen pro exporty ASW */
+$('#aswIn').addEventListener('change', async e => {
+  const files = [...e.target.files]; e.target.value = ''; if (!files.length) return;
+  if (!window.XLSX) { msg('Knihovna pro XLSX se nenačetla, zkuste stránku obnovit.'); return; }
+  const asw = [], names = [], jine = [];
+  for (const f of files) {
+    try {
+      const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
+      const named = wb.SheetNames.map(n => ({ name: n, rows: XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: false, defval: '' }) }));
+      if (aswDetect(named)) { asw.push(...named); names.push(f.name); } else jine.push(f.name);
+    } catch (err) { jine.push(f.name); }
+  }
+  if (jine.length) msg(`${jine.join(', ')}: není to export z ASW JŘ (chybí řádek „Náhrada vlak“ nebo „číslo vlaku“). Jízdní řády dopravců načtěte tlačítkem „Otevřít nebo importovat“ nahoře.`);
+  if (!asw.length) return;
+  const parsed = aswParse(asw);
+  if (!parsed.bloky.length) msg(`${names.join(', ')}: v exportu ASW JŘ se nenašla tabulka spojů.`); else openAswImport(parsed, names.join(', '));
+});

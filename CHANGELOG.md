@@ -8,6 +8,22 @@ uložené projekty nepřečtou, první (2.0.0). Každá verze je v historii GitH
 (značky `vX.Y.Z` z pracovního prostředí Claude nejdou nahrát, proto se návrat řídí číslem commitu).
 Denní aktualizace dat (JŘ vlaků, zastávky) se sem nepíšou, jsou v historii GitHubu.
 
+## 1.11.0 – 2026-12-14
+
+### Přidáno
+- **Tlačítko „Import z ASW JŘ…“ v záhlaví pásma NAD** (přání uživatele: import u pásma NAD je intuitivnější než přes horní lištu). Vybere exporty ASW (.xlsx, víc souborů najednou) a otevře stejné kontrolní okno jako dosud; jiný soubor než export ASW ohlásí. Import přes „Otevřít nebo importovat“ funguje dál. Hlášení po předvyplnění s volbou „Pásmo NAD nevyplňovat“ odkazuje na nové tlačítko.
+- Návod: nová podkapitola „Spoje NAD z exportu ASW JŘ“ (kapitola 5).
+
+### Dotčené moduly
+- M4 Editor (`40-editor.js`: tlačítko v záhlaví pásma), `85-asw.js` (výběr souborů), M6 (`80-cisjr.js`: text hlášení), `app.html`.
+
+### Testy (před = 1.10.0, po = 1.11.0)
+- Import 135 PDF a výstup: beze změny proti 1.10.0.
+- T-Editor 30/30, T-CIS 24/24, T-ASW 17/17, T-VlnaB 19/19, T-1.10 20/20 (nově: tlačítko jen u pásma NAD, hlášení u jiného souboru, import ASW tlačítkem do prázdného pásma NAD).
+
+### Návrat
+- celá verze: vrátit kód na commit `b7c6371` (verze 1.10.0)
+
 ## 1.10.0 – 2026-12-14
 
 ### Přidáno
