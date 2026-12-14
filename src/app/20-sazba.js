@@ -66,7 +66,7 @@ function headingSVG(d, y0) {
   let x = L.x0 + 2 * r + fs * 0.35;
   if (d.trat && String(d.trat).trim()) { o += `<text x="${x.toFixed(2)}" y="${base.toFixed(2)}">${esc(String(d.trat).trim())}</text>`; x += tw(String(d.trat).trim(), fs, true) + fs * 0.9; }
   // nepovinné linky za směrem, netučně v závorce: „Praha - Kladno (S5, R45)“
-  const lk = String(d.linky || '').trim().replace(/^\((.*)\)$/, '$1'), lt = lk ? ' (' + lk + ')' : '';
+  const lk = dashToArrow(d.linky || '').trim().replace(/^\((.*)\)$/, '$1'), lt = lk ? ' (' + lk + ')' : '';
   let size = fs; while (size > 5 && tw(t, size, true) + (lt ? tw(lt, size * 0.8) : 0) > L.x0 + L.w - x) size -= 0.2;
   size = +size.toFixed(2);
   o += `<text x="${x.toFixed(2)}" y="${base.toFixed(2)}" font-size="${size}">${esc(t)}${lt ? `<tspan font-weight="normal" font-size="${(size * 0.8).toFixed(2)}">${esc(lt)}</tspan>` : ''}</text></g>`;
@@ -163,7 +163,7 @@ function drawBlock(d, cols, rows, y0, H, multi) {
       const b = d.pasma[r.bi], z = r.z, bus = b.typ === 'bus';
       const tc = bus || z.nad ? RED : INK, base = y + r.h * 0.76;
       o += `<text x="${x0 + L.kmW - 2}" y="${base}" text-anchor="end" fill="${tc}">${esc(z.km)}</text>`;
-      const trate = P.meta.trateUStanic !== false && z.trate ? z.trate : '';
+      const trate = P.meta.trateUStanic !== false && z.trate ? dashToArrow(z.trate) : '';
       // název stanice v plné velikosti (zmenší se jen sám příliš dlouhý); čísla přestupních tratí se zmenší, případně zkrátí „…“
       // smíšené pásmo (vlak i NAD v jednom řádku): u stanice, kde v řádku zastavuje i NAD, malý symbol autobusu za názvem
       const busHere = b.smis && cols.some(c => { const s = c.spoje[r.bi], v = s?.casy[z.id]; return s?.typ === 'bus' && v && v.trim() !== '|'; });
@@ -229,21 +229,34 @@ function uvodLines() {
     return wrap(par, L.w, 14, HFONT).map(x => ({ t: x, fs: 14 }));
   });
 }
+/* Geometrie řádku pod nadpisem (datum, čas, místo). Od 1.10.0: když se místo/trasa nevejde vedle data v plné velikosti,
+   píše se na samostatný řádek pod datum (stejné písmo 20 pt) místo zmenšování; úvodní text a tabulka se posunou níž. */
+const HDR_ROW2 = 26;
+function headerGeom() {
+  const m = P.meta, date = m.nepretrzita ? dateRangeNepr(m) : dateRange(m.od, m.do), route = m.trasa || 'Místo/trasa výluky';
+  const cas = m.nepretrzita ? '' : String(m.cas || '').trim();
+  const casGap = 29; // ikona hodin + mezera
+  const leftW = s => tw(date, s, true, HFONT) + (cas ? 12 * s / 20 + casGap * s / 20 + tw(cas, s, true, HFONT) : 0);
+  const fitDate = lim => { let ds = 20; while (ds > 10 && leftW(ds) > lim - 82.2 - 4) ds -= 0.25; return ds; };
+  let ds = fitDate(cas ? 470 : 365);
+  let dx = cas ? Math.max(0, 82.2 + leftW(ds) + 14 - PIN_X) : 0;
+  const fitRoute = w => { let s = 20; while (s > 9 && tw(route, s, true, HFONT) > w) s -= 0.25; return s; };
+  let rs = fitRoute(L.x0 + L.w - 379.94 - dx), wr = false;
+  if (rs < 20 || ds < 20) {
+    wr = true; ds = fitDate(L.x0 + L.w); dx = 0; rs = fitRoute(L.x0 + L.w - 82.2);
+  }
+  return { date, route, cas, casGap, ds, dx, rs, wr, extra: wr ? HDR_ROW2 : 0 };
+}
 function headerSVG() {
   const m = P.meta;
   const date = m.nepretrzita ? dateRangeNepr(m) : dateRange(m.od, m.do);
   const route = m.trasa || 'Místo/trasa výluky';
   // volitelný čas výluky: tiskne se jen vyplněný, mezi datem a místem s ikonou hodin; ikona a text místa se posunou doprava
   // (u nepřetržité výluky jsou časy přímo u data)
-  const cas = m.nepretrzita ? '' : String(m.cas || '').trim();
-  const casGap = 29; // ikona hodin + mezera
-  const leftW = s => tw(date, s, true, HFONT) + (cas ? 12 * s / 20 + casGap * s / 20 + tw(cas, s, true, HFONT) : 0);
-  let ds = 20; while (ds > 10 && leftW(ds) > (cas ? 470 : 365) - 82.2 - 4) ds -= 0.25;
-  const dx = cas ? Math.max(0, 82.2 + leftW(ds) + 14 - PIN_X) : 0;
-  const rs = Math.min(20, (() => { let s = 20; while (s > 9 && tw(route, s, true, HFONT) > L.x0 + L.w - 379.94 - dx) s -= 0.25; return s; })());
+  const { cas, casGap, ds, dx, rs, wr, extra } = headerGeom();
   const uvod = uvodLines();
-  let o = `<g font-family='${HFONT}' font-size="14" fill="${NAVY}" letter-spacing="-0.14">${uvod.map((u, i) => `<text x="42.52" y="${(161.16 + i * 20.006).toFixed(2)}" font-size="${u.fs}">${esc(u.t)}</text>`).join('')}</g>`;
-  o += `<g font-family='${HFONT}' font-weight="bold" fill="${NAVY}"><text x="82.2" y="127.32" font-size="${ds}">${esc(date)}</text>${cas ? (() => { const k = ds / 20, x0 = 82.2 + tw(date, ds, true, HFONT) + 12 * k, r = 8.2 * k, cx = x0 + r, cy = 127.32 - 7.1 * k; return `<g fill="none" stroke="#ec6707" stroke-width="${(2.1 * k).toFixed(2)}" stroke-linecap="round"><circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${r.toFixed(2)}"/><path d="M${cx.toFixed(2)} ${(cy - r * 0.6).toFixed(2)} V${cy.toFixed(2)} L${(cx + r * 0.45).toFixed(2)} ${(cy + r * 0.3).toFixed(2)}"/></g><text x="${(x0 + casGap * k).toFixed(2)}" y="127.32" font-size="${ds}">${esc(cas)}</text>`; })() : ''}<text x="${(379.94 + dx).toFixed(2)}" y="126.56" font-size="${rs}">${esc(route)}</text></g>${dx ? `<g transform="translate(${dx.toFixed(2)},0)">${SZ_PIN}</g>` : SZ_PIN}`;
+  let o = `<g font-family='${HFONT}' font-size="14" fill="${NAVY}" letter-spacing="-0.14">${uvod.map((u, i) => `<text x="42.52" y="${(161.16 + extra + i * 20.006).toFixed(2)}" font-size="${u.fs}">${esc(u.t)}</text>`).join('')}</g>`;
+  o += `<g font-family='${HFONT}' font-weight="bold" fill="${NAVY}"><text x="82.2" y="127.32" font-size="${ds}">${esc(date)}</text>${cas ? (() => { const k = ds / 20, x0 = 82.2 + tw(date, ds, true, HFONT) + 12 * k, r = 8.2 * k, cx = x0 + r, cy = 127.32 - 7.1 * k; return `<g fill="none" stroke="#ec6707" stroke-width="${(2.1 * k).toFixed(2)}" stroke-linecap="round"><circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${r.toFixed(2)}"/><path d="M${cx.toFixed(2)} ${(cy - r * 0.6).toFixed(2)} V${cy.toFixed(2)} L${(cx + r * 0.45).toFixed(2)} ${(cy + r * 0.3).toFixed(2)}"/></g><text x="${(x0 + casGap * k).toFixed(2)}" y="127.32" font-size="${ds}">${esc(cas)}</text>`; })() : ''}${wr ? `<text x="82.2" y="${(126.56 + extra).toFixed(2)}" font-size="${rs}">${esc(route)}</text>` : `<text x="${(379.94 + dx).toFixed(2)}" y="126.56" font-size="${rs}">${esc(route)}</text>`}</g>${wr ? `<g transform="translate(${(82.2 - 379.94).toFixed(2)},${extra})">${SZ_PIN}</g>` : dx ? `<g transform="translate(${dx.toFixed(2)},0)">${SZ_PIN}</g>` : SZ_PIN}`;
   // loga dopravců v rámečku vpravo nahoře
   const used = new Set(P.smery.flatMap(d => d.sloupce.flatMap(c => c.spoje.filter(Boolean).map(s => s.dopravce))));
   // loga v pořadí ze sekce Dopravci (▲▼); dokud nemá žádný spoj přiřazeného dopravce, tisknou se všichni dopravci projektu
@@ -379,7 +392,7 @@ function wrap(t, w, fs, fam) { const out = []; let line = ''; for (const word of
 
 function buildPages() {
   applyDensity();
-  L.top = 199.2 + Math.max(0, uvodLines().length - 2) * 20.006;
+  L.top = 199.2 + Math.max(0, uvodLines().length - 2) * 20.006 + headerGeom().extra;
   LINE_COLORS = new WeakMap(); P.smery.forEach(assignLineColors);
   syncMirrors();
   const pages = [];

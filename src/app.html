@@ -38,7 +38,7 @@ table.ed td.nm>.nm{display:flex;align-items:center}
 table.ed .dirlab{padding:0 6px;font-weight:600}
 table.ed .zn{display:flex;min-width:96px}
 table.ed .zn button{border:0;border-left:1px solid var(--line);border-radius:0;min-height:26px;padding:0 6px}
-#jrDlg{width:min(1040px,96vw);max-height:92vh;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);padding:16px}
+#jrDlg{width:min(1280px,97vw);max-height:92vh;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);padding:16px}
 #jrDlg::backdrop{background:rgba(0,0,0,.45)}
 #jrDlg .dlghead{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
 #jrDlg h2{margin:0}
@@ -53,7 +53,8 @@ table.ed .zn button{border:0;border-left:1px solid var(--line);border-radius:0;m
 #jrList td.t{font-variant-numeric:tabular-nums}
 #jrList .jrgrp{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 2px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;font-size:13px}
 #jrList .jrgrp select,#jrList .jrgrp input{width:auto;display:inline-block;padding:2px 4px}
-#jrList select.jrnad{width:auto;max-width:150px;padding:1px 2px}
+#jrList select.jrnad{width:auto;padding:1px 2px}
+#jrList .jrgl{display:inline-flex;gap:4px;align-items:center;white-space:nowrap}
 #jrList .pruj{color:#b45309;font-style:normal;font-weight:600}
 #aswDlg{width:min(900px,96vw);max-height:92vh;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);padding:16px}#aswDlg::backdrop{background:rgba(0,0,0,.45)}#aswDlg .dlghead{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}#aswDlg table{border-collapse:collapse;font-size:13px}#aswDlg td,#aswDlg th{border-bottom:1px solid var(--line);padding:3px 8px;text-align:left}
 #pdfDlg{width:min(1100px,96vw);max-height:92vh;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);padding:16px}
@@ -95,7 +96,8 @@ section.card{background:var(--panel);border:1px solid var(--line);border-radius:
 label{display:block;font-size:13px;color:var(--muted)}
 input[type=text],input[type=date],select,textarea{font:16px/1.3 system-ui,sans-serif;width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:var(--field);color:var(--ink)}
 textarea{min-height:60px;resize:vertical}
-.carrier{display:grid;grid-template-columns:70px minmax(0,1fr) minmax(0,1.3fr) auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.carrier{display:grid;grid-template-columns:90px 80px minmax(0,1fr);gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.carrier>.btns{grid-column:2/-1}
 .carrier img{max-height:28px;max-width:90px;background:#fff;padding:2px;border-radius:3px}
 @media(max-width:640px){.carrier{grid-template-columns:1fr 1fr}}
 .note{font-size:13px;color:var(--muted);margin:6px 0 0}
@@ -131,13 +133,12 @@ table.ed .stkend{box-shadow:3px 0 0 var(--line)}
 table.ed tr.band .bandin{position:sticky;left:0;display:inline-block;padding:6px 8px}
 table.ed tr.band th.bandth{padding:0}
 /* úzké okno: užší názvy stanic, aby pro časy zbylo víc místa */
-table.ed.compact .nm input{width:175px}
-table.ed.compact .nm input.tr{width:64px}
 table.ed.compact th .nm{flex-wrap:wrap;white-space:normal}
 table.ed input,table.ed select{border:0;border-radius:0;padding:5px 6px;font-size:13px;width:100%;background:transparent;color:inherit}
-table.ed .t input{width:62px;text-align:right;font-variant-numeric:tabular-nums}
+table.ed .t input{width:74px;text-align:right;font-variant-numeric:tabular-nums}
 table.ed .km input{width:40px;text-align:right}
 table.ed .nm input{width:250px}
+table.ed td .nm input.nmv{width:var(--nmw,250px)}table.ed td .nm input.tr{width:var(--trw,110px)}
 table.ed th{background:var(--panel);font-weight:600;padding:4px 6px;text-align:left}
 table.ed tr.band th{background:var(--ink);color:var(--bg);padding:6px 8px}
 table.ed tr.band.bus th{background:var(--red)}
@@ -188,7 +189,7 @@ table.ed input[type=color]{width:100%;height:26px;padding:0 2px}
         <p id="fDatWarn" class="datwarn" style="grid-column:1/-1" hidden role="alert"></p>
         <p class="note" style="grid-column:1/-1;margin:0"><label style="display:inline" title="Výluka trvá bez přerušení od data a času začátku do data a času konce. V záhlaví se tiskne např. „1. 1. 6:00 – 5. 1. 2027 14:00“ a předvyplnění z JŘ vlaků hledá vlaky v celém tomto období."><input id="fNepr" type="checkbox"> Nepřetržitá výluka (od data a času do data a času)</label></p>
         <div id="fCasBox"><label for="fCas">Čas výluky (nepovinné)</label><input id="fCas" type="text" placeholder="např. 8:05 – 16:55"></div><div id="fNeprBox" hidden><label>Začátek a konec (čas)</label><div style="display:flex;gap:6px"><input id="fCasOd" type="time" aria-label="čas začátku výluky (první den)"><input id="fCasDo" type="time" aria-label="čas konce výluky (poslední den)"></div></div>
-        <div><label for="fRov">ROV a etapa (nepovinné)</label><div style="display:flex;gap:6px"><input id="fRov" type="text" inputmode="numeric" maxlength="5" placeholder="ROV, např. 35001" title="Číslo rozkazu o výluce (5 číslic). Vyplněné ROV slouží jako předvolba názvu souborů: VJR_35001_A1_15-2 (ROV, etapa, den a měsíc platnosti od)."><input id="fEtapa" type="text" maxlength="4" placeholder="etapa, např. A1" title="Etapa výluky: písmeno, případně s číselným indexem (A, B1, C12)" style="width:110px;flex:none"></div></div>
+        <div><label for="fRov">ROV a etapa (nepovinné)</label><div style="display:flex;gap:6px"><input id="fRov" type="text" inputmode="numeric" maxlength="5" placeholder="35001" title="Číslo rozkazu o výluce (5 číslic). Vyplněné ROV slouží jako předvolba názvu souborů: VJR_35001_A1_15-2 (ROV, etapa, den a měsíc platnosti od)."><input id="fEtapa" type="text" maxlength="4" placeholder="A1" title="Etapa výluky: písmeno, případně s číselným indexem (A, B1, C12)" style="width:90px;flex:none"></div></div>
         <p id="fRovWarn" class="datwarn" style="grid-column:1/-1" hidden role="alert"></p>
         <div style="grid-column:1/-1"><label for="fTrasa">Místo / trasa výluky</label><input id="fTrasa" type="text"></div>
         <div style="grid-column:1/-1"><label for="fUvod">Text nad tabulkou</label><textarea id="fUvod"></textarea><p class="note" style="margin-top:2px">Ve vzoru má dva řádky; delší text tabulku posune níž. Nový řádek (Enter) = zalomení.</p></div>
@@ -212,7 +213,7 @@ table.ed input[type=color]{width:100%;height:26px;padding:0 2px}
         <button id="btnAddBand" class="small">+ Pásmo</button>
         <button id="btnSort" class="small">Seřadit spoje podle času</button>
         <button id="btnAddBack" class="small">+ Směr ZPĚT</button>
-        <input id="fDirText" type="text" aria-label="Text za směrem" placeholder="text za směrem, např. linky (nepovinné)" title="Nepovinný text, který se vytiskne za směrem v nadpisu tabulky (netučně v závorce), např. linky S5, R45. Prázdné = nic se netiskne. Platí pro zobrazený směr." style="width:260px;display:inline-block;padding:4px 8px;font-size:13px">
+        <input id="fDirText" type="text" aria-label="Text za směrem" placeholder="text za směrem, např. linky" title="Nepovinný text, který se vytiskne za směrem v nadpisu tabulky (netučně v závorce), např. linky S5, R45. Prázdné = nic se netiskne. Platí pro zobrazený směr." style="width:300px;display:inline-block;padding:4px 8px;font-size:13px">
         <button id="btnAddDir" class="small">+ Prázdný směr</button>
         <button id="btnDelDir" class="small danger">Smazat směr</button>
       </div>
@@ -265,7 +266,7 @@ table.ed input[type=color]{width:100%;height:26px;padding:0 2px}
     <div><label for="jrCasDo">Odjezd do (nepovinné)</label><input id="jrCasDo" type="time" title="Nepřetržitá výluka: čas do platí jen poslední den."></div>
     <div class="jrbtn"><label>&nbsp;</label><button id="jrFind" class="primary">Najít vlaky</button></div>
   </div>
-  <p class="note"><label style="display:inline" title="Zapnuto: výluka trvá bez přerušení od data a času začátku do data a času konce (např. 18. 1. 6:00 – 19. 1. 10:00). Vypnuto: denní výluka, čas odjezdu od–do platí v každém dni."><input id="jrNepr" type="checkbox"> Nepřetržitá výluka (čas od platí první den, čas do poslední den)</label> · <label style="display:inline"><input id="jrZpet" type="checkbox" checked> Vyplnit i směr ZPĚT (Kam → Odkud)</label> · <label style="display:inline"><input id="jrCast" type="checkbox" checked> Zahrnout i vlaky, které jedou jen po části úseku</label> · <label style="display:inline"><input id="jrOdboc" type="checkbox"> i vlaky, které na trasu přijíždějí nebo z ní odbočují (jiná čísla tratí)</label> · <label style="display:inline" title="Vlaky, které krajní stanicí úseku projíždějí (nezastaví v ní), ale v úseku zastavují. Pozná se podle km polohy stanic z traťových tabulek. V seznamu jsou označené „projíždí“ a jde je vyřadit."><input id="jrPruj" type="checkbox" checked> i vlaky, které krajní stanicí projíždějí (podle km)</label> · <label style="display:inline"><input id="jrPozn" type="checkbox" checked> Poznámky k vlakům z CIS JŘ (omezení jízdy, tarif, nástup) převzít jako vysvětlivky</label></p>
+  <p class="note"><label style="display:inline" title="Zapnuto: výluka trvá bez přerušení od data a času začátku do data a času konce (např. 18. 1. 6:00 – 19. 1. 10:00). Vypnuto: denní výluka, čas odjezdu od–do platí v každém dni."><input id="jrNepr" type="checkbox"> Nepřetržitá výluka (čas od platí první den, čas do poslední den)</label> · <label style="display:inline"><input id="jrZpet" type="checkbox" checked> Vyplnit i směr ZPĚT (Kam → Odkud)</label> · <label style="display:inline"><input id="jrCast" type="checkbox" checked> Zahrnout i vlaky, které jedou jen po části úseku</label> · <label style="display:inline"><input id="jrOdboc" type="checkbox"> i vlaky, které na trasu přijíždějí nebo z ní odbočují (jiná čísla tratí)</label> · <label style="display:inline" title="Vlaky, které krajní stanicí úseku projíždějí (nezastaví v ní), ale v úseku zastavují. Pozná se podle km polohy stanic z traťových tabulek. V seznamu jsou označené „projíždí“ a jde je vyřadit."><input id="jrPruj" type="checkbox" checked> i vlaky, které krajní stanicí projíždějí (podle km)</label> · <label style="display:inline"><input id="jrPozn" type="checkbox" checked> Poznámky k vlakům z CIS JŘ (omezení jízdy, tarif, nástup) převzít jako vysvětlivky</label> · <label style="display:inline" title="Zapnuto: pásmo NAD se vytvoří jen se zastávkami (stanicemi úseku výluky), bez spojů a časů autobusů. Spoje NAD pak doplníte importem exportu z ASW JŘ (tlačítko Import) – spáruje je s vlaky podle čísla."><input id="jrBezNad" type="checkbox"> Pásmo NAD nevyplňovat (spoje NAD doplním v dalším kroku importem z ASW JŘ)</label></p>
   <p class="note" id="jrStatus"></p>
   <div id="jrList"></div>
   <datalist id="jrStanice"></datalist>

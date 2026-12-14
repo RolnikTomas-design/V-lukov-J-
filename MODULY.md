@@ -14,7 +14,7 @@ Při chybě nebo návratu zpět se dá vrátit jen jeden soubor (modul). Sady te
 | M1+M2 Import PDF | `60-import-pdf.js` | jádro (`pdfLines`, `pdfTables`) a pravidla (`pdfCleanName`, `pdfValidity`, `pdfMeta`, dopravce, směr), dialog importu | T-ČD, T-Dopravci, T-Organizátoři, T-Výstup |
 | M5 Výstup PDF | `65-vystup-pdf.js` | převod stran na PDF A4/A3, tisk | kouřový test |
 | M4 Značky, našeptávač | `70-znacky-zastavky.js` | výběr značek JŘ, našeptávač zastávek NAD | T-Editor |
-| M6 CIS JŘ | `80-cisjr.js` + `nastroje/vlaky.py`, `nastroje/linky.py` | předvyplnění tabulky z JŘ vlaků (roční JŘ / aktuální stav, rozpětí dnů, linka, značky, průjezdné vlaky, skupiny, úsek NAD na vlak, donačtení do tabulky) | T-CIS, T-VlnaB |
+| M6 CIS JŘ | `80-cisjr.js` + `nastroje/vlaky.py`, `nastroje/linky.py` | předvyplnění tabulky z JŘ vlaků (roční JŘ / aktuální stav, rozpětí dnů, linka, značky, průjezdné vlaky, skupiny, úsek NAD na vlak, donačtení do tabulky, skupina podle dopravce a linky, pásmo NAD bez spojů, km do hotové tabulky) | T-CIS, T-VlnaB, T-1.10 |
 | M8 ASW JŘ | `85-asw.js` | import NAD z exportů ASW JŘ (tam, zpět, celkový), párování s vlaky podle čísla | T-ASW |
 | M7 Vzhled | `90-vzhled.js` | číslo verze, tmavý režim, tlačítko Poslat připomínku | kouřový test, T-ASW |
 | Start | `99-start.js` | první vykreslení | kouřový test |

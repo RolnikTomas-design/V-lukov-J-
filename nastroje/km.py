@@ -42,6 +42,15 @@ def parse_page(page):
         if not ks: continue
         main = ks[-1]; br = next((w for w in reversed(ks[:-1]) if main['x0'] - w['x1'] < 20), None)
         heads.append({'top': s['top'], 'nx': s['x0'], 'k2': main['x1'], 'k1': br['x1'] if br else None})
+    # tratě jiného provozovatele dráhy (např. 313 „km PKP CARGO INTERNATIONAL a.s. Vlak“): hlavička = slovo hned za „km“ v řádku se slovem Vlak
+    for k in kmw:
+        if any(abs(h['top'] - k['top']) < 8 for h in heads): continue
+        row = [w for w in words if abs(w['top'] - k['top']) < 1]
+        vl = [w for w in row if w['text'].startswith('Vlak') and w['x0'] > k['x1']]
+        nx = sorted([w for w in row if w['x0'] > k['x1'] and w['x0'] - k['x1'] < 30], key=lambda w: w['x0'])
+        if not vl or not nx or nx[0]['text'] in ('km', 'Vlak') or NUM.match(nx[0]['text']): continue
+        if any(w['text'] == 'km' and w['x0'] > k['x1'] and w['x1'] < vl[0]['x0'] for w in row): continue  # levý sloupec odbočky – hlavička podle pravého km
+        heads.append({'top': k['top'], 'nx': nx[0]['x0'], 'k2': k['x1'], 'k1': None})
     res = []
     for r in rows_of(words):
         top = r[0]['top']
@@ -94,11 +103,15 @@ def main(out, src):
             print('chyba', f, e, file=sys.stderr); continue
         if st: trate[t] = st
         print(t, len(st), file=sys.stderr)
-    try:
-        if json.load(open(out, encoding='utf-8')).get('trate') == trate: print('beze změny', file=sys.stderr); return
-    except Exception: pass
+    # tratě, které se tentokrát nestáhly (web ČD na některé neodkazuje ani je nevydává, např. 091 z ručně dodané složky KJŘ SŽ), zůstanou z minula
+    try: old = json.load(open(out, encoding='utf-8')).get('trate') or {}
+    except Exception: old = {}
+    for t in old:
+        if t not in trate: trate[t] = old[t]; print(t, 'ponecháno z minula', file=sys.stderr)
+    trate = dict(sorted(trate.items()))
+    if old == trate: print('beze změny', file=sys.stderr); return
     json.dump({'vytvoreno': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
-               'zdroj': 'traťové tabulky knižního JŘ (Správa železnic), PDF z www.cd.cz/jizdni-rad/tratove-jizdni-rady/',
+               'zdroj': 'traťové tabulky knižního JŘ (Správa železnic), PDF z www.cd.cz/jizdni-rad/tratove-jizdni-rady/ a složka KJR2027_SZ',
                'trate': trate}, open(out, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 
 if __name__ == '__main__':
