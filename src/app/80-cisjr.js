@@ -111,15 +111,23 @@ const jrIsoAdd = (iso, k) => new Date(Date.parse(iso + 'T12:00:00Z') + k * 864e5
 function jrFind(a, b, o) {
   const A = new Set(JR.byName.get(norm(a)) || []), B = new Set(JR.byName.get(norm(b)) || []), V = o.pres ? new Set(JR.byName.get(norm(o.pres)) || []) : null;
   const dates = o.dates, od = o.casOd, doo = o.casDo;
+  // noční výluka: čas „do“ menší než „od“ (22:00–4:00) = přes půlnoc; odjezdy po půlnoci patří k následujícímu dni (od 1.8.0)
+  const noc = !o.neprer && od != null && doo != null && doo < od;
+  const last = dates.length - 1;
   const ok = (v, ia) => {
     const dep = v.z[ia][2] ?? v.z[ia][1]; if (dep == null) return null;
     const t = ((dep % 1440) + 1440) % 1440;
-    if ((od != null && t < od) || (doo != null && t > doo)) return null;
-    const d0 = jrDays(v.o, dates[0]) - Math.floor(dep / 1440);  // odjezd po půlnoci = vlak vyjel předchozí den
-    const jede = dates.map((_, k) => jrRuns(v, d0 + k, o.stav));
+    let posun = 0, okDen = null;
+    if (o.neprer) {
+      // nepřetržitá výluka: čas od platí jen první den, čas do jen poslední den, mezi tím celý den
+      okDen = k => (k > 0 || od == null || t >= od) && (k < last || doo == null || t <= doo);
+    } else if (noc) { if (t > doo && t < od) return null; if (t <= doo) posun = 1; }
+    else if ((od != null && t < od) || (doo != null && t > doo)) return null;
+    const d0 = jrDays(v.o, dates[0]) - Math.floor(dep / 1440) + posun;  // odjezd po půlnoci = vlak vyjel předchozí den
+    const jede = dates.map((_, k) => (!okDen || okDen(k)) && jrRuns(v, d0 + k, o.stav));
     if (!jede.some(Boolean)) return null;
     // rozdíl proti druhému stavu (roční JŘ vs. aktuální stav) v zadané dny
-    const jine = dates.map((_, k) => jrRuns(v, d0 + k, o.stav === 'rocni' ? 'aktualni' : 'rocni'));
+    const jine = dates.map((_, k) => (!okDen || okDen(k)) && jrRuns(v, d0 + k, o.stav === 'rocni' ? 'aktualni' : 'rocni'));
     return { t, jede, zm: jede.some((x, k) => x !== jine[k]) ? jede.filter((x, k) => x && !jine[k]).length ? 'odr' : 'jine' : '' };
   };
   const res = [], direct = [];
@@ -134,12 +142,21 @@ function jrFind(a, b, o) {
   if (o.cast && direct.length) {
     // stanice úseku a jejich pořadí podle přímých vlaků
     const pos = new Map(); jrOrder(direct.map(([v, ia, ib]) => ({ v, ia, ib }))).forEach((st, k) => pos.set(st, k));
+    // dvojice stanic, mezi kterými jede některý přímý vlak (pro přeskočení zastávek, kde přímé vlaky nestaví)
+    const pary = new Set(); for (const [v, ia, ib] of direct) for (let x = ia; x < ib; x++) for (let y = x + 1; y <= ib; y++) pary.add(v.z[x][0] + '>' + v.z[y][0]);
     for (const v of JR.vlaky) {
       if (used.has(v)) continue;
       let best = null;
+      // souvislý běh zastávek v pořadí úseku; mezi nimi smí být zastávky, kde přímé vlaky nestaví (rychlíky menší zastávky projíždějí),
+      // nejvýš 8 za sebou a jen mezi stanicemi, mezi kterými jede i některý přímý vlak – odbočky (Poříčany – Nymburk) se tak nepřiberou
+      // (od 1.8.0, dřív musely všechny zastávky ležet na trase přímých vlaků)
       for (let i = 0; i < v.z.length; i++) {
         if (!pos.has(v.z[i][0])) continue;
-        let j = i; while (j + 1 < v.z.length && pos.has(v.z[j + 1][0]) && pos.get(v.z[j + 1][0]) > pos.get(v.z[j][0])) j++;
+        let j = i;
+        for (;;) {
+          let k = j + 1; while (k < v.z.length && !pos.has(v.z[k][0]) && k - j <= 8) k++;
+          if (k < v.z.length && pos.has(v.z[k][0]) && pos.get(v.z[k][0]) > pos.get(v.z[j][0]) && (k === j + 1 || pary.has(v.z[j][0] + '>' + v.z[k][0]))) j = k; else break;
+        }
         if (j > i && (!best || j - i > best[1] - best[0])) best = [i, j];
         i = j;
       }
@@ -283,6 +300,7 @@ $('#btnJr').onclick = async () => {
     $('#jrStanice').innerHTML = [...new Set(j.stanice.map(s => s[1]))].sort((x, y) => x.localeCompare(y, 'cs')).map(n => `<option value="${esc(n)}">`).join('');
   }
   if (!$('#jrDenDo').value && P.meta.do && P.meta.do !== $('#jrDen').value) $('#jrDenDo').value = P.meta.do;
+  if (P.meta.nepretrzita) { $('#jrNepr').checked = true; if (!$('#jrCasOd').value && P.meta.casOd) $('#jrCasOd').value = P.meta.casOd; if (!$('#jrCasDo').value && P.meta.casDo) $('#jrCasDo').value = P.meta.casDo; }
   $('#jrDenDo').min = $('#jrDen').value;
   $('#jrStatus').textContent = `Data CIS JŘ (Ministerstvo dopravy, JŘ vlaků Správy železnic), stažena ${JR.vytvoreno.slice(0, 10).split('-').reverse().map(Number).join('. ')}.` + (JR.vlaky.some(v => v.b0 != null) ? ' Ve výchozím stavu se hledá podle ročního JŘ (bez pozdějších změn); přepnout lze v poli „Stav jízdního řádu“.' : '');
 };
@@ -290,7 +308,7 @@ $('#jrCancel').onclick = () => { $('#jrDlg').close(); };
 /* Vynulování okna předvyplnění (při „Vynulovat formulář“) */
 function jrReset() {
   $('#jrStav').value = 'rocni'; $('#jrOdboc').checked = false; $('#jrPozn').checked = true;
-  for (const id of ['#jrOd', '#jrKam', '#jrPres', '#jrDen', '#jrDenDo', '#jrCasOd', '#jrCasDo', '#jrVOd', '#jrVDo']) $(id).value = '';
+  for (const id of ['#jrOd', '#jrKam', '#jrPres', '#jrDen', '#jrDenDo', '#jrCasOd', '#jrCasDo', '#jrVOd', '#jrVDo']) $(id).value = ''; $('#jrNepr').checked = false;
   $('#jrZpet').checked = true; $('#jrCast').checked = true;
   JR_RES = null; jrRender(); $('#jrStatus').textContent = '';
 }
@@ -308,7 +326,9 @@ $('#jrFind').onclick = () => {
   if (dates.length > 62) { jrChyba('Rozpětí dnů může být nejvýše 62 dnů. U delší výluky zadejte typický týden nebo ji rozdělte.'); return; }
   const [r0, r1] = JR.rozsah || [];
   if (r0 && (dates[0] < r0 || dates[dates.length - 1] > r1)) { jrChyba(`Jízdní řády vlaků v aplikaci platí od ${jrDMY(r0)} do ${jrDMY(r1)}. ${dates[0] > r1 || dates[dates.length - 1] < r0 ? 'Zadané datum' : 'Část zadaných dnů'} je mimo toto období${(dates[0] < r0 ? jrDays(dates[0], r0) : jrDays(r1, dates[dates.length - 1])) > 300 ? ' (není zadán špatný rok?)' : ''}. Zadejte dny v tomto období.`); return; }
-  const stav = $('#jrStav').value, o = { dates, casOd: od, casDo: doo, cast, pres, odboc: $('#jrOdboc').checked, stav };
+  const neprer = $('#jrNepr').checked;
+  if (neprer && dates.length === 1 && od != null && doo != null && doo < od) { jrChyba('Nepřetržitá výluka v jednom dni: čas konce je dřív než čas začátku. Vyplňte i Datum do, nebo zrušte volbu nepřetržité výluky (pak se hledá noční výluka přes půlnoc).'); return; }
+  const stav = $('#jrStav').value, o = { dates, casOd: od, casDo: doo, cast, pres, odboc: $('#jrOdboc').checked, stav, neprer };
   JR_RES = { a, b, den, denDo: dates[dates.length - 1], dates, stav, pres, vyl: vod ? [vod, vdo] : null, tam: jrFind(a, b, o), zpet: $('#jrZpet').checked ? jrFind(b, a, o) : null };
   const n = JR_RES.tam.length + (JR_RES.zpet?.length || 0);
   const smer = n ? jrSmerProjektu(a, b, [vod, pres, vdo]) : null;

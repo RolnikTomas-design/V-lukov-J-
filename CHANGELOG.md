@@ -8,6 +8,36 @@ uložené projekty nepřečtou, první (2.0.0). Každá verze je v historii GitH
 (značky `vX.Y.Z` z pracovního prostředí Claude nejdou nahrát, proto se návrat řídí číslem commitu).
 Denní aktualizace dat (JŘ vlaků, zastávky) se sem nepíšou, jsou v historii GitHubu.
 
+## 1.8.0 – 2026-12-14
+
+### Přidáno
+- **Import NAD z exportů ASW JŘ** (nový modul `85-asw.js`): soubory „tam“, „zpět“ i „celkový“ (.xlsx) přes „Otevřít nebo importovat“, lze všechny najednou (stejné spoje se nezdvojí, názvy zastávek z celkového JŘ). Spoje se párují s vlaky v projektu podle čísla v řádku „Náhrada vlak“ / „číslo vlaku“: spoj za vlak doplní pásmo NAD ve sloupci vlaku, druhý autobus (305504, 405511) dostane vlastní sloupec vedle vlaku (dřívější odjezd před ním, pozdější za ním), spoj bez vlaku se zařadí podle času. Pásmo NAD se nahradí zastávkami z ASW (krajní nahrazují krajní stanice úseku, mezilehlé podle shody názvu se stanicí). Typ „x“ = na znamení, „K“ = projíždí (čára), spoj bez mezilehlých zastávek = označení R, ostatní Z. Platnost „Platí od … do …“ se převezme, když v projektu chybí. Kontrolní okno před vložením. Bez vlaků v projektu vznikne tabulka jen s pásmem NAD.
+- **Nepřetržitá výluka**: volba v sekci Výluka (čas začátku a konce místo volného času, záhlaví „18. 1. 6:00 – 19. 1. 2027 10:00“, `meta.nepretrzita`, `meta.casOd`, `meta.casDo`) a v okně předvyplnění (čas od platí jen první den, čas do jen poslední den; dny provozu vlaků se počítají jen v době výluky).
+- **Barva z palety**: v záhlaví spoje tlačítko s paletou 7 barev vzoru SŽ. U NAD ve výchozím stavu pro všechny spoje stejného označení ve všech tabulkách (pamatuje se v `meta.barvyDruhu`, dostanou ji i ZPĚT a nově přidané spoje), volitelně jen pro jeden spoj, vlastní barva, výchozí barva.
+- **Seznam náhradních zastávek**: všechny zastávky NAD v pořadí jízdy (i mezilehlé bez „za stanici“), nové pole **umístění** zastávky (`z.umisteni`, tiskne se za názvem; stejně pojmenovaná zastávka v jiných tabulkách ho dostane také), od 4 zastávek ve dvou sloupcích. Tiskne se, jen když má některá zastávka „za stanici“ nebo umístění a seznam se liší od tabulky.
+- **Stránkování** výstupu: „Strana 1 z 2 – pokračování na další straně“ (jen u vícestránkového JŘ).
+- **Náhled v novém okně** (druhá obrazovka); editor tabulky má mezitím celou šířku.
+- Tlačítko **Poslat připomínku**: e-mail na adresu správce s předmětem „[VJŘ připomínka] v1.8.0 – trasa“ (pro pravidlo v poště), verzí, prohlížečem a ROV v textu; rozpracovaný projekt se zároveň uloží k přiložení.
+
+### Opraveno
+- Předvyplnění, „vlaky po části úseku“: dřív se nenašly vlaky, které zastavují i tam, kde přímé vlaky projíždějí (Brno hl. n. – Nezamyslice: 26 Os Vyškov na Moravě – Nezamyslice chybělo; Hradec Králové – Trutnov: 16 vlaků HK – Jaroměř se našlo jen s volbou odbočujících vlaků). Nově smí mezi stanicemi úseku být až 8 zastávek, kde přímé vlaky nestaví, a to jen mezi stanicemi, mezi kterými jede i některý přímý vlak (odbočky jako Poříčany – Nymburk se nepřiberou).
+- Předvyplnění, noční výluka: čas odjezdu „do“ menší než „od“ (22:00–4:00) dřív nenašel nic; teď = přes půlnoc, odjezdy po půlnoci patří k následujícímu dni.
+- Import PDF, platnost (O10 z hlídání): „od 14. prosince 2026 do 8. listopadu 2027 mimo 29. března a 17. května 2027“ / „kromě …“ se četlo jako konec platnosti dne výjimky (u k090 navíc s rokem 2025). Výjimky za „mimo / kromě / vyjma / s výjimkou“ se teď ignorují, pokud před nimi je úplné „od … do …“.
+
+### Dotčené moduly
+- M0 Základ (`00-zaklad.js`: `dateRangeNepr`), M5 Sazba (`20-sazba.js`: barva podle označení, seznam náhradních zastávek, stránkování, náhled v okně), M4 Formulář (`30-formular.js`), M4 Editor (`40-editor.js`: paleta, umístění), M3 Soubory (`50-soubory.js`: rozpoznání ASW), M1+M2 Import PDF (`60-import-pdf.js`: `pdfValidity`), M6 CIS JŘ (`80-cisjr.js`: `jrFind`), nový M8 ASW JŘ (`85-asw.js`), M7 Vzhled (`90-vzhled.js`: verze, připomínky), `app.html`.
+
+### Testy (před = verze 1.7.0, po = 1.8.0)
+- Import 135 PDF: 132 beze změny, 3 opravené (platnost k083, k090, DÚK U28 = O10).
+- T-Výstup: 241 stran; bez čísla strany by se lišily jen 4 strany 3 souborů O10 (datum v záhlaví), ostatní rozdíly = nový řádek „Strana X z N“ u vícestránkových JŘ.
+- T-Editor: 30 z 30.
+- T-CIS: 24 z 24 (nově: Brno – Nezamyslice 22 vlaků z toho 13 Os, noční výluka Praha – Kolín 22:00–4:00, nepřetržitá výluka HK – Trutnov 12. 1. 6:00 – 13. 1. 10:00). Praha – Kolín beze změny; u HK – Trutnov se 16 vlaků HK – Jaroměř nově hlásí jako „po části úseku“ místo „odbočující“.
+- Nová sada T-ASW: 17 z 17 (import pilotu ROV 53014 Hněvčeves – Hořice v Podkrkonoší; pořadí sloupců TAM i ZPĚT shodné s ručním zpracováním ve Wordu, paleta, umístění, stránkování, nepřetržitá výluka, náhled v okně, připomínka).
+
+### Návrat
+- celá verze: vrátit kód na commit `8092bb0` (verze 1.7.0)
+- jen import ASW: smazat `src/app/85-asw.js`, dialog `#aswDlg` v `app.html` a větev `aswDetect` v `50-soubory.js`
+
 ## 1.7.0 – 2026-12-13
 
 ### Přidáno

@@ -115,6 +115,13 @@ function dateRange(od, dd) {
   if (a && b) return a.y === b.y ? `${a.s} – ${b.s} ${b.y}` : `${a.s} ${a.y} – ${b.s} ${b.y}`;
   return a ? `od ${a.s} ${a.y}` : `do ${b.s} ${b.y}`;
 }
+/* Nepřetržitá výluka: „18. 1. 6:00 – 19. 1. 2027 10:00“ (rok u začátku jen při přechodu roku) */
+function dateRangeNepr(m) {
+  const a = fmtDate(m.od), b = fmtDate(m.do), ca = String(m.casOd || '').replace(/^0(\d)/, '$1'), cb = String(m.casDo || '').replace(/^0(\d)/, '$1');
+  if (!a || !b) return dateRange(m.od, m.do);
+  const sa = a.y === b.y ? a.s : `${a.s} ${a.y}`;
+  return `${sa}${ca ? ' ' + ca : ''} – ${b.s} ${b.y}${cb ? ' ' + cb : ''}`;
+}
 const ctx = document.createElement('canvas').getContext('2d');
 function tw(text, size, bold, fam) { ctx.font = `${bold ? 'bold ' : ''}${size}px ${fam || TFONT}`; return ctx.measureText(text).width; }
 

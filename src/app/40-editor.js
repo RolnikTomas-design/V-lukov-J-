@@ -40,10 +40,10 @@ function renderEditor() {
     h += attr('Značky (klikněte)', 'znacky', (s, j) => `<div class="zn"><input type="text" data-sp="${j}:${bi}:znacky" value="${esc(s?.znacky || '')}" title="Klikněte pro výběr značek; lze psát i ručně, oddělené mezerou"><button class="small" data-znpick="${j}:${bi}" title="Vybrat značky" aria-label="Vybrat značky">▾</button></div>`);
     h += attr('Vypsat na tabuli', 'tabule', (s, j) => `<select data-sp="${j}:${bi}:tabule" title="Spoj se vypisuje na informační (odjezdové) tabuli; v hlavičce spoje se vytiskne šedé kolečko"><option value="" ${isTabule(s) ? '' : 'selected'}>NE</option><option value="ano" ${isTabule(s) ? 'selected' : ''}>ANO</option></select>`);
     h += attr('Časy v pásmu', 'casy', (s, j) => s && Object.keys(s.casy || {}).length ? `<button class="small danger" data-clrt="${j}:${bi}" title="Smazat všechny časy tohoto spoje v pásmu ${bi + 1} (číslo, druh a značky zůstanou)">smazat časy</button>` : '');
-    h += attr('Barva čísla a časů', 'barva', (s, j) => `<input type="color" data-sp="${j}:${bi}:barva" value="${s ? (s.barva || spColor(s)) : '#000000'}">`);
+    h += attr('Barva čísla a časů', 'barva', (s, j) => s ? `<button class="small barbtn" data-barpick="${j}:${bi}" title="Vybrat barvu z palety (u NAD i pro všechny spoje stejného označení)" aria-label="Barva spoje" style="background:${spColor(s)}"></button>` : '');
     h += attr('Barva čáry linky (NAD)', 'cara', (s, j) => s && s.typ === 'bus' ? `<input type="color" data-sp="${j}:${bi}:cara" value="${lineColor(s)}">` : '');
     b.zastavky.forEach((z, zi) => {
-      h += `<tr class="${b.typ === 'bus' ? 'busstop' : ''}"><td class="km stk"><input type="text" data-st="${bi}:${zi}:km" value="${esc(z.km)}" aria-label="km"></td><td class="nm stk"><div class="nm"><input type="text" ${b.typ === 'bus' ? 'data-bus autocomplete="off"' : 'list="kjrStanice"'} data-st="${bi}:${zi}:nazev" value="${esc(z.nazev)}" placeholder="${b.typ === 'bus' ? 'zastávka NAD (nabídka z CIS JŘ)' : 'název stanice'}" aria-label="zastávka"><input type="text" class="tr" data-st="${bi}:${zi}:trate" value="${esc(z.trate || '')}" placeholder="tratě" aria-label="přestupní tratě">${b.typ === 'bus' ? `<input type="text" class="za" list="kjrStanice" data-st="${bi}:${zi}:za" value="${esc(z.za || '')}" placeholder="za stanici" title="Kterou stanici vlaku tato zastávka NAD nahrazuje (pro seznam náhradních zastávek pod tabulkou)" aria-label="za stanici">` : ''}</div></td><td class="op3 stk stkend"><div class="ops"><label title="tučně (hlavní stanice)"><input type="checkbox" data-st="${bi}:${zi}:tucne" ${z.tucne ? 'checked' : ''}>B</label><label title="zastávka NAD (červeně)"><input type="checkbox" data-st="${bi}:${zi}:nad" ${z.nad ? 'checked' : ''}>N</label><button class="small" data-mvst="${bi}:${zi}:-1" title="Posunout zastávku nahoru" aria-label="Posunout zastávku nahoru" ${zi === 0 ? 'disabled' : ''}>▲</button><button class="small" data-mvst="${bi}:${zi}:1" title="Posunout zastávku dolů" aria-label="Posunout zastávku dolů" ${zi === b.zastavky.length - 1 ? 'disabled' : ''}>▼</button><button class="small" data-insst="${bi}:${zi}" title="Vložit novou zastávku pod tuto" aria-label="Vložit zastávku pod">+</button><button class="small danger" data-delst="${bi}:${zi}" title="Smazat zastávku">✕</button></div></td>${d.sloupce.map((c, j) => `<td class="t"><input type="text" data-t="${j}:${bi}:${zi}" value="${esc(c.spoje[bi]?.casy[z.id] || '')}"></td>`).join('')}</tr>`;
+      h += `<tr class="${b.typ === 'bus' ? 'busstop' : ''}"><td class="km stk"><input type="text" data-st="${bi}:${zi}:km" value="${esc(z.km)}" aria-label="km"></td><td class="nm stk"><div class="nm"><input type="text" ${b.typ === 'bus' ? 'data-bus autocomplete="off"' : 'list="kjrStanice"'} data-st="${bi}:${zi}:nazev" value="${esc(z.nazev)}" placeholder="${b.typ === 'bus' ? 'zastávka NAD (nabídka z CIS JŘ)' : 'název stanice'}" aria-label="zastávka"><input type="text" class="tr" data-st="${bi}:${zi}:trate" value="${esc(z.trate || '')}" placeholder="tratě" aria-label="přestupní tratě">${b.typ === 'bus' ? `<input type="text" class="za" list="kjrStanice" data-st="${bi}:${zi}:za" value="${esc(z.za || '')}" placeholder="za stanici" title="Kterou stanici vlaku tato zastávka NAD nahrazuje (pro seznam náhradních zastávek pod tabulkou)" aria-label="za stanici"><input type="text" class="za um" data-st="${bi}:${zi}:umisteni" value="${esc(z.umisteni || '')}" placeholder="umístění" title="Umístění zastávky NAD (např. u žel. přejezdu, zastávka MHD „Na Staré“). Tiskne se v seznamu náhradních zastávek pod tabulkou; stejně pojmenovaná zastávka v ostatních tabulkách ho dostane také." aria-label="umístění zastávky">` : ''}</div></td><td class="op3 stk stkend"><div class="ops"><label title="tučně (hlavní stanice)"><input type="checkbox" data-st="${bi}:${zi}:tucne" ${z.tucne ? 'checked' : ''}>B</label><label title="zastávka NAD (červeně)"><input type="checkbox" data-st="${bi}:${zi}:nad" ${z.nad ? 'checked' : ''}>N</label><button class="small" data-mvst="${bi}:${zi}:-1" title="Posunout zastávku nahoru" aria-label="Posunout zastávku nahoru" ${zi === 0 ? 'disabled' : ''}>▲</button><button class="small" data-mvst="${bi}:${zi}:1" title="Posunout zastávku dolů" aria-label="Posunout zastávku dolů" ${zi === b.zastavky.length - 1 ? 'disabled' : ''}>▼</button><button class="small" data-insst="${bi}:${zi}" title="Vložit novou zastávku pod tuto" aria-label="Vložit zastávku pod">+</button><button class="small danger" data-delst="${bi}:${zi}" title="Smazat zastávku">✕</button></div></td>${d.sloupce.map((c, j) => `<td class="t"><input type="text" data-t="${j}:${bi}:${zi}" value="${esc(c.spoje[bi]?.casy[z.id] || '')}"></td>`).join('')}</tr>`;
     });
   });
   h += `<tr class="chain"><th colspan="3" class="stk stkend">Do stanice (cílová stanice spoje)</th>${d.sloupce.map((c, j) => `<td><input type="text" data-chain="${j}:do" value="${esc(c.do)}"></td>`).join('')}</tr>`;
@@ -99,7 +99,8 @@ $('#ed').addEventListener('input', e => {
     s[f] = t.value; if (f === 'typ' && !t.value) c.spoje[+bi] = null;
   }
   else if (t.dataset.st) { detach(d); const [bi, zi, f] = t.dataset.st.split(':'); const z = d.pasma[+bi].zastavky[+zi]; z[f] = (f === 'tucne' || f === 'nad') ? t.checked : t.value;
-    if (f === 'nazev') { const at = autoTrate(t.value, d.pasma[+bi].trat); if (at != null && !z.trate) { z.trate = at; const ti = t.parentElement.querySelector('.tr'); if (ti) ti.value = at; } } }
+    if (f === 'nazev') { const at = autoTrate(t.value, d.pasma[+bi].trat); if (at != null && !z.trate) { z.trate = at; const ti = t.parentElement.querySelector('.tr'); if (ti) ti.value = at; } }
+    if (f === 'umisteni' && String(z.nazev || '').trim()) P.smery.forEach(dd => dd.pasma.forEach(bb => { if (bb.typ === 'bus') bb.zastavky.forEach(zz => { if (zz !== z && norm(zz.nazev || '') === norm(z.nazev)) zz.umisteni = t.value; }); })); }
   else if (t.dataset.t) { const [j, bi, zi] = t.dataset.t.split(':').map(Number); const c = d.sloupce[j]; const z = d.pasma[bi].zastavky[zi]; const s = ensureSp(c, bi); if (t.value.trim()) s.casy[z.id] = t.value.trim(); else delete s.casy[z.id]; cleanSp(c, bi); }
   else return;
   renderPreview();
@@ -162,3 +163,45 @@ $('#btnDemoMerge').onclick = () => {
   msg(`Přidány ${r.spoju} spoje fiktivního dopravce, zařazené podle času mezi spoje ČD. V záhlaví přibylo jeho označení.`);
 };
 
+
+/* ============ Barva spoje z palety (od 1.8.0) ============
+   NAD: barva se ve výchozím stavu nastaví všem spojům se stejným označením (R, Z, …) ve všech tabulkách projektu a pamatuje se
+   v P.meta.barvyDruhu, takže ji dostane i zpětný směr a nově přidané spoje. Volbou „jen tento spoj“ se nastaví jen jednomu spoji. */
+const PALETA = [['#e52121', 'červená'], ['#2a3e91', 'modrá'], ['#f18522', 'oranžová'], ['#7d4f9e', 'fialová'], ['#e8318a', 'růžová'], ['#25a951', 'zelená'], ['#010203', 'černá']];
+let BP = null;
+function openBarPicker(j, bi, anchor) {
+  const s = dir().sloupce[j]?.spoje[bi]; if (!s) return;
+  BP = { j, bi };
+  const bus = s.typ === 'bus', dr = String(s.druh || '').trim(), cur = spColor(s);
+  const pop = $('#barPop');
+  pop.innerHTML = `<div class="znhead"><b>Barva spoje${s.cislo ? ' ' + esc(s.cislo) : ''}</b><button class="small" data-barclose>Zavřít</button></div>
+    <div class="barsw">${PALETA.map(([c, n]) => `<button class="small" data-barset="${c}" title="${n}" aria-label="${n}" aria-pressed="${c === cur}" style="background:${c}"></button>`).join('')}</div>
+    ${bus ? `<p class="note" style="margin:8px 0 0"><label style="display:block"><input type="radio" name="barRozsah" value="druh" checked> všem spojům NAD ${dr ? `s označením „${esc(dr)}“` : 'bez označení'} ve všech tabulkách (i ZPĚT a nově přidaným)</label><label style="display:block"><input type="radio" name="barRozsah" value="spoj"> jen tomuto spoji</label></p>` : ''}
+    <p class="note" style="margin:8px 0 0">Vlastní barva: <input type="color" data-barown value="${cur}" style="width:48px;height:26px;padding:0 2px;vertical-align:middle"> <button class="small" data-barreset>Výchozí barva</button></p>`;
+  pop.hidden = false;
+  const r = anchor.getBoundingClientRect(), w = Math.min(340, window.innerWidth - 16);
+  pop.style.width = w + 'px';
+  pop.style.left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8)) + window.scrollX + 'px';
+  pop.style.top = r.bottom + window.scrollY + 4 + 'px';
+}
+function setBarva(c) {
+  if (!BP) return;
+  const s = dir().sloupce[BP.j]?.spoje[BP.bi]; if (!s) return;
+  const rozsah = document.querySelector('#barPop input[name=barRozsah]:checked')?.value || 'spoj';
+  if (s.typ === 'bus' && rozsah === 'druh') {
+    const dr = String(s.druh || '').trim();
+    P.meta.barvyDruhu ||= {};
+    if (c) P.meta.barvyDruhu[dr] = c; else delete P.meta.barvyDruhu[dr];
+    P.smery.forEach(d => d.sloupce.forEach(col => col.spoje.forEach(x => { if (x && x.typ === 'bus' && String(x.druh || '').trim() === dr) x.barva = ''; })));
+  } else s.barva = c || '';
+  BP = null; $('#barPop').hidden = true; renderEditor(); renderPreview(); persist();
+}
+$('#ed').addEventListener('click', e => { const b = e.target.closest('[data-barpick]'); if (!b) return; const [j, bi] = b.dataset.barpick.split(':').map(Number); openBarPicker(j, bi, b); });
+$('#barPop').addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.barclose != null) { BP = null; $('#barPop').hidden = true; }
+  else if (t.dataset.barset) setBarva(t.dataset.barset);
+  else if (t.dataset.barreset != null) setBarva('');
+});
+$('#barPop').addEventListener('change', e => { if (e.target.dataset.barown != null) setBarva(e.target.value); });
+document.addEventListener('mousedown', e => { if (BP && !e.target.closest('#barPop') && !e.target.closest('[data-barpick]')) { BP = null; $('#barPop').hidden = true; } });

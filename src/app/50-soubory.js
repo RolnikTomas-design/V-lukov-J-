@@ -26,7 +26,7 @@ $('#btnTpl').onclick = () => {
 };
 $('#fileIn').addEventListener('change', async e => {
   const files = [...e.target.files]; e.target.value = '';
-  let added = 0, dirs = 0, cleared = false; const pdfs = [], imgs = [];
+  let added = 0, dirs = 0, cleared = false; const pdfs = [], imgs = [], asw = [], aswNames = [];
   // nový (prázdný) projekt: importovaná šablona nahradí výchozí prázdné tabulky Směr TAM / ZPĚT, nepřidá se za ně
   const fresh = P.smery.every(s => !s.sloupce.length && s.pasma.every(b => b.zastavky.every(z => !z.nazev)));
   for (const f of files) {
@@ -37,7 +37,13 @@ $('#fileIn').addEventListener('change', async e => {
       if (ext === 'json') { const j = JSON.parse(await f.text()); if (!j.smery) throw new Error('není to projekt výluky'); P = j; cur = 0; msg(`Načten projekt ${f.name}.`); continue; }
       let sheets = [];
       if (ext === 'csv' || ext === 'txt') sheets = [parseCSV(await f.text())];
-      else { if (!window.XLSX) throw new Error('knihovna pro XLSX se nenačetla'); const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' }); sheets = wb.SheetNames.filter(n => norm(n) !== 'navod').map(n => XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: false, defval: '' })); }
+      else {
+        if (!window.XLSX) throw new Error('knihovna pro XLSX se nenačetla'); const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
+        sheets = wb.SheetNames.filter(n => norm(n) !== 'navod').map(n => XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: false, defval: '' }));
+        // export z ASW JŘ (plánování NAD): zvláštní import, páruje spoje s vlaky v projektu (od 1.8.0)
+        const named = sheets.map((rows, i) => ({ name: wb.SheetNames[i], rows }));
+        if (aswDetect(named)) { asw.push(...named); aswNames.push(f.name); continue; }
+      }
       for (const rows of sheets) {
         const d = rowsToDirection(rows, ''); if (!d.sloupce.length) continue;
         if (d.vysvetlivky) { P.meta.znacky = { ...(P.meta.znacky || {}), ...d.vysvetlivky }; delete d.vysvetlivky; }
@@ -50,4 +56,8 @@ $('#fileIn').addEventListener('change', async e => {
   if (imgs.length) msg(`${imgs.join(', ')}: jízdní řád je obrázek, aplikace z něj data nepřečte. Požádejte dopravce o PDF s textem nebo vyplněnou šablonu XLSX (tlačítko „Šablona pro dopravce“), případně spoje opište ručně.`);
   if (dirs || files.length > pdfs.length) renderAll();
   if (pdfs.length) openPdfImport(pdfs);
+  if (asw.length) {
+    const parsed = aswParse(asw);
+    if (!parsed.bloky.length) msg(`${aswNames.join(', ')}: v exportu ASW JŘ se nenašla tabulka spojů.`); else openAswImport(parsed, aswNames.join(', '));
+  }
 });

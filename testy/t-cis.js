@@ -117,6 +117,25 @@ const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.spl
   ok('obrácené datum: hlášení s tlačítkem Prohodit data', /dřív než datum od/.test(e1.err || '') && /Prohodit data/.test(e1.err), e1.err);
   const e2 = await find({ ...base, '#jrDen': '2020-01-12' });
   ok('datum mimo období dat: hlášení s obdobím', /platí od .* do /.test(e2.err || '') && /špatný rok/.test(e2.err), e2.err);
+  // 1.8.0: vlaky po části úseku, které stojí i tam, kde přímé vlaky projíždějí (Os Vyškov na Moravě – Nezamyslice při výluce Brno – Nezamyslice)
+  const q18 = q => page.evaluate(q => {
+    for (const [k, v] of Object.entries(q)) { const el = document.querySelector(k); if (el.type === 'checkbox') el.checked = v; else el.value = v; }
+    document.querySelector('#jrFind').click(); const r = window.__jrRes(); if (!r) return { err: document.querySelector('#jrStatus').textContent };
+    return { n: r.tam.length, os: r.tam.filter(x => x.v.d === 'Os').length, t: r.tam.map(x => x.t), jede: r.tam.map(x => x.jede.map(Number).join('')) };
+  }, { ...base, '#jrNepr': false, '#jrZpet': false, '#jrOdboc': false, ...q });
+  const bn = await q18({ '#jrOd': 'Brno hl. n.', '#jrKam': 'Nezamyslice' });
+  out.push('Brno–Nezamyslice: ' + JSON.stringify({ n: bn.n, os: bn.os }));
+  ok('vlaky po části úseku: Os Vyškov na Moravě – Nezamyslice', bn.os >= 10, `${bn.n} vlaků, z toho ${bn.os} Os`);
+  // 1.8.0: noční výluka přes půlnoc (čas do menší než od)
+  const nc = await q18({ '#jrOd': 'Praha hl. n.', '#jrKam': 'Kolín', '#jrDen': '2026-12-13', '#jrCasOd': '22:00', '#jrCasDo': '04:00' });
+  out.push('Praha–Kolín noc 22:00–4:00: ' + JSON.stringify({ n: nc.n }));
+  ok('noční výluka 22:00–4:00 najde vlaky jen v noci', nc.n > 0 && nc.t.every(m => m >= 1320 || m <= 240), `${nc.n} vlaků`);
+  // 1.8.0: nepřetržitá výluka 12. 1. 6:00 – 13. 1. 10:00 (denní výluka by brala jen 6:00–10:00 v oba dny)
+  const den = await q18({ '#jrDenDo': '2027-01-13', '#jrCasOd': '06:00', '#jrCasDo': '10:00' });
+  const nep = await q18({ '#jrDenDo': '2027-01-13', '#jrCasOd': '06:00', '#jrCasDo': '10:00', '#jrNepr': true });
+  out.push('HK–Trutnov 12. 1. 6:00 – 13. 1. 10:00: ' + JSON.stringify({ denni: den.n, nepretrzita: nep.n }));
+  ok('nepřetržitá výluka: odpolední vlaky jen první den', nep.n > den.n && nep.jede.includes('10') && nep.jede.every((j, i) => nep.t[i] >= 360 || j[0] === '0') && nep.jede.every((j, i) => nep.t[i] <= 600 || j[1] === '0'), `denní ${den.n}, nepřetržitá ${nep.n}`);
+  await page.evaluate(() => { document.querySelector('#jrNepr').checked = false; });
   ok('bez chyb v konzoli', !errs.length, errs.join(' | '));
   await br.close(); srv.close();
   for (const l of out) console.log(l);

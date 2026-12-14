@@ -48,12 +48,23 @@ footer{padding:26px 0 40px;color:var(--muted);font-size:14px}
 <main class="wrap">
 
 <section id="novinky">
-  <h2>Co je nového ve verzi 1.7.0 <small style="font-weight:400;font-size:15px">(13. 12. 2026)</small></h2>
+  <h2>Co je nového ve verzi 1.8.0 <small style="font-weight:400;font-size:15px">(14. 12. 2026)</small></h2>
   <ul>
-    <li>Předvyplnění z JŘ vlaků vyplní i <b>sloupec km</b> u stanic vlaku. Km polohy pocházejí z traťových tabulek knižního JŘ 2027 (Správa železnic), v pásmu NAD zůstává km prázdné. Ve směru ZPĚT jsou km v obráceném pořadí, u trasy přes odbočku se km počítají dál od místa odbočení. Stanice, kterou tabulka tratě neuvádí (např. u rychlíkových tabulek jen hlavní stanice), zůstane bez km a doplníte ji ručně.</li>
+    <li><b>Import NAD z ASW JŘ</b>: Exporty náhradní dopravy z programu ASW JŘ (soubory „tam“, „zpět“ i „celkový“, .xlsx) otevřete tlačítkem <b>Otevřít nebo importovat</b>. Nejdřív předvyplňte tabulku z JŘ vlaků s úsekem výluky. Aplikace spáruje autobusy s vlaky podle čísla v řádku „Náhrada vlak“: spoj 5504 doplní pásmo NAD ve sloupci vlaku 5504, druhý autobus za stejný vlak (305504, 405511) dostane vlastní sloupec hned vedle. Zastávky „na znamení“ dostanou ×, „K“ (autobus zastávkou nejede) se vytiskne čarou. Spoj bez mezilehlých zastávek dostane označení R, zastávkový Z. Před vložením ukáže kontrolní okno, co a kam vloží.</li>
+    <li><b>Nepřetržitá výluka</b>: V sekci Výluka zaškrtněte <b>Nepřetržitá výluka</b> a vyplňte čas začátku a konce. V záhlaví se tiskne např. „18. 1. 6:00 – 19. 1. 2027 10:00“. V okně předvyplnění stejná volba hledá vlaky v celém období (čas od platí jen první den, čas do jen poslední den).</li>
+    <li><b>Noční výluka přes půlnoc</b>: V okně předvyplnění zadejte čas odjezdu od 22:00 do 4:00. Vlaky po půlnoci se počítají k následujícímu dni.</li>
+    <li><b>Vlaky po části úseku</b>: Předvyplnění nově najde i osobní vlaky, které zastavují tam, kde rychlíky projíždějí (např. Os Vyškov na Moravě – Nezamyslice při výluce Brno – Nezamyslice).</li>
+    <li><b>Barva z palety</b>: V záhlaví spoje klikněte na barevné tlačítko u „Barva čísla a časů“ a vyberte barvu z palety vzoru SŽ. U NAD se ve výchozím stavu nastaví všem spojům stejného označení (R, Z) ve všech tabulkách, i ve směru ZPĚT a u nově přidaných spojů. Volbou „jen tomuto spoji“ ji změníte jen jednomu spoji.</li>
+    <li><b>Seznam náhradních zastávek</b>: Pod tabulkou jsou teď <b>všechny</b> zastávky NAD v pořadí jízdy, i mezilehlé, které žádnou stanici nenahrazují. U zastávky lze vyplnit nové pole <b>umístění</b> (např. „u žel. přejezdu“); stejně pojmenovaná zastávka v ostatních tabulkách ho dostane také. Od 4 zastávek se seznam sází do dvou sloupců.</li>
+    <li><b>Stránkování</b>: Vícestránkový JŘ má dole „Strana 1 z 2 – pokračování na další straně“.</li>
+    <li><b>Náhled v novém okně</b>: Tlačítkem <b>Náhled v novém okně</b> otevřete náhled zvlášť (např. na druhé obrazovce); editor tabulky se pak roztáhne na celou šířku.</li>
+    <li><b>Poslat připomínku</b>: Nové tlačítko v horní liště otevře e-mail s předvyplněným předmětem „[VJŘ připomínka] v1.8.0 – trasa výluky“ a číslem verze. Rozpracovaný projekt se zároveň uloží, abyste ho mohli přiložit.</li>
+    <li><b>Opraveno</b>: Platnost u PDF ČD s výjimkami („od 14. prosince 2026 do 8. listopadu 2027 mimo 29. března …“) se už nečte jako konec platnosti dne výjimky.</li>
   </ul>
+  <figure><img src="docs/navod/15-asw-import.png" alt="Kontrolní okno importu NAD z ASW JŘ" width="1500" height="1000"></figure>
   <p>Předchozí verze:</p>
   <ul>
+    <li><b>1.7.0</b>: km poloha stanic z traťových tabulek knižního JŘ při předvyplnění z JŘ vlaků.</li>
     <li><b>1.6.0</b>: pole ROV a etapa (název souborů VJR_35001_A1_15-2), text za směrem v sekci Tabulka, opravené zalomení symbolů v hlavičce vlaku.</li>
     <li><b>1.5.0</b>: spoje NAD ve výchozím stavu červeně, upozornění na obrácené datum a opačný směr trasy, srozumitelná hlášení předvyplnění.</li>
     <li><b>1.4.0</b>: sbalené záhlaví spoje, odbočující vlaky v předvyplnění ve výchozím stavu vypnuté, širší pole stanic, kratší název smíšeného pásma.</li>
@@ -196,6 +207,6 @@ footer{padding:26px 0 40px;color:var(--muted);font-size:14px}
   <p class="tip">Data zůstávají jen ve vašem prohlížeči a v souborech, které stáhnete. Nic se neodesílá na server.</p>
 </section>
 </main>
-<footer class="wrap">Návod odpovídá verzi 1.7.0 (13. 12. 2026). Snímky obrazovky jsou z aplikace s ukázkovými daty. Podrobný popis formátů a šablony je v souboru README v repozitáři aplikace.</footer>
+<footer class="wrap">Návod odpovídá verzi 1.8.0 (14. 12. 2026). Snímky obrazovky jsou z aplikace s ukázkovými daty. Podrobný popis formátů a šablony je v souboru README v repozitáři aplikace.</footer>
 </body>
 </html>
