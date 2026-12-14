@@ -2,20 +2,13 @@
 
 Aplikace sloučí výlukové jízdní řády dopravců do jednoho tiskového PDF ve vizuálu Správy železnic. Běží v prohlížeči na adrese https://rolniktomas-design.github.io/V-lukov-J-/, nic se neinstaluje. Červená čísla na obrázcích odpovídají bodům pod nimi.
 
-## Co je nového ve verzi 1.10.0 (14. 12. 2026)
+## Co je nového ve verzi 1.11.0 (14. 12. 2026)
 
-- **Skupina vlaků podle dopravce a linky**: V okně předvyplnění z JŘ vlaků vyberete skupinu vlaků nově i podle **dopravce** a **linky** (vedle druhu a číselné řady) a tlačítky **Zaškrtnout** / **Odškrtnout** ji zahrnete nebo vyřadíte.
-- **Pásmo NAD nevyplňovat**: Zaškrtnutá volba v okně předvyplnění vytvoří pásmo NAD jen se stanicemi úseku výluky, bez autobusů. Spoje NAD pak doplníte importem exportu z ASW JŘ (tlačítko **Otevřít nebo importovat**), spárují se s vlaky podle čísla.
-- **Kopie spoje čísluje po řadě**: Tlačítko ± → **Kopie s posunem vpravo** zvýší u každé kopie i číslo spoje (výchozí krok 2: 305504 → 305506 → 305508). Krok lze změnit, 0 = čísla ponechat.
-- **Šipka ⇔ v linkách a tratích**: Napíšete-li do pole linky u směru nebo do pole tratí u stanice dvě krátké pomlčky „--“, změní se na šipku ⇔ (jako znak 219 písma Symbol ve Wordu), např. „S5 Praha ⇔ Kladno“.
-- **Trasa na samostatném řádku**: Dlouhé místo / trasa výluky se ve výstupu už nezmenšuje: když se nevejde vedle data a času, napíše se na samostatný řádek pod datum ve stejném písmu.
-- **Km poloha**: Doplněny traťové tabulky dalších tratí (mj. 041 a 091, celkem 197). Nové tlačítko **km** u pásma vlaku doplní km polohu stanic do hotové tabulky. Km z tratě, na které leží jen jedna dvě stanice trasy, se už nedoplní.
-- **Čitelnost**: Pole názvů zastávek a tratí se rozšíří podle nejdelšího textu, kratší nápovědy v polích, a když se text do pole přesto nevejde, ukáže se po najetí myší celý v bublině.
-
-![Skupina vlaků podle druhu, dopravce, linky a číselné řady](docs/navod/18-skupina-dopravce-linka.png)
+- **Import z ASW JŘ u pásma NAD**: Spoje NAD z exportu ASW JŘ načtete novým tlačítkem **Import z ASW JŘ…** přímo v záhlaví červeného pásma NAD (dosud jen přes **Otevřít nebo importovat** nahoře, to funguje dál). Postup je popsaný v kapitole 5.
 
 Předchozí verze:
 
+- **1.10.0**: skupina vlaků podle dopravce a linky, pásmo NAD bez spojů, čísla kopií po řadě, „--“ jako ⇔, trasa na samostatném řádku, km poloha 197 tratí a tlačítko km, čitelnost polí.
 - **1.9.0**: průjezdné vlaky, výběr vlaků po skupinách, úsek NAD pro každý vlak, donačtení vlaků do tabulky, časy spoje (kopie s posunem, posun, dopočet), export XLSX.
 - **1.8.0**: import NAD z ASW JŘ, nepřetržitá a noční výluka, vlaky po části úseku, barva z palety, seznam všech zastávek NAD s umístěním, stránkování, náhled v novém okně, tlačítko Poslat připomínku.
 - **1.7.0**: km poloha stanic z traťových tabulek knižního JŘ při předvyplnění z JŘ vlaků.
@@ -156,6 +149,17 @@ V červeném pásmu NAD stačí do názvu zastávky napsat první dvě písmena 
 1. Pište název zastávky, diakritika nevadí.
 2. Vyberte zastávku ze seznamu. Nabídka je jen pomoc, název můžete vždy napsat nebo upravit ručně; klávesa Esc ji zavře.
 
+### Spoje NAD z exportu ASW JŘ
+
+Spoje náhradní dopravy naplánované v ASW JŘ nemusíte opisovat. V záhlaví červeného pásma NAD klikněte na **Import z ASW JŘ…** a vyberte exporty (.xlsx): tam, zpět i celkový, klidně všechny najednou.
+
+![Tlačítko Import z ASW JŘ v záhlaví pásma NAD](docs/navod/19-pasmo-nad-import-asw.png)
+
+- Spoje se spárují s vlaky v tabulce podle čísla vlaku v řádku „Náhrada vlak“. Druhý autobus za stejný vlak (např. 305504) dostane vlastní sloupec vedle vlaku, spoj bez vlaku se zařadí podle času.
+- Pásmo NAD dostane zastávky z ASW, „x“ = zastávka na znamení, „K“ = spoj zastávkou projíždí. Z celkového listu se převezme platnost.
+- Před vložením se ukáže kontrolní okno s přehledem, kam se který spoj vloží.
+- Nejjednodušší postup: předvyplňte vlaky z JŘ vlaků s volbou **Pásmo NAD nevyplňovat** a pak naimportujte export z ASW.
+
 ## 6. Dopravci a loga
 
 ![Sekce Dopravci](docs/navod/05-dopravci.png)
@@ -181,4 +185,4 @@ Když je v sekci Výluka datum **Platí do** dřív než **Platí od**, objeví 
 Vyplníte-li v sekci **Výluka** pole **ROV a etapa** (např. 35001 a A1), stažené PDF i uložený projekt se pojmenují **VJR_35001_A1_15-2** (VJR = výlukový jízdní řád, číslo ROV, etapa, den a měsíc platnosti od). Bez ROV zůstávají dosavadní názvy souborů.
 > Data zůstávají jen ve vašem prohlížeči a v souborech, které stáhnete. Nic se neodesílá na server.
 
-_Návod odpovídá verzi 1.10.0 (14. 12. 2026). Snímky obrazovky jsou z aplikace s ukázkovými daty. Podrobný popis formátů a šablony je v [README](README.md)._
+_Návod odpovídá verzi 1.11.0 (14. 12. 2026). Snímky obrazovky jsou z aplikace s ukázkovými daty. Podrobný popis formátů a šablony je v [README](README.md)._

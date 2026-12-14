@@ -96,7 +96,14 @@ const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.spl
   ok('pásmo NAD jen se stanicemi, bez spojů', p6.smery.length === 2 && p6.smery.every(d => bus(d) > 0 && d.pasma[bus(d)].zastavky.length >= 2 && d.sloupce.every(c => !c.spoje[bus(d)])), p6.smery.map(d => d.pasma.map(b => b.typ).join('-') + ' ' + d.sloupce.length).join(' / '));
   ok('vlakové pásmo má km z tratě 041', p6.smery[0].pasma[0].zastavky[0].km === '0', p6.smery[0].pasma[0].zastavky.map(z => z.km).join(','));
   if (fs.existsSync(path.join(asw, 'tam.xlsx'))) {
-    await page.setInputFiles('#fileIn', ['tam.xlsx', 'zpet.xlsx'].map(f => path.join(asw, f)));
+    // od 1.11.0 tlačítkem „Import z ASW JŘ…“ v záhlaví pásma NAD
+    ok('tlačítko Import z ASW JŘ jen u pásma NAD', await page.evaluate(() => [...document.querySelectorAll('[data-aswimp]')].every(b => b.closest('tr.band').classList.contains('bus')) && document.querySelectorAll('[data-aswimp]').length === 1));
+    if (shots) await page.locator('tr.band.bus').first().screenshot({ path: path.join(shots, 'pasmo-nad-import-asw.png') });
+    let fc = page.waitForEvent('filechooser'); await page.evaluate(() => document.querySelector('[data-aswimp]').click());
+    await (await fc).setFiles([path.join(root, 'km-trati.json')]); await page.waitForTimeout(400);
+    ok('jiný soubor než export ASW: hlášení', /není to export z ASW JŘ/.test(await page.textContent('#msg')));
+    fc = page.waitForEvent('filechooser'); await page.evaluate(() => document.querySelector('[data-aswimp]').click());
+    await (await fc).setFiles(['tam.xlsx', 'zpet.xlsx'].map(f => path.join(asw, f)));
     await page.waitForSelector('#aswDlg[open]', { timeout: 10000 }); await page.click('#aswGo'); await page.waitForTimeout(400);
     p6 = await P(); const [tam] = p6.smery;
     const cisla = tam.sloupce.map(c => c.spoje[bus(tam)]?.cislo || '').join(',');
