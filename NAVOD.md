@@ -2,12 +2,24 @@
 
 Aplikace sloučí výlukové jízdní řády dopravců do jednoho tiskového PDF ve vizuálu Správy železnic. Běží v prohlížeči na adrese https://rolniktomas-design.github.io/V-lukov-J-/, nic se neinstaluje. Červená čísla na obrázcích odpovídají bodům pod nimi.
 
-## Co je nového ve verzi 1.7.0 (13. 12. 2026)
+## Co je nového ve verzi 1.8.0 (14. 12. 2026)
 
-- Předvyplnění z JŘ vlaků vyplní i **sloupec km** u stanic vlaku. Km polohy pocházejí z traťových tabulek knižního JŘ 2027 (Správa železnic), v pásmu NAD zůstává km prázdné. Ve směru ZPĚT jsou km v obráceném pořadí, u trasy přes odbočku se km počítají dál od místa odbočení. Stanice, kterou tabulka tratě neuvádí (např. u rychlíkových tabulek jen hlavní stanice), zůstane bez km a doplníte ji ručně.
+- **Import NAD z ASW JŘ**: Exporty náhradní dopravy z programu ASW JŘ (soubory „tam“, „zpět“ i „celkový“, .xlsx) otevřete tlačítkem **Otevřít nebo importovat**. Nejdřív předvyplňte tabulku z JŘ vlaků s úsekem výluky. Aplikace spáruje autobusy s vlaky podle čísla v řádku „Náhrada vlak“: spoj 5504 doplní pásmo NAD ve sloupci vlaku 5504, druhý autobus za stejný vlak (305504, 405511) dostane vlastní sloupec hned vedle. Zastávky „na znamení“ dostanou ×, „K“ (autobus zastávkou nejede) se vytiskne čarou. Spoj bez mezilehlých zastávek dostane označení R, zastávkový Z. Před vložením ukáže kontrolní okno, co a kam vloží.
+- **Nepřetržitá výluka**: V sekci Výluka zaškrtněte **Nepřetržitá výluka** a vyplňte čas začátku a konce. V záhlaví se tiskne např. „18. 1. 6:00 – 19. 1. 2027 10:00“. V okně předvyplnění stejná volba hledá vlaky v celém období (čas od platí jen první den, čas do jen poslední den).
+- **Noční výluka přes půlnoc**: V okně předvyplnění zadejte čas odjezdu od 22:00 do 4:00. Vlaky po půlnoci se počítají k následujícímu dni.
+- **Vlaky po části úseku**: Předvyplnění nově najde i osobní vlaky, které zastavují tam, kde rychlíky projíždějí (např. Os Vyškov na Moravě – Nezamyslice při výluce Brno – Nezamyslice).
+- **Barva z palety**: V záhlaví spoje klikněte na barevné tlačítko u „Barva čísla a časů“ a vyberte barvu z palety vzoru SŽ. U NAD se ve výchozím stavu nastaví všem spojům stejného označení (R, Z) ve všech tabulkách, i ve směru ZPĚT a u nově přidaných spojů. Volbou „jen tomuto spoji“ ji změníte jen jednomu spoji.
+- **Seznam náhradních zastávek**: Pod tabulkou jsou teď **všechny** zastávky NAD v pořadí jízdy, i mezilehlé, které žádnou stanici nenahrazují. U zastávky lze vyplnit nové pole **umístění** (např. „u žel. přejezdu“); stejně pojmenovaná zastávka v ostatních tabulkách ho dostane také. Od 4 zastávek se seznam sází do dvou sloupců.
+- **Stránkování**: Vícestránkový JŘ má dole „Strana 1 z 2 – pokračování na další straně“.
+- **Náhled v novém okně**: Tlačítkem **Náhled v novém okně** otevřete náhled zvlášť (např. na druhé obrazovce); editor tabulky se pak roztáhne na celou šířku.
+- **Poslat připomínku**: Nové tlačítko v horní liště otevře e-mail s předvyplněným předmětem „[VJŘ připomínka] v1.8.0 – trasa výluky“ a číslem verze. Rozpracovaný projekt se zároveň uloží, abyste ho mohli přiložit.
+- **Opraveno**: Platnost u PDF ČD s výjimkami („od 14. prosince 2026 do 8. listopadu 2027 mimo 29. března …“) se už nečte jako konec platnosti dne výjimky.
+
+![Kontrolní okno importu NAD z ASW JŘ](docs/navod/15-asw-import.png)
 
 Předchozí verze:
 
+- **1.7.0**: km poloha stanic z traťových tabulek knižního JŘ při předvyplnění z JŘ vlaků.
 - **1.6.0**: pole ROV a etapa (název souborů VJR_35001_A1_15-2), text za směrem v sekci Tabulka, opravené zalomení symbolů v hlavičce vlaku.
 - **1.5.0**: spoje NAD ve výchozím stavu červeně, upozornění na obrácené datum a opačný směr trasy, srozumitelná hlášení předvyplnění.
 - **1.4.0**: sbalené záhlaví spoje, odbočující vlaky v předvyplnění ve výchozím stavu vypnuté, širší pole stanic, kratší název smíšeného pásma.
@@ -158,4 +170,4 @@ Když je v sekci Výluka datum **Platí do** dřív než **Platí od**, objeví 
 Vyplníte-li v sekci **Výluka** pole **ROV a etapa** (např. 35001 a A1), stažené PDF i uložený projekt se pojmenují **VJR_35001_A1_15-2** (VJR = výlukový jízdní řád, číslo ROV, etapa, den a měsíc platnosti od). Bez ROV zůstávají dosavadní názvy souborů.
 > Data zůstávají jen ve vašem prohlížeči a v souborech, které stáhnete. Nic se neodesílá na server.
 
-_Návod odpovídá verzi 1.7.0 (13. 12. 2026). Snímky obrazovky jsou z aplikace s ukázkovými daty. Podrobný popis formátů a šablony je v [README](README.md)._
+_Návod odpovídá verzi 1.8.0 (14. 12. 2026). Snímky obrazovky jsou z aplikace s ukázkovými daty. Podrobný popis formátů a šablony je v [README](README.md)._

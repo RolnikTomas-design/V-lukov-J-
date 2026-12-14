@@ -34,7 +34,7 @@ function drawTokens(tokens, xRight, y, fs, col) {
   }
   return out;
 }
-function spColor(s) { if (!s) return INK; if (s.barva) return s.barva; return s.typ === 'bus' ? (barvyLinek() && BUS_COLORS[s.druh] || RED) : INK; }
+function spColor(s) { if (!s) return INK; if (s.barva) return s.barva; if (s.typ !== 'bus') return INK; const m = P.meta.barvyDruhu?.[String(s.druh || '').trim()]; return m || (barvyLinek() && BUS_COLORS[s.druh]) || RED; }
 function spTitle(s) { return s.typ === 'bus' ? s.cislo : [s.druh && s.druh !== 'Os' ? s.druh : '', s.cislo].filter(Boolean).join(' '); }
 
 function headerLines(s) {
@@ -231,10 +231,11 @@ function uvodLines() {
 }
 function headerSVG() {
   const m = P.meta;
-  const date = dateRange(m.od, m.do);
+  const date = m.nepretrzita ? dateRangeNepr(m) : dateRange(m.od, m.do);
   const route = m.trasa || 'Místo/trasa výluky';
   // volitelný čas výluky: tiskne se jen vyplněný, mezi datem a místem s ikonou hodin; ikona a text místa se posunou doprava
-  const cas = String(m.cas || '').trim();
+  // (u nepřetržité výluky jsou časy přímo u data)
+  const cas = m.nepretrzita ? '' : String(m.cas || '').trim();
   const casGap = 29; // ikona hodin + mezera
   const leftW = s => tw(date, s, true, HFONT) + (cas ? 12 * s / 20 + casGap * s / 20 + tw(cas, s, true, HFONT) : 0);
   let ds = 20; while (ds > 10 && leftW(ds) > (cas ? 470 : 365) - 82.2 - 4) ds -= 0.25;
@@ -308,42 +309,68 @@ function legendSVG(d, y, cols, withNote = true) {
   if (pozn) for (const para of String(pozn).split(/\n/)) for (const line of wrap(para, L.w, fs)) { yy += lh; o += `<text x="${L.x0}" y="${yy}">${esc(line)}</text>`; }
   return { svg: o + '</g>', h: yy - y + 4 };
 }
-/* Křížový seznam: původní stanice → náhradní zastávky NAD (pod poslední tabulkou). Zdroj: u zastávek pásma NAD pole „za stanici“ (z.za),
-   seznam původních stanic úseku (b.stanice, vzniká při předvyplnění z JŘ vlaků). Stanice bez náhradní zastávky = není obsluhována. */
+/* Seznam náhradních zastávek NAD (pod poslední tabulkou). Od 1.8.0 obsahuje VŠECHNY zastávky NAD v pořadí jízdy (i mezilehlé, které
+   žádnou stanici nenahrazují), u každé stanici vlaku, kterou nahrazuje (pole „za stanici“, z.za), a umístění zastávky (z.umisteni).
+   Stanice úseku bez náhradní zastávky (b.stanice, vzniká při předvyplnění z JŘ vlaků) = není obsluhována.
+   Seznam se tiskne, jen když má aspoň jedna zastávka NAD vyplněné „za stanici“ nebo umístění (jinak by opakoval tabulku). */
 function nahradniRows() {
   if (P.meta.bezNahradnich) return [];
-  const rows = [], seen = new Set();
+  const rows = [], seen = new Set(), seenSt = new Set();
   const smery = P.smery.some(s => s.sloupce.length) ? P.smery.filter(s => s.sloupce.length) : P.smery;
-  for (const d of smery) for (const b of d.pasma) {
-    if (b.typ !== 'bus') continue;
-    const order = [...(b.stanice || [])];
-    for (const z of b.zastavky) if (String(z.za || '').trim() && !order.includes(z.za.trim())) order.push(z.za.trim());
-    for (const st of order) {
-      const za = b.zastavky.filter(z => String(z.za || '').trim() === st && String(z.nazev || '').trim());
-      const nad = za.map(z => z.nazev.trim()).filter(n => norm(n) !== norm(st) || za.length === 1);
-      const key = norm(st); if (seen.has(key)) { const r = rows.find(r => norm(r.st) === key); for (const n of nad) if (!r.nad.includes(n)) r.nad.push(n); continue; }
-      seen.add(key); rows.push({ st, nad: [...new Set(nad)] });
+  const bands = smery.flatMap(d => d.pasma.filter(b => b.typ === 'bus'));
+  if (!bands.some(b => b.zastavky.some(z => String(z.nazev || '').trim() && (String(z.za || '').trim() || String(z.umisteni || '').trim())))) return [];
+  for (const b of bands) {
+    const st = (b.stanice || []).map(s => s.trim()).filter(Boolean);
+    const served = new Set(b.zastavky.filter(z => String(z.nazev || '').trim()).map(z => norm(String(z.za || '').trim())).filter(Boolean));
+    const emitUnserved = upto => { for (const s of st.slice(0, upto)) { const k = norm(s); if (!served.has(k) && !seenSt.has(k)) { seenSt.add(k); rows.push({ st: s, nad: '', um: '' }); } } };
+    for (const z of b.zastavky) {
+      const n = String(z.nazev || '').trim(); if (!n) continue;
+      const za = String(z.za || '').trim(), i = za ? st.findIndex(s => norm(s) === norm(za)) : -1;
+      if (i >= 0) emitUnserved(i);
+      const key = norm(n); if (seen.has(key)) continue; seen.add(key);
+      const kSt = norm(za), first = za && !seenSt.has(kSt); if (za) seenSt.add(kSt);
+      rows.push({ st: first ? za : '', nad: n, um: String(z.umisteni || '').trim() });
     }
+    emitUnserved(st.length);
   }
-  return rows.some(r => r.nad.length && !(r.nad.length === 1 && norm(r.nad[0]) === norm(r.st))) || rows.some(r => !r.nad.length) ? rows : [];
+  // samé dvojice „stanice = zastávka stejného názvu“ (hned po předvyplnění z JŘ vlaků) nic neříkají
+  return rows.some(r => !r.nad || r.um || !r.st || norm(r.st) !== norm(r.nad)) ? rows : [];
 }
 const NAHR_FS = () => L.fs * 1.05;
+const nahrDvaSloupce = rows => rows.length >= 4;
+/* řádky sazby: při 4 a víc zastávkách dva sloupce vedle sebe (čte se shora dolů, pak vpravo) */
+function nahradniVis(rows) {
+  if (!nahrDvaSloupce(rows)) return rows.map(a => ({ a, b: null, two: false }));
+  const h = Math.ceil(rows.length / 2); return rows.slice(0, h).map((a, i) => ({ a, b: rows[i + h] || null, two: true }));
+}
+const nahrTxt = r => r.nad ? r.nad + (r.um ? ', ' + r.um : '') : 'není obsluhována náhradní dopravou';
+function nahrGeom(two) { const half = two ? (L.w - 14) / 2 : L.w; return { half, stW: half * 0.38, nadW: half * 0.62 - 4 }; }
 function nahradniHeadH() { return NAHR_FS() * 1.35 * 2.2; }
-function nahradniRowH(r) { const fs = NAHR_FS(), lh = fs * 1.35; return lh * Math.max(1, wrap(r.nad.length ? r.nad.join('; ') : 'není obsluhována náhradní dopravou', L.w * 0.6 - 4, fs).length); }
-function nahradniSVG(rows, y, head) {
-  const fs = NAHR_FS(), lh = fs * 1.35, x2 = L.x0 + L.w * 0.4;
+function nahradniRowH(v) {
+  const fs = NAHR_FS(), lh = fs * 1.35, g = nahrGeom(v.two);
+  const n = r => r ? Math.max(wrap(nahrTxt(r), g.nadW, fs).length, wrap(r.st || ' ', g.stW - 4, fs).length) : 1;
+  return lh * Math.max(1, n(v.a), n(v.b));
+}
+function nahradniSVG(vis, y, head) {
+  const fs = NAHR_FS(), lh = fs * 1.35, two = vis[0]?.two, g = nahrGeom(two), xs = two ? [L.x0, L.x0 + g.half + 14] : [L.x0];
   let o = `<g font-family='${TFONT}' font-size="${fs}" fill="#000">`, yy = y;
   if (head) {
     yy += lh; o += `<text x="${L.x0}" y="${yy}" font-weight="bold">Náhradní zastávky:</text>`;
-    yy += lh * 1.2; o += `<text x="${L.x0}" y="${yy}" font-weight="bold">Stanice (zastávka) vlaku</text><text x="${x2}" y="${yy}" font-weight="bold">Náhradní zastávka autobusu NAD</text>`;
-    o += `<line x1="${L.x0}" x2="${L.x0 + L.w}" y1="${(yy + fs * 0.35).toFixed(2)}" y2="${(yy + fs * 0.35).toFixed(2)}" stroke="#000" stroke-width="0.5"/>`;
+    yy += lh * 1.2;
+    for (const x of xs) {
+      o += `<text x="${x}" y="${yy}" font-weight="bold">Stanice (zastávka) vlaku</text><text x="${(x + g.stW).toFixed(2)}" y="${yy}" font-weight="bold">Zastávka autobusu NAD</text>`;
+      o += `<line x1="${x}" x2="${(x + g.half).toFixed(2)}" y1="${(yy + fs * 0.35).toFixed(2)}" y2="${(yy + fs * 0.35).toFixed(2)}" stroke="#000" stroke-width="0.5"/>`;
+    }
   }
-  for (const r of rows) {
-    const t = r.nad.length ? r.nad.join('; ') : 'není obsluhována náhradní dopravou', ls = wrap(t, L.w * 0.6 - 4, fs);
-    yy += lh; o += `<text x="${L.x0}" y="${yy}">${esc(r.st)}</text>`;
-    ls.forEach((ln, i) => { o += `<text x="${x2}" y="${(yy + i * lh).toFixed(2)}" fill="${r.nad.length ? RED : '#000'}" ${r.nad.length ? '' : 'font-style="italic"'}>${esc(ln)}</text>`; });
-    yy += (ls.length - 1) * lh;
-    o += `<line x1="${L.x0}" x2="${L.x0 + L.w}" y1="${(yy + fs * 0.35).toFixed(2)}" y2="${(yy + fs * 0.35).toFixed(2)}" stroke="#999" stroke-width="0.3"/>`;
+  for (const v of vis) {
+    yy += lh; const h = nahradniRowH(v) - lh;
+    [v.a, v.b].forEach((r, c) => {
+      if (!r || c >= xs.length) return; const x = xs[c];
+      wrap(r.st || '', g.stW - 4, fs).forEach((ln, i) => { o += `<text x="${x}" y="${(yy + i * lh).toFixed(2)}">${esc(ln)}</text>`; });
+      wrap(nahrTxt(r), g.nadW, fs).forEach((ln, i) => { o += `<text x="${(x + g.stW).toFixed(2)}" y="${(yy + i * lh).toFixed(2)}" fill="${r.nad ? RED : '#000'}" ${r.nad ? '' : 'font-style="italic"'}>${esc(ln)}</text>`; });
+    });
+    yy += h;
+    for (let c = 0; c < xs.length; c++) if (c === 0 || v.b) o += `<line x1="${xs[c]}" x2="${(xs[c] + g.half).toFixed(2)}" y1="${(yy + fs * 0.35).toFixed(2)}" y2="${(yy + fs * 0.35).toFixed(2)}" stroke="#999" stroke-width="0.3"/>`;
   }
   return { svg: o + '</g>', h: yy - y + 4 };
 }
@@ -376,7 +403,7 @@ function buildPages() {
     emitLeg(true);
   }
   // seznam náhradních zastávek pod poslední tabulkou (při nedostatku místa pokračuje na další straně)
-  const nr = nahradniRows();
+  const nr = nahradniVis(nahradniRows());
   if (nr.length) {
     let i = 0, head = true;
     while (i < nr.length) {
@@ -388,12 +415,18 @@ function buildPages() {
     }
   }
   if (body || !pages.length) flush();
-  return pages.map(p => pageSVG(p.body));
+  return pages.map((p, i) => pageSVG(p.body, i, pages.length));
 }
-function pageSVG(body) {
+/* Stránkování (od 1.8.0): u vícestránkového JŘ „Strana 1 z 2 – pokračování na další straně“ */
+function pageNoSVG(i, n) {
+  if (!(n > 1)) return '';
+  const t = `Strana ${i + 1} z ${n}` + (i < n - 1 ? ' – pokračování na další straně' : '');
+  return `<text x="${L.x0 + L.w}" y="${L.bottom + 18}" text-anchor="end" font-family='${TFONT}' font-size="${(L.fs * 1.15).toFixed(2)}" font-weight="bold" fill="${NAVY}">${esc(t)}</text>`;
+}
+function pageSVG(body, i, n) {
   const demo = P.meta.ukazka ? `<text x="${L.x0 + L.w}" y="${L.bottom + 6}" text-anchor="end" font-family='${TFONT}' font-size="8" fill="${RED}">UKÁZKOVÁ DATA podle vzoru odboru komunikace SŽ – nejde o platný jízdní řád</text>` : '';
   const F = FORMATS[fmt()];
-  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${F.w}mm" height="${F.h}mm" viewBox="0 0 ${PAGE_W} ${PAGE_H}"><rect width="${PAGE_W}" height="${PAGE_H}" fill="#fff"/>${SZ_TPL_NOPIN}${headerSVG()}${body}${demo}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${F.w}mm" height="${F.h}mm" viewBox="0 0 ${PAGE_W} ${PAGE_H}"><rect width="${PAGE_W}" height="${PAGE_H}" fill="#fff"/>${SZ_TPL_NOPIN}${headerSVG()}${body}${demo}${pageNoSVG(i, n)}</svg>`;
 }
 
 /* ============ Náhled ============ */
@@ -405,8 +438,32 @@ function renderPreview() {
     try {
       pagesCache = buildPages();
       $('#pages').innerHTML = pagesCache.map((s, i) => `<div><div class="pagelabel">Strana ${i + 1} z ${pagesCache.length} · ${fmt()}</div><img alt="Náhled strany ${i + 1}" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(s)}"></div>`).join('');
+      nahledOknoObnov();
     } catch (e) { console.error(e); msg('Náhled se nepodařilo vykreslit: ' + e.message); }
     persist();
   }, 150);
 }
 
+
+/* ============ Náhled v samostatném okně (od 1.8.0) ============
+   Okno se obnovuje při každé změně; dokud je otevřené, editor má celou šířku. Po zavření okna se náhled vrátí do stránky. */
+let NAHLED_OKNO = null;
+function nahledOknoObnov() {
+  const w = NAHLED_OKNO;
+  if (!w) return;
+  if (w.closed) { NAHLED_OKNO = null; document.body.classList.remove('nahledOkno'); return; }
+  const box = w.document.getElementById('pages'); if (!box) return;
+  box.innerHTML = pagesCache.map((s, i) => `<figure><figcaption>Strana ${i + 1} z ${pagesCache.length} · ${fmt()}</figcaption><img alt="Náhled strany ${i + 1}" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(s)}"></figure>`).join('');
+}
+$('#btnNahledOkno').onclick = () => {
+  if (NAHLED_OKNO && !NAHLED_OKNO.closed) { NAHLED_OKNO.focus(); return; }
+  const w = window.open('', 'vjr-nahled', 'width=900,height=1100');
+  if (!w) { msg('Okno náhledu se neotevřelo. Povolte v prohlížeči vyskakovací okna pro tuto stránku.'); return; }
+  w.document.open();
+  w.document.write(`<!DOCTYPE html><html lang="cs"><head><meta charset="utf-8"><title>Náhled – Výlukový jízdní řád</title><style>body{margin:0;background:#5a6472;font:14px system-ui,sans-serif}#pages{display:flex;flex-direction:column;align-items:center;gap:16px;padding:16px}figure{margin:0;width:min(100%,1000px)}figcaption{color:#fff;margin-bottom:4px}img{width:100%;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.4)}</style></head><body><div id="pages"></div></body></html>`);
+  w.document.close();
+  NAHLED_OKNO = w; document.body.classList.add('nahledOkno');
+  w.addEventListener('pagehide', () => setTimeout(nahledOknoObnov, 100));
+  nahledOknoObnov();
+};
+setInterval(() => { if (NAHLED_OKNO && NAHLED_OKNO.closed) nahledOknoObnov(); }, 1500);

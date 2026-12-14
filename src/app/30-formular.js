@@ -5,6 +5,7 @@ function renderMeta() {
   $('#fUkazka').checked = !!P.meta.ukazka;
   $('#fTrate').checked = P.meta.trateUStanic !== false;
   $('#fBarvyLinek').checked = !!P.meta.barvyLinek;
+  $('#fNepr').checked = !!P.meta.nepretrzita; $('#fCasOd').value = P.meta.casOd || ''; $('#fCasDo').value = P.meta.casDo || ''; neprUI();
   checkDates(); checkRov();
 }
 const dmy = iso => `${+iso.slice(8)}. ${+iso.slice(5, 7)}. ${iso.slice(0, 4)}`;
@@ -37,6 +38,10 @@ $('#fDatWarn').addEventListener('click', e => {
   checkDates(); renderPreview();
 });
 [['#fOd', 'od'], ['#fDo', 'do'], ['#fCas', 'cas'], ['#fRov', 'rov'], ['#fEtapa', 'etapa'], ['#fTrasa', 'trasa'], ['#fUvod', 'uvod']].forEach(([s, k]) => $(s).addEventListener('input', e => { P.meta[k] = e.target.value; if (k === 'od' || k === 'do') checkDates(); if (k === 'rov' || k === 'etapa') checkRov(); renderPreview(); }));
+/* Nepřetržitá výluka (od 1.8.0): místo volného textu času dvě pole – čas začátku (první den) a konce (poslední den) */
+function neprUI() { const n = !!P.meta.nepretrzita; $('#fNeprBox').hidden = !n; $('#fCasBox').hidden = n; }
+$('#fNepr').addEventListener('change', e => { P.meta.nepretrzita = e.target.checked; neprUI(); renderPreview(); });
+[['#fCasOd', 'casOd'], ['#fCasDo', 'casDo']].forEach(([s, k]) => $(s).addEventListener('input', e => { P.meta[k] = e.target.value; renderPreview(); }));
 $('#fUkazka').addEventListener('change', e => { P.meta.ukazka = e.target.checked; renderPreview(); });
 $('#fTrate').addEventListener('change', e => { P.meta.trateUStanic = e.target.checked; renderPreview(); });
 $('#fBarvyLinek').addEventListener('change', e => { P.meta.barvyLinek = e.target.checked; renderPreview(); renderEditor(); });

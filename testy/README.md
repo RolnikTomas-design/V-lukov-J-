@@ -15,6 +15,7 @@ Výsledek testu se zapisuje do [../CHANGELOG.md](../CHANGELOG.md) k dané verzi.
 | T-Editor | 25 automatických scénářů ovládání editoru (posun zastávek, mazání časů, posuvníky, tmavý režim, smíšené pásmo, sbalené záhlaví spoje, uložení a otevření projektu, PDF) | `node testy/t-editor.js index.html [složka na snímky]` |
 | T-Výstup | obrázky stran výstupu z běhů importu, porovnání bajt po bajtu | `python3 cmp-vystup.py out-base out-new` |
 | T-CIS | 14 pevných dotazů (+ 3 kontroly poznámek CIS nad daty od 1.3.0: `Test_VJR/kolo5/vlaky-jr-zmrazeno-2026-12-08b.json`) předvyplnění z JŘ vlaků nad zmrazenou kopií dat (`Test_VJR/kolo4/vlaky-jr-zmrazeno-2026-12-08.json`): roční JŘ / aktuální stav, odbočující vlaky, rozpětí dnů, NAD celá trasa, linka a značky, seznam náhradních zastávek | `node testy/t-cis.js <zmrazená data> [složka na snímky]` |
+| T-ASW | 17 kontrol: import NAD z exportů ASW JŘ (pilot ROV 53014, `Test_VJR/ASW`) do předvyplněných vlaků HK – Turnov, pořadí sloupců jako ve Wordu, R/Z, ×, K, seznam všech zastávek NAD s umístěním, stránkování, paleta barev, nepřetržitá výluka, náhled v okně, připomínka | `node testy/t-asw.js <Test_VJR/ASW> <zmrazená data> [složka na snímky]` |
 
 ## Import (T-ČD, T-Dopravci, T-Organizátoři)
 

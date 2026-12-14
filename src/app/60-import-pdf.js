@@ -353,7 +353,10 @@ const iso = (y, m, d) => `${y}-${String(m).padStart(2, '0')}-${String(d).padStar
 function pdfValidity(win, lim = 1e9) {
   if (!win) return null;
   // časy (8:00, 0:01 h., 16.00 hod.) pryč, ať se nepletou s daty
-  const w = win.replace(/\b\d{1,2}\s*[:]\s*\d{2}\s*(?:hod\.?|h\.?)?/gi, ' ').replace(/\b\d{1,2}\s*\.\s*\d{2}\s*(?:hod\.?|h\.)/gi, ' ');
+  let w = win.replace(/\b\d{1,2}\s*[:]\s*\d{2}\s*(?:hod\.?|h\.?)?/gi, ' ').replace(/\b\d{1,2}\s*\.\s*\d{2}\s*(?:hod\.?|h\.)/gi, ' ');
+  // „od 14. prosince 2026 do 8. listopadu 2027 mimo 29. března …“: výjimky za „mimo / kromě / vyjma“ nejsou konec platnosti (od 1.8.0, O10)
+  const ex = w.search(/[\s,(](?:mimo|kromě|vyjma|s\s+výjimkou)(?!\p{L})/iu);
+  if (ex > 0 && /(?<!\p{L})od(?!\p{L})[^]*?\d[^]*?(?<!\p{L})do(?!\p{L})\s*\d{1,2}\s*\.\s*(?:\d{1,2}\s*\.|\p{L}{3,})/iu.test(w.slice(0, ex))) w = w.slice(0, ex);
   const MES = MESICE.map(m => norm(m)).join('|');
   const re = new RegExp('(\\d{1,2})\\s*\\.(?:\\s*\\/\\s*(\\d{1,2})\\s*\\.)?(?:\\s*(\\d{1,2})\\s*\\.(?!\\s*\\/)(?=\\s*(?:\\d{4}|[^\\d\\s]|$))|\\s*(\\p{L}+))?(?:\\s*(\\d{4}))?', 'gu');
   const items = []; let m;
