@@ -81,7 +81,7 @@ const shot = async (br, svg, file) => { const p = await br.newPage({ viewport: {
   ok('po zavření okna se náhled vrátí', await page.evaluate(() => !document.body.classList.contains('nahledOkno')));
   // připomínka: e-mail s předmětem a verzí
   const mail = await page.evaluate(() => __vjr.pripominkaUrl());
-  ok('Poslat připomínku: předmět „[VJŘ připomínka] v<verze>“', /^mailto:Rolnik@spravazeleznic\.cz\?subject=/.test(mail) && decodeURIComponent(mail).includes('[VJŘ připomínka] v1.8.0 – Hněvčeves – Hořice v Podkrkonoší'), decodeURIComponent(mail).slice(0, 120));
+  ok('Poslat připomínku: předmět „[VJŘ připomínka] v<verze>“', /^mailto:Rolnik@spravazeleznic\.cz\?subject=/.test(mail) && decodeURIComponent(mail).match(/\[VJŘ připomínka\] v\d+\.\d+\.\d+ – /) && decodeURIComponent(mail).includes('Hněvčeves – Hořice v Podkrkonoší'), decodeURIComponent(mail).slice(0, 120));
   ok('bez chyb v konzoli', !errs.length, errs.join(' | '));
   await br.close(); srv.close();
   for (const [s, n, i] of res) console.log(s, n, i);

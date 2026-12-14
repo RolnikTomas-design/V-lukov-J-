@@ -8,6 +8,7 @@ from docx.text.paragraph import Paragraph
 from PIL import Image
 
 DOTX, MD, REPO, OUT, VERZE, DATUM = sys.argv[1:7]
+TITUL = sys.argv[7] if len(sys.argv) > 7 else None  # obrázek na titulní stranu (výřez z aplikace, poměr 15,3 × 9,9)
 CT_T = b'application/vnd.openxmlformats-officedocument.wordprocessingml.template.main+xml'
 CT_D = b'application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml'
 with zipfile.ZipFile(DOTX) as zi, zipfile.ZipFile(OUT, 'w', zipfile.ZIP_DEFLATED) as zo:
@@ -44,6 +45,15 @@ for p in []:
     if pstyle(p) == 'Stavnebourendokumentu':
         r = OxmlElement('w:r'); t = OxmlElement('w:t'); t.text = 'Návod pro uživatele'; r.append(t); p.append(r)
 doc.core_properties.title = 'Výlukové jízdní řády'
+# obrázek na titulní straně: výřez z aplikace místo ukázkové fotografie šablony
+if TITUL:
+    import io
+    blip = tbl.find('.//{http://schemas.openxmlformats.org/drawingml/2006/main}blip')
+    part = doc.part.related_parts[blip.get(qn('r:embed'))]
+    im = Image.open(TITUL).convert('RGB'); W, H = im.size; r = 15.3 / 9.9
+    if W / H > r: im = im.crop(((W - int(H * r)) // 2, 0, (W + int(H * r)) // 2, H))
+    else: im = im.crop((0, 0, W, int(W / r)))
+    buf = io.BytesIO(); fmt = 'PNG' if part.partname.endswith('.png') else 'JPEG'; im.save(buf, fmt, quality=92); part._blob = buf.getvalue()
 
 # --- najdi kotvy podle obsahu
 idx = {ptext(e): i for i, e in enumerate(els) if e.tag == qn('w:p')}
@@ -158,7 +168,7 @@ MAX_H = 11.5
 def add_image(path, alt):
     im = Image.open(path)
     w, h = im.size
-    wcm = TEXT_W
+    wcm = min(TEXT_W, w / 150 * 2.54)
     if h / w * wcm > MAX_H:
         wcm = MAX_H * w / h
     p = add_par('No Spacing')
@@ -289,8 +299,13 @@ for e in body.iter(qn('w:p')):
     elif tx.startswith('© 20'):
         ts = list(e.iter(qn('w:t'))); ts[0].text = '© 2026'; [setattr(x, 'text', '') for x in ts[1:]]
     elif tx.startswith('Datum tisku'):
+        # pole PRINTDATE by LibreOffice přepočítal na datum z metadat šablony: nahradit pevným datem vydání návodu
+        import datetime
+        iso = datetime.date.today().isoformat()
+        for r in list(e.findall(qn('w:r'))):
+            if r.find(qn('w:fldChar')) is not None or r.find(qn('w:instrText')) is not None: e.remove(r)
         for t in e.iter(qn('w:t')):
-            if re.match(r'\d{4}-\d\d-\d\d', t.text or ''): t.text = '2026-12-14'
+            if re.match(r'\d{4}-\d\d-\d\d', t.text or ''): t.text = iso
 
 # --- updateFields
 st = doc.settings.element

@@ -24,6 +24,21 @@ $('#btnTpl').onclick = () => {
     saveFile(`sablona-${rovName() || `vyluky-${slug(P.meta.trasa)}`}.xlsx`, new Blob([buf]), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   } else saveFile(`sablona-${rovName() || `vyluky-${slug(P.meta.trasa)}`}.csv`, rowsToCSV(rows), 'text/csv');
 };
+/* Export projektu do XLSX (od 1.9.0): každý směr na list ve formátu šablony pro dopravce, takže jde znovu naimportovat */
+$('#btnXlsx').onclick = () => {
+  if (!window.XLSX) { msg('Knihovna pro XLSX se nenačetla, export nejde.'); return; }
+  const dirs = P.smery.filter(d => d.sloupce.length); if (!dirs.length) { msg('Projekt nemá žádné spoje k exportu.'); return; }
+  const wb = XLSX.utils.book_new(), used = new Set();
+  dirs.forEach((d, i) => {
+    const ws = XLSX.utils.aoa_to_sheet(directionToRows(d)); ws['!cols'] = [{ wch: 7 }, { wch: 5 }, { wch: 44 }, ...d.sloupce.map(() => ({ wch: 9 }))];
+    let n = `Směr ${i + 1} ${headingText(d)}`.replace(/[\\/?*[\]:]/g, ' ').slice(0, 31).trim(); while (used.has(n)) n = n.slice(0, 28) + ' ' + i; used.add(n);
+    XLSX.utils.book_append_sheet(wb, ws, n);
+  });
+  const m = P.meta, info = [['Výlukový jízdní řád – export z aplikace'], ['Verze aplikace', VERZE], ['Trasa', m.trasa || ''], ['Platí od', m.od || ''], ['Platí do', m.do || ''], ['ROV', m.rov || ''], ['Etapa', m.etapa || ''], [], ['Listy „Směr …“ mají stejný formát jako šablona pro dopravce. Upravený soubor jde znovu otevřít v aplikaci (Otevřít nebo importovat).'], ['Finální výstup je PDF z aplikace; tabulky upravujte v aplikaci, ne v Excelu.']];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(info), 'Návod');
+  const buf = XLSX.write(wb, { type: 'array', bookType: 'xlsx' });
+  saveFile(`${rovName() || `vyluka-${slug(m.trasa)}`}.xlsx`, new Blob([buf]), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+};
 $('#fileIn').addEventListener('change', async e => {
   const files = [...e.target.files]; e.target.value = '';
   let added = 0, dirs = 0, cleared = false; const pdfs = [], imgs = [], asw = [], aswNames = [];
