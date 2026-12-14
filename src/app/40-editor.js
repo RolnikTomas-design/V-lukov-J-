@@ -27,7 +27,7 @@ function renderEditor() {
   renderNote();
   $('#fNahradni').checked = !P.meta.bezNahradnich;
   syncMirrors();
-  let h = `<tr><th colspan="3" class="stk stkend"><div class="nm"><span class="dirlab">Směr</span><input type="text" data-dirtrat value="${esc(d.trat || '')}" placeholder="č. tratě" title="Číslo tratě v nadpisu tabulky (nepovinné)" style="width:70px;border-right:1px dashed var(--line)"><input type="text" data-dirname value="${esc(d.nazev)}" placeholder="${esc(headingText(d) || 'odkud - kam')}" title="Směr = nadpis tabulky „odkud - kam“. Prázdné = první a poslední stanice."><input type="text" data-dirlinky value="${esc(d.linky || '')}" placeholder="linky (nepovinné)" title="Linky za směrem, tisknou se netučně v závorce, např. S5 Praha – Kladno, R45" style="width:150px;border-left:1px dashed var(--line)"></div></th>${d.sloupce.map((c, j) => `<th><div class="ops"><button class="small" data-mv="${j}:-1" title="Posunout vlevo">◀</button><button class="small" data-mv="${j}:1" title="Posunout vpravo">▶</button><button class="small" data-dup="${j}:0" title="Kopírovat spoj vlevo (vznikne kopie, kterou přepíšete)">⧉◀</button><button class="small" data-dup="${j}:1" title="Kopírovat spoj vpravo (vznikne kopie, kterou přepíšete)">▶⧉</button><button class="small danger" data-delcol="${j}" title="Smazat sloupec">✕</button></div></th>`).join('')}</tr>`;
+  let h = `<tr><th colspan="3" class="stk stkend"><div class="nm"><span class="dirlab">Směr</span><input type="text" data-dirtrat value="${esc(d.trat || '')}" placeholder="č. tratě" title="Číslo tratě v nadpisu tabulky (nepovinné)" style="width:70px;border-right:1px dashed var(--line)"><input type="text" data-dirname value="${esc(d.nazev)}" placeholder="${esc(headingText(d) || 'odkud - kam')}" title="Směr = nadpis tabulky „odkud - kam“. Prázdné = první a poslední stanice."><input type="text" data-dirlinky value="${esc(d.linky || '')}" placeholder="linky (nepovinné)" title="Linky za směrem, tisknou se netučně v závorce, např. S5 Praha – Kladno, R45" style="width:150px;border-left:1px dashed var(--line)"></div></th>${d.sloupce.map((c, j) => `<th><div class="ops"><button class="small" data-mv="${j}:-1" title="Posunout vlevo">◀</button><button class="small" data-mv="${j}:1" title="Posunout vpravo">▶</button><button class="small" data-dup="${j}:0" title="Kopírovat spoj vlevo (vznikne kopie, kterou přepíšete)">⧉◀</button><button class="small" data-dup="${j}:1" title="Kopírovat spoj vpravo (vznikne kopie, kterou přepíšete)">▶⧉</button><button class="small" data-shift="${j}" title="Časy: kopie s posunem (např. +60 min), posun spoje, dopočet časů podle sousedního spoje">±</button><button class="small danger" data-delcol="${j}" title="Smazat sloupec">✕</button></div></th>`).join('')}</tr>`;
   h += `<tr class="chain"><th colspan="3" class="stk stkend">Ze stanice (výchozí stanice spoje)</th>${d.sloupce.map((c, j) => `<td><input type="text" data-chain="${j}:ze" value="${esc(c.ze)}"></td>`).join('')}</tr>`;
   d.pasma.forEach((b, bi) => {
     h += `<tr class="band ${b.typ}"><th colspan="${3 + n}" class="bandth"><div class="bandin">Pásmo ${bi + 1}: <select data-btyp="${bi}" style="width:auto;display:inline-block;padding:2px 4px"><option value="vlak" ${b.typ === 'vlak' && !b.smis ? 'selected' : ''}>vlak</option><option value="bus" ${b.typ === 'bus' ? 'selected' : ''}>náhradní autobusová doprava</option><option value="smis" ${b.typ === 'vlak' && b.smis ? 'selected' : ''} title="Vlak i NAD v jednom řádku">vlak + NAD (smíšené)</option></select> <label style="display:inline;color:inherit">trať č. <input type="text" data-btrat="${bi}" value="${esc(b.trat || '')}" style="width:70px;display:inline-block;padding:2px 4px"></label> <button class="small" data-zahl title="Záhlaví spoje: ve výchozím stavu je vidět jen číslo spoje, ostatní řádky (dopravce, druh, linka, značky, barvy…) se zobrazí po rozbalení. Volba se pamatuje." aria-expanded="${ED_ZAHL}">${ED_ZAHL ? '▾ skrýt záhlaví spoje' : '▸ celé záhlaví spoje'}</button> <button class="small" data-addst="${bi}">+ zastávka</button> <button class="small danger" data-delband="${bi}">smazat pásmo</button></div>${n ? '<div class="hbar" title="Posuvník spojů (posouvá celou tabulkou)"><div></div></div>' : ''}</th></tr>`;
@@ -205,3 +205,68 @@ $('#barPop').addEventListener('click', e => {
 });
 $('#barPop').addEventListener('change', e => { if (e.target.dataset.barown != null) setBarva(e.target.value); });
 document.addEventListener('mousedown', e => { if (BP && !e.target.closest('#barPop') && !e.target.closest('[data-barpick]')) { BP = null; $('#barPop').hidden = true; } });
+
+/* ============ Časy spoje: kopie s posunem, posun, dopočet podle sousedního spoje (od 1.9.0) ============ */
+let SP = null;
+/* Posun času o m minut; zachová „x“ (na znamení), „|“ a prázdné nechá */
+function shiftTime(v, m) {
+  const s = String(v ?? ''); const t = parseTime(s); if (t == null) return s;
+  const x = ((t + m) % 1440 + 1440) % 1440, pre = /^\s*[x×]/i.test(s) ? 'x' : '';
+  return `${pre}${Math.floor(x / 60)}:${String(x % 60).padStart(2, '0')}`;
+}
+const shiftCol = (c, m) => { c.spoje.forEach(sp => { if (sp) for (const k in sp.casy) sp.casy[k] = shiftTime(sp.casy[k], m); }); return c; };
+function openShift(j, anchor) {
+  SP = { j };
+  const pop = $('#shiftPop'), d = dir();
+  pop.innerHTML = `<div class="znhead"><b>Časy spoje ${esc(d.sloupce[j]?.spoje.find(Boolean)?.cislo || j + 1)}</b><button class="small" data-spclose>Zavřít</button></div>
+    <p class="note" style="margin:4px 0">Posun o <input type="number" id="spMin" value="60" step="1" style="width:70px;display:inline-block;padding:2px 4px"> min (záporné číslo = dříve)</p>
+    <p style="margin:4px 0"><button class="small" data-spcopy>Kopie s posunem vpravo</button> počet kopií <input type="number" id="spPocet" value="1" min="1" max="30" style="width:56px;display:inline-block;padding:2px 4px"></p>
+    <p style="margin:4px 0"><button class="small" data-spmove>Posunout časy tohoto spoje</button></p>
+    <hr style="border:0;border-top:1px solid var(--line);margin:8px 0">
+    <p class="note" style="margin:4px 0">Dopočet: u spoje stačí vyplnit jeden čas (např. odjezd z první zastávky), prázdné časy se doplní podle jízdních dob sousedního spoje.</p>
+    <p style="margin:4px 0"><button class="small" data-spcalc="-1" ${j > 0 ? '' : 'disabled'}>podle spoje vlevo</button> <button class="small" data-spcalc="1" ${j < d.sloupce.length - 1 ? '' : 'disabled'}>podle spoje vpravo</button></p>`;
+  pop.hidden = false;
+  const r = anchor.getBoundingClientRect(), w = Math.min(360, window.innerWidth - 16);
+  pop.style.width = w + 'px';
+  pop.style.left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8)) + window.scrollX + 'px';
+  pop.style.top = r.bottom + window.scrollY + 4 + 'px';
+}
+/* Dopočet časů spoje t podle spoje ref: rozdíl na první zastávce, kde mají čas oba; doplní jen prázdné časy */
+function calcFrom(d, t, ref) {
+  let delta = null;
+  d.pasma.forEach((b, bi) => { const a = t.spoje[bi], r = ref.spoje[bi]; if (!a || !r || delta != null) return;
+    for (const z of b.zastavky) { const x = parseTime(a.casy[z.id]), y = parseTime(r.casy[z.id]); if (x != null && y != null) { delta = x - y; break; } } });
+  if (delta == null) return -1;
+  const meta = t.spoje.find(Boolean); let n = 0;
+  d.pasma.forEach((b, bi) => {
+    const r = ref.spoje[bi]; if (!r) return;
+    let a = t.spoje[bi];
+    if (!a) a = t.spoje[bi] = { ...JSON.parse(JSON.stringify(r)), cislo: meta?.cislo || '', casy: {} };
+    for (const z of b.zastavky) { const v = r.casy[z.id]; if (v == null || v === '' || (a.casy[z.id] ?? '') !== '') continue; a.casy[z.id] = String(v).trim() === '|' ? '|' : shiftTime(v, delta); n++; }
+  });
+  return n;
+}
+$('#ed').addEventListener('click', e => { const b = e.target.closest('[data-shift]'); if (!b) return; openShift(+b.dataset.shift, b); });
+$('#shiftPop').addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t || !SP) return;
+  const d = dir(), j = SP.j, c = d.sloupce[j]; if (!c) return;
+  const m = Math.round(+$('#spMin').value || 0);
+  if (t.dataset.spclose != null) { SP = null; $('#shiftPop').hidden = true; return; }
+  if (t.dataset.spcopy != null) {
+    const k = Math.max(1, Math.min(30, Math.round(+$('#spPocet').value || 1)));
+    if (!m) { msg('Zadejte posun v minutách (např. 60).'); return; }
+    const copies = []; for (let i = 1; i <= k; i++) { const x = shiftCol(JSON.parse(JSON.stringify(c)), m * i); x.id = uid('c'); copies.push(x); }
+    d.sloupce.splice(j + 1, 0, ...copies);
+    msg(`Vytvořeno ${k} ${k === 1 ? 'kopie' : k < 5 ? 'kopie' : 'kopií'} spoje s posunem ${m > 0 ? '+' : ''}${m} min. Přepište čísla spojů kopií.`);
+  } else if (t.dataset.spmove != null) {
+    if (!m) { msg('Zadejte posun v minutách.'); return; }
+    shiftCol(c, m); msg(`Časy spoje posunuty o ${m > 0 ? '+' : ''}${m} min.`);
+  } else if (t.dataset.spcalc) {
+    const ref = d.sloupce[j + +t.dataset.spcalc]; if (!ref) return;
+    const n = calcFrom(d, c, ref);
+    if (n < 0) { msg('Dopočet: spoj a sousední spoj nemají žádnou zastávku, kde by byl vyplněný čas u obou. Vyplňte u spoje aspoň jeden čas.'); return; }
+    msg(n ? `Doplněno ${n} časů podle jízdních dob sousedního spoje.` : 'Žádný prázdný čas k doplnění.');
+  }
+  SP = null; $('#shiftPop').hidden = true; renderEditor(); renderPreview(); persist();
+});
+document.addEventListener('mousedown', e => { if (SP && !e.target.closest('#shiftPop') && !e.target.closest('[data-shift]')) { SP = null; $('#shiftPop').hidden = true; } });

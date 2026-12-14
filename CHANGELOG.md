@@ -8,6 +8,32 @@ uložené projekty nepřečtou, první (2.0.0). Každá verze je v historii GitH
 (značky `vX.Y.Z` z pracovního prostředí Claude nejdou nahrát, proto se návrat řídí číslem commitu).
 Denní aktualizace dat (JŘ vlaků, zastávky) se sem nepíšou, jsou v historii GitHubu.
 
+## 1.9.0 – 2026-12-14
+
+### Přidáno
+- **Průjezdné vlaky** v předvyplnění (volba „i vlaky, které krajní stanicí projíždějí (podle km)“, zapnutá): vlaky, které krajní stanicí úseku projíždějí, ale v úseku zastavují aspoň ve dvou stanicích (Brno hl. n. – Nezamyslice: 15 R Brno – Olomouc projíždí Nezamyslice). Pozná se podle km polohy stanic z traťových tabulek KJŘ: vlak jede po trati souvisle a stejným směrem a zastavuje i před, resp. za krajní stanicí. V seznamu jsou označené „projíždí …“, ve výstupu mají v projížděné stanici čáru; autobus NAD za takový vlak dostane v projížděné stanici odhadnutý čas průjezdu (podle km mezi sousedními zastávkami).
+- **Výběr vlaků po skupinách** v seznamu nalezených vlaků: druh, číselná řada („47xx“, „4700-4799“, „47“, víc řad čárkou), jen průjezdné / bez průjezdných → Zaškrtnout / Odškrtnout.
+- **Úsek NAD pro každý vlak**: sloupec „Úsek NAD“ v seznamu (výchozí = úsek výluky), hromadně pro skupinu. Mají-li vlaky různé úseky, tabulka se rozdělí na všech hranicích: kde mají NAD všechny vlaky, je pásmo NAD, kde jen některé, smíšené pásmo vlak + NAD.
+- **Donačtení vlaků do tabulky v projektu**: v okně předvyplnění volba „TAM do / ZPĚT do: nové tabulky / tabulky N“. Časy se přiřadí stanicím tabulky podle názvu (v pásmu NAD podle „za stanici“), zastávky se nepřidávají, vlak, který už v tabulce je, se přeskočí, nové se zařadí podle času. Hlášení vypíše přeskočené vlaky a stanice, které tabulka nemá.
+- **Časy spoje** (tlačítko ± nad sloupcem): kopie s posunem (např. +60 min, víc kopií najednou), posun časů spoje, dopočet prázdných časů podle jízdních dob sousedního spoje (vlevo / vpravo).
+- **Export XLSX**: všechny tabulky projektu jako sešit Excel (každý směr na vlastní list ve formátu šablony pro dopravce, list Návod s údaji výluky). Soubor jde znovu otevřít v aplikaci. Export do Wordu záměrně není (finální výstup je PDF z aplikace).
+
+### Dotčené moduly
+- M6 CIS JŘ (`80-cisjr.js`: `jrPrujezdne`, `jrDirection` s úsekem NAD na vlak, skupiny, `jrMergeInto`), M4 Editor (`40-editor.js`: časy spoje), M3 Soubory (`50-soubory.js`: export XLSX), M7 Vzhled (`90-vzhled.js`: verze), `app.html`.
+
+### Testy (před = verze 1.8.0, po = 1.9.0)
+- Import 135 PDF: 135 beze změny. T-Výstup: 241 stran beze změny.
+- T-Editor: 30 z 30. T-ASW: 17 z 17 (kontrola předmětu připomínky už nezávisí na čísle verze).
+- T-CIS: 24 z 24; jediný rozdíl ve výpisu: Brno – Nezamyslice 37 vlaků místo 22 (+15 průjezdných R), ostatní dotazy beze změny.
+- Nová sada T-VlnaB: 19 z 19 (průjezdné vlaky a jejich vypnutí, skupiny, číselné řady, úsek NAD pro skupinu Os, donačtení do tabulky, smíšené pásmo při různých úsecích, kopie s posunem, posun přes půlnoc, dopočet, export XLSX a zpětný import).
+
+### Známá omezení
+- Průjezdný vlak se pozná, jen když předchozí (následující) zastávka leží na stejné trati v traťových tabulkách KJŘ; vlak, který přijíždí z jiné tratě (např. z Prahy hl. n. přes Prahu-Libeň), se nepozná.
+- Vlak, který v úseku zastaví jen v jedné stanici, se nevkládá.
+
+### Návrat
+- celá verze: vrátit kód na commit `36f7dca` (verze 1.8.0)
+
 ## 1.8.0 – 2026-12-14
 
 ### Přidáno

@@ -2,23 +2,20 @@
 
 Aplikace sloučí výlukové jízdní řády dopravců do jednoho tiskového PDF ve vizuálu Správy železnic. Běží v prohlížeči na adrese https://rolniktomas-design.github.io/V-lukov-J-/, nic se neinstaluje. Červená čísla na obrázcích odpovídají bodům pod nimi.
 
-## Co je nového ve verzi 1.8.0 (14. 12. 2026)
+## Co je nového ve verzi 1.9.0 (14. 12. 2026)
 
-- **Import NAD z ASW JŘ**: Exporty náhradní dopravy z programu ASW JŘ (soubory „tam“, „zpět“ i „celkový“, .xlsx) otevřete tlačítkem **Otevřít nebo importovat**. Nejdřív předvyplňte tabulku z JŘ vlaků s úsekem výluky. Aplikace spáruje autobusy s vlaky podle čísla v řádku „Náhrada vlak“: spoj 5504 doplní pásmo NAD ve sloupci vlaku 5504, druhý autobus za stejný vlak (305504, 405511) dostane vlastní sloupec hned vedle. Zastávky „na znamení“ dostanou ×, „K“ (autobus zastávkou nejede) se vytiskne čarou. Spoj bez mezilehlých zastávek dostane označení R, zastávkový Z. Před vložením ukáže kontrolní okno, co a kam vloží.
-- **Nepřetržitá výluka**: V sekci Výluka zaškrtněte **Nepřetržitá výluka** a vyplňte čas začátku a konce. V záhlaví se tiskne např. „18. 1. 6:00 – 19. 1. 2027 10:00“. V okně předvyplnění stejná volba hledá vlaky v celém období (čas od platí jen první den, čas do jen poslední den).
-- **Noční výluka přes půlnoc**: V okně předvyplnění zadejte čas odjezdu od 22:00 do 4:00. Vlaky po půlnoci se počítají k následujícímu dni.
-- **Vlaky po části úseku**: Předvyplnění nově najde i osobní vlaky, které zastavují tam, kde rychlíky projíždějí (např. Os Vyškov na Moravě – Nezamyslice při výluce Brno – Nezamyslice).
-- **Barva z palety**: V záhlaví spoje klikněte na barevné tlačítko u „Barva čísla a časů“ a vyberte barvu z palety vzoru SŽ. U NAD se ve výchozím stavu nastaví všem spojům stejného označení (R, Z) ve všech tabulkách, i ve směru ZPĚT a u nově přidaných spojů. Volbou „jen tomuto spoji“ ji změníte jen jednomu spoji.
-- **Seznam náhradních zastávek**: Pod tabulkou jsou teď **všechny** zastávky NAD v pořadí jízdy, i mezilehlé, které žádnou stanici nenahrazují. U zastávky lze vyplnit nové pole **umístění** (např. „u žel. přejezdu“); stejně pojmenovaná zastávka v ostatních tabulkách ho dostane také. Od 4 zastávek se seznam sází do dvou sloupců.
-- **Stránkování**: Vícestránkový JŘ má dole „Strana 1 z 2 – pokračování na další straně“.
-- **Náhled v novém okně**: Tlačítkem **Náhled v novém okně** otevřete náhled zvlášť (např. na druhé obrazovce); editor tabulky se pak roztáhne na celou šířku.
-- **Poslat připomínku**: Nové tlačítko v horní liště otevře e-mail s předvyplněným předmětem „[VJŘ připomínka] v1.8.0 – trasa výluky“ a číslem verze. Rozpracovaný projekt se zároveň uloží, abyste ho mohli přiložit.
-- **Opraveno**: Platnost u PDF ČD s výjimkami („od 14. prosince 2026 do 8. listopadu 2027 mimo 29. března …“) se už nečte jako konec platnosti dne výjimky.
+- **Průjezdné vlaky**: Předvyplnění z JŘ vlaků najde i vlaky, které krajní stanicí úseku projíždějí, ale v úseku zastavují (např. rychlíky Brno – Olomouc, které projíždějí Nezamyslice). Pozná je podle km polohy stanic. V seznamu jsou označené oranžově „projíždí …“ a dají se vyřadit (volba „i vlaky, které krajní stanicí projíždějí“ nebo skupina „jen průjezdné“ → Odškrtnout).
+- **Výběr vlaků po skupinách**: Nad seznamem nalezených vlaků vyberte skupinu (druh vlaku, řada čísel jako 47xx nebo 4700-4799, průjezdné) a tlačítky **Zaškrtnout** / **Odškrtnout** ji zahrnete nebo vyřadíte najednou.
+- **Úsek NAD pro každý vlak**: Ve sloupci **Úsek NAD** lze každému vlaku (nebo celé skupině tlačítkem **Nastavit**) zadat vlastní úsek náhradní dopravy, např. rychlíkům delší než osobním vlakům. Kde mají NAD jen některé vlaky, vznikne smíšené pásmo vlak + NAD.
+- **Donačtení vlaků do tabulky**: Vpravo nahoře v okně předvyplnění zvolte **TAM do** / **ZPĚT do**: nové tabulky, nebo tabulku, která už v projektu je. Vlaky se zařadí podle času, vlaky, které v tabulce už jsou, se přeskočí.
+- **Časy spoje (±)**: Tlačítko ± nad sloupcem spoje vytvoří kopie s posunem (např. každou hodinu), posune časy spoje, nebo doplní prázdné časy podle jízdních dob sousedního spoje.
+- **Export XLSX**: Nové tlačítko v horní liště uloží všechny tabulky projektu do Excelu. Soubor jde znovu otevřít v aplikaci. Finální výstup zůstává PDF z aplikace.
 
-![Kontrolní okno importu NAD z ASW JŘ](docs/navod/15-asw-import.png)
+![Výběr skupiny vlaků a úsek NAD u každého vlaku](docs/navod/16-skupiny-usek-nad.png)
 
 Předchozí verze:
 
+- **1.8.0**: import NAD z ASW JŘ, nepřetržitá a noční výluka, vlaky po části úseku, barva z palety, seznam všech zastávek NAD s umístěním, stránkování, náhled v novém okně, tlačítko Poslat připomínku.
 - **1.7.0**: km poloha stanic z traťových tabulek knižního JŘ při předvyplnění z JŘ vlaků.
 - **1.6.0**: pole ROV a etapa (název souborů VJR_35001_A1_15-2), text za směrem v sekci Tabulka, opravené zalomení symbolů v hlavičce vlaku.
 - **1.5.0**: spoje NAD ve výchozím stavu červeně, upozornění na obrácené datum a opačný směr trasy, srozumitelná hlášení předvyplnění.
@@ -44,6 +41,8 @@ Po otevření je formulář vždy prázdný. Všechny hlavní akce jsou v lišt�
 7. **Návod** otevře tento návod v nové záložce.
 8. **A4 / A3** přepíná formát výstupu.
 9. **Stáhnout PDF** vytvoří hotový výlukový jízdní řád k tisku a zveřejnění. Tlačítko **Tisk** vedle něj tiskne přímo z prohlížeče.
+
+Vedle tlačítka **Šablona pro dopravce** je tlačítko **Export XLSX**: uloží všechny tabulky projektu do sešitu Excel (každý směr na vlastní list). Soubor jde znovu otevřít tlačítkem 4, upravujte ale tabulky v aplikaci, finálním výstupem je PDF.
 
 Vedle formátu A4 / A3 je přepínač vzhledu **Auto / ☀ / ☾**: Auto se řídí nastavením počítače, ☀ je světlý a ☾ tmavý (noční) režim. Prohlížeč si volbu pamatuje. Náhled a PDF zůstávají vždy bílé, jak se tisknou. Pod nadpisem aplikace je číslo verze; když něco nefunguje, uveďte ho při nahlášení chyby (změny mezi verzemi jsou v [deníku změn](https://github.com/RolnikTomas-design/V-lukov-J-/blob/main/CHANGELOG.md)).
 
@@ -81,6 +80,12 @@ Když podklad od dopravce nemáte, aplikace umí tabulku předvyplnit z celostá
 10. **Vložit do projektu**: vyplní tabulku včetně km polohy stanic (z traťových tabulek knižního JŘ), linky (R10, V4 …) a značek vlaku (1.2., vozík, kolo …) ve všech pásmech, při zaškrtnutí „Vyplnit i směr ZPĚT“ i opačný směr. Časy autobusů NAD pak doplníte ručně.
 11. **Poznámky k vlakům z CIS JŘ** (zaškrtávátko vedle „Vyplnit i směr ZPĚT“, zapnuté): omezení a podmínky jízdy z jízdního řádu (např. „nástup a výstup pouze u prvního vozu“, „v úseku Kadaň – Poláky … autobusová linka 415“, „neplatí tarif PID“) se vloží jako značka 90, 91 … s textem ve vysvětlivkách, jen v úseku, kde platí. Poznámka s vlastním kalendářem se vloží, jen když platí v zadané dny. Počet poznámek je u vlaku v seznamu, text se ukáže po najetí myší.
 
+**Průjezdné vlaky, skupiny a úsek NAD u vlaku.** Se zaškrtnutou volbou „i vlaky, které krajní stanicí projíždějí (podle km)“ se najdou i vlaky, které krajní stanicí úseku projíždějí, ale v úseku zastavují. V seznamu mají oranžové označení „projíždí …“. Nad seznamem je řádek **Skupina vlaků**: zvolte druh, řadu čísel (47xx = čtyřmístná čísla začínající 47, 4700-4799 = rozsah) nebo „jen průjezdné“ a tlačítky **Zaškrtnout** / **Odškrtnout** skupinu zahrnete nebo vyřadíte. Při vyplněném úseku výluky má každý vlak ve sloupci **Úsek NAD** vlastní úsek náhradní dopravy (výchozí = úsek výluky); celé skupině ho nastavíte tlačítkem **Nastavit**. Mají-li vlaky různé úseky, tabulka dostane smíšené pásmo vlak + NAD tam, kde autobusem jedou jen některé.
+
+![Výběr skupiny vlaků a úsek NAD u každého vlaku](docs/navod/16-skupiny-usek-nad.png)
+
+**Kam vložit.** Když už projekt tabulky má, nabídne okno vpravo nahoře **TAM do** a **ZPĚT do**: nové tabulky, nebo některou existující tabulku. Do existující tabulky se vlaky zařadí podle času, časy se přiřadí stanicím podle názvu a zastávky se nepřidávají. Vlak, který v tabulce už je, se přeskočí; hlášení vypíše i stanice, které tabulka nemá.
+
 Když aplikace žádný vlak nenajde, napíše proč: obrácená data, datum mimo období dat (jízdní řády vlaků platí vždy pro jeden jízdní řád, např. od 13. 12. 2026), vlaky jen v opačném směru, nebo vlaky v jiné dny či čas. U obrácených dat a směru nabídne tlačítko, které údaje prohodí a hledá znovu. Je-li zadaný směr opačný než tabulky, které už v projektu jsou, upozorní a nabídne **Otočit směr**.
 
 ## 4. Úpravy tabulky
@@ -105,6 +110,10 @@ Levá část se stanicemi zůstává při vodorovném posunu na místě, posouva
 ![Tlačítko celé záhlaví spoje](docs/navod/14-zahlavi-spoje.png)
 
 **Text za směrem:** do pole vedle tlačítka **+ Směr ZPĚT** (sekce Tabulka) můžete napsat např. linky (S5, R45). Vytiskne se netučně za popisem směru nad tabulkou; když pole necháte prázdné, nic se netiskne. Platí pro směr, který je právě zobrazený.
+
+**Časy spoje (±):** tlačítko ± nad sloupcem otevře okno s posunem v minutách. **Kopie s posunem vpravo** vytvoří zadaný počet kopií (např. 3 kopie po 60 minutách pro hodinový takt), **Posunout časy tohoto spoje** posune celý spoj. **Dopočet** doplní prázdné časy podle jízdních dob sousedního spoje vlevo nebo vpravo: u nového spoje stačí vyplnit jeden čas.
+
+![Okno Časy spoje](docs/navod/17-casy-spoje.png)
 
 ### Zastávky a časy v pásmu
 
@@ -170,4 +179,4 @@ Když je v sekci Výluka datum **Platí do** dřív než **Platí od**, objeví 
 Vyplníte-li v sekci **Výluka** pole **ROV a etapa** (např. 35001 a A1), stažené PDF i uložený projekt se pojmenují **VJR_35001_A1_15-2** (VJR = výlukový jízdní řád, číslo ROV, etapa, den a měsíc platnosti od). Bez ROV zůstávají dosavadní názvy souborů.
 > Data zůstávají jen ve vašem prohlížeči a v souborech, které stáhnete. Nic se neodesílá na server.
 
-_Návod odpovídá verzi 1.8.0 (14. 12. 2026). Snímky obrazovky jsou z aplikace s ukázkovými daty. Podrobný popis formátů a šablony je v [README](README.md)._
+_Návod odpovídá verzi 1.9.0 (14. 12. 2026). Snímky obrazovky jsou z aplikace s ukázkovými daty. Podrobný popis formátů a šablony je v [README](README.md)._

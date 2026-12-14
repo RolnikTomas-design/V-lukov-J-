@@ -158,7 +158,7 @@ MAX_H = 11.5
 def add_image(path, alt):
     im = Image.open(path)
     w, h = im.size
-    wcm = TEXT_W
+    wcm = min(TEXT_W, w / 150 * 2.54)
     if h / w * wcm > MAX_H:
         wcm = MAX_H * w / h
     p = add_par('No Spacing')

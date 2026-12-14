@@ -51,6 +51,10 @@ table.ed .zn button{border:0;border-left:1px solid var(--line);border-radius:0;m
 #jrList table{border-collapse:collapse;width:100%;font-size:13px}
 #jrList td,#jrList th{border-bottom:1px solid var(--line);padding:3px 6px;text-align:left}
 #jrList td.t{font-variant-numeric:tabular-nums}
+#jrList .jrgrp{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 2px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;font-size:13px}
+#jrList .jrgrp select,#jrList .jrgrp input{width:auto;display:inline-block;padding:2px 4px}
+#jrList select.jrnad{width:auto;max-width:150px;padding:1px 2px}
+#jrList .pruj{color:#b45309;font-style:normal;font-weight:600}
 #aswDlg{width:min(900px,96vw);max-height:92vh;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);padding:16px}#aswDlg::backdrop{background:rgba(0,0,0,.45)}#aswDlg .dlghead{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}#aswDlg table{border-collapse:collapse;font-size:13px}#aswDlg td,#aswDlg th{border-bottom:1px solid var(--line);padding:3px 8px;text-align:left}
 #pdfDlg{width:min(1100px,96vw);max-height:92vh;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);padding:16px}
 #pdfDlg::backdrop{background:rgba(0,0,0,.45)}
@@ -67,7 +71,7 @@ table.impg input.warn{background:rgba(255,190,0,.28);outline:1px solid rgba(220,
 .impwarn{margin:6px 0;color:var(--ink);font-size:13px}
 .impwarn::before{content:'⚠ ';color:#d98200}
 #znPop{position:absolute;z-index:50;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.25);padding:10px;max-height:70vh;overflow:auto}
-#znPop[hidden],#barPop[hidden]{display:none}
+#znPop[hidden],#barPop[hidden],#shiftPop[hidden]{display:none}#shiftPop{position:absolute;z-index:50;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.25);padding:10px}#shiftPop .znhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
 #barPop{position:absolute;z-index:50;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.25);padding:10px}#barPop .znhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.barsw{display:flex;gap:6px;flex-wrap:wrap}.barsw button{width:34px;height:34px;min-height:34px;padding:0;border:2px solid var(--line)}.barsw button[aria-pressed=true]{outline:3px solid var(--acc);outline-offset:1px}table.ed .barbtn{width:100%;min-height:24px;height:24px;padding:0;border-radius:3px}
 #busSug{position:fixed;z-index:60;max-width:340px;overflow:auto;background:var(--field);color:var(--ink);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.25);font:15px/1.3 system-ui,sans-serif}
 #busSug[hidden]{display:none}
@@ -163,6 +167,7 @@ table.ed input[type=color]{width:100%;height:26px;padding:0 2px}
     <label class="filebtn" title="Načíst projekt (.json), JŘ dopravců (.pdf, .xlsx, .csv) nebo export NAD z ASW JŘ (.xlsx); lze vybrat více souborů najednou">Otevřít nebo importovat (PDF, XLSX, CSV)…<input id="fileIn" type="file" accept=".json,.csv,.xlsx,.xls,.txt,.pdf,application/pdf" multiple></label>
     <button id="btnSave">Uložit projekt</button>
     <button id="btnTpl">Šablona pro dopravce</button>
+    <button id="btnXlsx" title="Uloží všechny tabulky projektu jako sešit Excel (každý směr na vlastní list). Soubor jde znovu otevřít v aplikaci tlačítkem Otevřít nebo importovat.">Export XLSX</button>
     <a class="filebtn" id="lnkNavod" href="navod.html" target="_blank" rel="noopener" title="Stručný návod k ovládání aplikace (otevře se v nové záložce)">Návod</a>
     <button id="btnPripominka" title="Napsat připomínku nebo podnět ke zlepšení. Otevře e-mail s předvyplněným předmětem a číslem verze aplikace; projekt se zároveň uloží, abyste ho mohli přiložit.">Poslat připomínku</button>
     <button id="btnPrint" hidden>Tisk</button>
@@ -232,6 +237,7 @@ table.ed input[type=color]{width:100%;height:26px;padding:0 2px}
 <div id="printArea"></div>
 <div id="znPop" hidden role="dialog" aria-label="Výběr značek"></div>
 <div id="barPop" hidden role="dialog" aria-label="Výběr barvy"></div>
+<div id="shiftPop" hidden role="dialog" aria-label="Časy spoje"></div>
 <dialog id="aswDlg" aria-label="Import NAD z ASW JŘ">
   <div class="dlghead"><h2>Import náhradní dopravy z ASW JŘ</h2><div class="btns"><button id="aswCancel">Zrušit</button><button id="aswGo" class="primary">Vložit do projektu</button></div></div>
   <p class="note">Spoje NAD se spárují s vlaky v projektu podle čísla v řádku „Náhrada vlak“. Nejdřív proto předvyplňte tabulku z JŘ vlaků s úsekem výluky, pak importujte export z ASW (soubory tam, zpět nebo celkový; lze vybrat i všechny najednou).</p>
@@ -244,7 +250,7 @@ table.ed input[type=color]{width:100%;height:26px;padding:0 2px}
   <div id="pdfList"></div>
 </dialog>
 <dialog id="jrDlg" aria-label="Předvyplnit z jízdního řádu vlaků">
-  <div class="dlghead"><h2>Předvyplnit z jízdního řádu vlaků</h2><div class="btns"><button id="jrCancel">Zrušit</button><button id="jrGo" class="primary" disabled>Vložit do projektu</button></div></div>
+  <div class="dlghead"><h2>Předvyplnit z jízdního řádu vlaků</h2><div class="btns"><span id="jrCilBox" hidden><label style="display:inline" title="Vlaky lze vložit jako nové tabulky, nebo je přidat do tabulky, která už v projektu je (zařadí se podle času)">TAM do <select id="jrCil" style="width:auto;display:inline-block;padding:2px 4px"></select></label> <label id="jrCilZBox" style="display:inline">ZPĚT do <select id="jrCilZ" style="width:auto;display:inline-block;padding:2px 4px"></select></label></span><button id="jrCancel">Zrušit</button><button id="jrGo" class="primary" disabled>Vložit do projektu</button></div></div>
   <p class="note">Zadejte úsek a den (nebo rozpětí dnů). Aplikace najde všechny vlaky, které v zadané dny jedou ze stanice Odkud do stanice Kam, a vyplní jejich čísla, druhy, dopravce, zastávky a časy. Vyplníte-li úsek výluky, tabulka se rozdělí na pásma vlak – náhradní autobusová doprava – vlak; jinak úsek NAD označíte v tabulce sami.</p>
   <div class="jrf">
     <div class="jrst"><label for="jrOd">Odkud</label><input id="jrOd" type="text" list="jrStanice" autocomplete="off" placeholder="stanice"></div>
@@ -259,7 +265,7 @@ table.ed input[type=color]{width:100%;height:26px;padding:0 2px}
     <div><label for="jrCasDo">Odjezd do (nepovinné)</label><input id="jrCasDo" type="time" title="Nepřetržitá výluka: čas do platí jen poslední den."></div>
     <div class="jrbtn"><label>&nbsp;</label><button id="jrFind" class="primary">Najít vlaky</button></div>
   </div>
-  <p class="note"><label style="display:inline" title="Zapnuto: výluka trvá bez přerušení od data a času začátku do data a času konce (např. 18. 1. 6:00 – 19. 1. 10:00). Vypnuto: denní výluka, čas odjezdu od–do platí v každém dni."><input id="jrNepr" type="checkbox"> Nepřetržitá výluka (čas od platí první den, čas do poslední den)</label> · <label style="display:inline"><input id="jrZpet" type="checkbox" checked> Vyplnit i směr ZPĚT (Kam → Odkud)</label> · <label style="display:inline"><input id="jrCast" type="checkbox" checked> Zahrnout i vlaky, které jedou jen po části úseku</label> · <label style="display:inline"><input id="jrOdboc" type="checkbox"> i vlaky, které na trasu přijíždějí nebo z ní odbočují (jiná čísla tratí)</label> · <label style="display:inline"><input id="jrPozn" type="checkbox" checked> Poznámky k vlakům z CIS JŘ (omezení jízdy, tarif, nástup) převzít jako vysvětlivky</label></p>
+  <p class="note"><label style="display:inline" title="Zapnuto: výluka trvá bez přerušení od data a času začátku do data a času konce (např. 18. 1. 6:00 – 19. 1. 10:00). Vypnuto: denní výluka, čas odjezdu od–do platí v každém dni."><input id="jrNepr" type="checkbox"> Nepřetržitá výluka (čas od platí první den, čas do poslední den)</label> · <label style="display:inline"><input id="jrZpet" type="checkbox" checked> Vyplnit i směr ZPĚT (Kam → Odkud)</label> · <label style="display:inline"><input id="jrCast" type="checkbox" checked> Zahrnout i vlaky, které jedou jen po části úseku</label> · <label style="display:inline"><input id="jrOdboc" type="checkbox"> i vlaky, které na trasu přijíždějí nebo z ní odbočují (jiná čísla tratí)</label> · <label style="display:inline" title="Vlaky, které krajní stanicí úseku projíždějí (nezastaví v ní), ale v úseku zastavují. Pozná se podle km polohy stanic z traťových tabulek. V seznamu jsou označené „projíždí“ a jde je vyřadit."><input id="jrPruj" type="checkbox" checked> i vlaky, které krajní stanicí projíždějí (podle km)</label> · <label style="display:inline"><input id="jrPozn" type="checkbox" checked> Poznámky k vlakům z CIS JŘ (omezení jízdy, tarif, nástup) převzít jako vysvětlivky</label></p>
   <p class="note" id="jrStatus"></p>
   <div id="jrList"></div>
   <datalist id="jrStanice"></datalist>
